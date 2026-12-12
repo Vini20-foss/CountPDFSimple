@@ -15,6 +15,9 @@ O formato segue o [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/), e
 - CI no GitHub Actions com execução real em Ubuntu 24.04 (x86_64 e aarch64), Debian 13, Arch Linux
   e, de forma exploratória, Flatpak (GNOME 51); `cargo audit` e `cargo deny`; compilação e
   verificação de links do manual.
+- Zoom por pinça no touchpad (Wayland) e na tela de toque.
+- Testes em Wayland real (sway headless) no CI: nitidez por escala e renderizador do GTK, troca
+  de escala com o app aberto, rolagem, app_id e teclado (`scripts/wayland/`).
 - Teste que compara a página renderizada com e sem confinamento e exige igualdade byte a byte,
   para pegar degradação silenciosa causada pelo confinamento.
 - Caminho do renderizador definido na compilação (`CPS_LIBEXECDIR`), para pacotes que o instalam
@@ -23,6 +26,12 @@ O formato segue o [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/), e
 
 ### Corrigido
 
+- Página borrada em monitores HiDPI e com escala fracionária no Wayland (1,25; 1,5; 1,75; 2): os
+  tiles agora são renderizados em pixels físicos e alinhados à grade do monitor, inclusive depois de
+  rolar e ao mover a janela para um monitor de outra escala. Medido contra a renderização de
+  referência: de 23–26 dB para 52–61 dB (idêntico na prática).
+- No Wayland sem D-Bus de sessão a janela recebia o app_id `cps` e perdia o ícone e o
+  agrupamento na dock; agora é sempre `org.countpdfsimple.CPS`.
 - Teste de referência de `AUDIT_ARCH` exigia o valor de x86_64 também em aarch64; agora há um
   valor por arquitetura. O filtro seccomp já estava correto.
 

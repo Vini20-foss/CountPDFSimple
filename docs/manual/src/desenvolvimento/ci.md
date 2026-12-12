@@ -12,6 +12,8 @@ biblioteca.
 | `ubuntu-arm` | `ubuntu-24.04-arm` | aarch64 real: seccomp com os números de syscall do ARM |
 | `debian13` | container `debian:trixie` | userland Debian 13 |
 | `arch` | container `archlinux:latest` | bibliotecas mais novas |
+| `wayland-ubuntu` | `ubuntu-24.04` + sway headless | Wayland real com GTK 4.14: nitidez em 1–2× e escala fracionária, troca de escala, rolagem, app_id, teclado |
+| `wayland-arch` | container `archlinux:latest` + sway headless | o mesmo com o GTK mais recente |
 | `flatpak (exploratório)` | `ubuntu-24.04` + GNOME SDK | confinamento dentro do sandbox do Flatpak |
 | `audit + deny` | `ubuntu-24.04` | cadeia de suprimentos (RustSec, licenças, origens) |
 
@@ -48,3 +50,15 @@ sh scripts/ci-ambiente.sh
 make fmt clippy test no-poppler
 make install DESTDIR="$PWD/destdir" PREFIX=/usr
 ```
+
+Testes do Wayland (precisam de `sway`, `grim`, `wtype`, `jq`, Python com numpy e PIL, e
+python-gobject com cairo para gerar o PDF de exemplo; `scripts/ci-deps-wayland.sh` instala tudo):
+
+```bash
+cargo build --workspace
+scripts/wayland/funcional.sh
+GSK_RENDERERS="padrao cairo ngl" scripts/wayland/medir.sh
+```
+
+O `medir.sh` sobe um sway próprio, sem monitor nem GPU, e não mexe na sua sessão. Capturas e
+`resumo.md` ficam em `target/wayland/`.

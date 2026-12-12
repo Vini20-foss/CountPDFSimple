@@ -206,3 +206,20 @@ Sob `flatpak run` do GNOME SDK 51 (sem `--devel`), com `Seccomp: 2` e `NoNewPriv
 Landlock ABI 8 e o filtro do renderizador aplicam normalmente: sondas, ABIs simuladas e comparação de
 bitmap passam. O SDK não traz poppler-glib (compilar no manifesto). Fontes do host ficam em
 `/run/host/fonts`, fora das regras do Landlock (R-37).
+
+## EP-CPS-29 página borrada em HiDPI/escala fracionária — CORRIGIDO e medido (12/12)
+Tiles em pixels lógicos ampliados pelo GTK: 25,8 dB (1,5) e 23,2 dB (2) contra `cps-render` na
+mesma escala. Renderizar em pixels físicos não basta: a origem da página cai em meio pixel físico
+(x 470 × 1,25 = 587,5; rolagem de 90 px = 112,5 px), e cairo/gl borram (23 dB) enquanto o ngl
+arredonda cada tile para um lado (costuras de 1 px). Correção: tiles em pixels físicos +
+`FixedAlinhado` (origem levada ao pixel físico mais próximo no snapshot) + `queue_draw` na
+rolagem (sem ele, 25,5 dB depois de rolar em 1,25 — controle negativo). Filtro nearest piora o GTK
+4.14 com gl (buffer de escala inteira + redução no compositor): descartado. Sintoma para
+reconhecer: fração de pixels de borda na captura bem acima da referência (0,08 x 0,04).
+
+## EP-CPS-30 automação no sway headless: teclado efêmero e sem ponteiro — CONFIRMADO (12/12)
+`wtype` cria um teclado virtual por chamada; sem pausa (`-s 300`) a tecla chega junto com o
+`enter` e o GTK a perde (nenhum erro, a vista simplesmente não muda). `swaymsg seat cursor` não gera
+eventos: sem dispositivo, o assento não anuncia ponteiro (`wl_seat.capabilities(0)` no
+`WAYLAND_DEBUG`). Sem D-Bus de sessão, o app_id vira o prgname (corrigido no app). Testes de
+arrastar ficam para cliente `zwlr_virtual_pointer` próprio ou máquina real (R-29).

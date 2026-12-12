@@ -48,9 +48,20 @@ pai. Um renderizador ocioso após a GUI travar não tem acesso a nada e morre co
 A sonda garante que o fs está negado, mas não exige ao menos uma regra de leitura. Em sistema sem
 diretórios de fonte, decidir entre falhar na abertura (explícito) e degradar com aviso.
 
-## R-29 teste em Wayland real e leitor de tela (P2 · aberto)
-Interações foram automatizadas em X11. Falta uso diário em Wayland, ordem de foco com teclado real e
-contraste medido nos temas claro/escuro.
+## R-29 teste em Wayland real e leitor de tela (P2 · parcial)
+Coberto no CI (job `wayland-*`, sway headless, GTK 4.14 e atual): janela xdg_shell nativa, app_id
+com e sem D-Bus, teclado, e nitidez medida contra a referência em 1; 1,25; 1,5; 1,75; 2 — na
+abertura, após troca de escala e após rolagem, com os renderizadores cairo, ngl e gl (EP-CPS-29).
+Falta: arrastar para selecionar + área de transferência e gesto de pinça no Wayland (o sway
+headless não tem ponteiro; exige cliente próprio do `zwlr_virtual_pointer` ou máquina real), uso
+diário em compositores GNOME/KDE, ordem de foco com teclado real, leitor de tela e contraste
+medido nos temas claro/escuro.
+
+## R-38 escala fracionária com tamanho lógico fracionário (P3 · limitação externa)
+Se o tamanho lógico da janela vezes a escala não é inteiro (ex.: 1920 px a 1,75 = 1097,14 px
+lógicos, janela lado a lado no sway), o compositor reamostra o buffer da janela inteira: medido
+20,6 dB em 1,75. Afeta qualquer aplicativo; não é corrigível no leitor. Com tamanho lógico inteiro
+o mesmo caso dá 52,6 dB. Os testes usam saída de 1280x800 px lógicos por isso.
 
 ## R-30 CVEs de poppler/fontconfig/glib do sistema (P2 · depende de terceiros)
 `cargo-audit` cobre crates Rust, não bibliotecas do sistema. Isolamento limita impacto; acompanhar
