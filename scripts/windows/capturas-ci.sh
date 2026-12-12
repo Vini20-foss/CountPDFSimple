@@ -27,12 +27,15 @@ fechar() {
 
 abrir claro
 captura 1-claro.png
-# Centro da tela: área da página. Movimento real + 2 s parado = cartão de dica da região.
-captura 2-dica-regiao.png -CursorX 512 -CursorY 400 -Espera 2500
+# Botão de zoom + no cabeçalho: parado 2,5 s = cartão de dica do controle.
+captura 2-dica-zoom.png -CursorX 797 -CursorY 52 -Espera 2500
+# Centro da tela, área da página: movimento real + 2,5 s parado = cartão da região.
+captura 3-dica-regiao.png -CursorX 512 -CursorY 420 -Espera 2500
 fechar
 
 ADW_DEBUG_COLOR_SCHEME=prefer-dark abrir escuro
-captura 3-escuro.png
+captura 4-escuro.png
+captura 5-escuro-dica-zoom.png -CursorX 797 -CursorY 52 -Espera 2500
 fechar
 
 ls -l "$saida"

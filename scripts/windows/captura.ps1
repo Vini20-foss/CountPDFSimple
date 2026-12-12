@@ -11,10 +11,22 @@ $ErrorActionPreference = 'Stop'
 Add-Type -AssemblyName System.Windows.Forms, System.Drawing
 
 if ($CursorX -ge 0 -and $CursorY -ge 0) {
-    # Dois passos pequenos: a dica de região só abre com movimento real dentro dela.
-    [System.Windows.Forms.Cursor]::Position = New-Object System.Drawing.Point($CursorX, $CursorY)
-    Start-Sleep -Milliseconds 300
-    [System.Windows.Forms.Cursor]::Position = New-Object System.Drawing.Point(($CursorX + 3), ($CursorY + 2))
+    # Posiciona e depois gera movimento como entrada de mouse de verdade (mouse_event): só
+    # reposicionar o cursor não chega ao GTK como movimento, e a dica de região só abre com
+    # movimento real dentro dela.
+    Add-Type -TypeDefinition @'
+using System;
+using System.Runtime.InteropServices;
+public static class Mouse {
+    [DllImport("user32.dll")] public static extern bool SetCursorPos(int x, int y);
+    [DllImport("user32.dll")] public static extern void mouse_event(uint f, int dx, int dy, uint d, UIntPtr e);
+}
+'@
+    [Mouse]::SetCursorPos($CursorX - 12, $CursorY - 8) | Out-Null
+    foreach ($passo in 1..4) {
+        Start-Sleep -Milliseconds 120
+        [Mouse]::mouse_event(0x0001, 3, 2, 0, [UIntPtr]::Zero)  # MOUSEEVENTF_MOVE, relativo
+    }
 }
 if ($Espera -gt 0) { Start-Sleep -Milliseconds $Espera }
 
