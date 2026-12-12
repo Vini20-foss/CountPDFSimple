@@ -238,6 +238,52 @@ jobs:
         run: sh scripts/ci-flatpak-explorar.sh
 
   # Manual (mdBook): compila e confere links internos, âncoras e imagens.
+  # Port para Windows, etapa 1 (docs/opencode/windows-plano.md): só os crates portáveis e a
+  # biblioteca do renderizador (poppler + cairo do MSYS2 de verdade). Transporte e confinamento
+  # ainda são só Linux; fora dele ficam vazios e nenhum binário Windows é gerado (falha fechada).
+  # Rust do próprio MSYS2 UCRT64, para não misturar CRTs (msvcrt × ucrt) com GTK/poppler.
+  windows:
+    name: windows (etapa 1)
+    runs-on: windows-2025
+    timeout-minutes: 60
+    defaults:
+      run:
+        shell: msys2 {0}
+    steps:
+      - name: Sem conversão de fim de linha (fixtures byte a byte iguais ao Linux)
+        shell: pwsh
+        run: git config --global core.autocrlf false
+
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: msys2/setup-msys2@3c51bf698df1e37b2261f53cb67797b97761185c # v2.34.0
+        with:
+          msystem: UCRT64
+          update: true
+          install: >-
+            mingw-w64-ucrt-x86_64-rust
+            mingw-w64-ucrt-x86_64-gcc
+            mingw-w64-ucrt-x86_64-pkgconf
+            mingw-w64-ucrt-x86_64-poppler
+            mingw-w64-ucrt-x86_64-cairo
+            mingw-w64-ucrt-x86_64-gtk4
+            mingw-w64-ucrt-x86_64-libadwaita
+
+      - name: Versões (registro)
+        run: |
+          rustc --version
+          cargo --version
+          pkgconf --modversion poppler-glib cairo gtk4 libadwaita-1
+
+      - name: Testes portáveis (protocolo, telemetria, render --lib)
+        run: cargo test --locked -p protocolo -p telemetria -p render --lib
+
+      - name: Crates só Linux compilam vazios
+        if: ${{ !cancelled() }}
+        run: cargo check --locked -p transporte -p confinamento
+
   manual:
     name: manual
     runs-on: ubuntu-24.04
