@@ -22,8 +22,21 @@ for arg in "$@"; do
     esac
 done
 
-# Arquivos do pacote (gerado na compilação): o --remover apaga só estes.
+# Arquivos do pacote (gerado na compilação): o --remover apaga só estes. Como o --remover roda
+# `rm` com sudo, cada linha é validada antes: só caminhos relativos dentro de bin/, libexec/ e
+# share/, sem `..`, sem barra inicial e só com caracteres de nome de arquivo comuns.
+[ -s "$aqui/MANIFESTO" ] || { echo "MANIFESTO ausente ou vazio: pacote incompleto." >&2; exit 1; }
 arquivos=$(cat "$aqui/MANIFESTO")
+echo "$arquivos" | while IFS= read -r f; do
+    case "$f" in
+        bin/?* | libexec/countpdfsimple/?* | share/?*) ;;
+        *) echo "MANIFESTO: caminho fora do esperado: '$f'" >&2; exit 1 ;;
+    esac
+    case "$f" in
+        *..* | *//* | */ | *[!A-Za-z0-9._/+-]*)
+            echo "MANIFESTO: caminho inválido: '$f'" >&2; exit 1 ;;
+    esac
+done
 
 verificar() {
     faltando=$(ldd "$aqui/bin/cps" "$aqui/libexec/countpdfsimple/cps-render" 2>&1 |
@@ -57,6 +70,8 @@ case "$acao" in
     instalar)
         verificar
         echo "$arquivos" | while read -r f; do
+            # Link simbólico no pacote poderia copiar um arquivo qualquer do sistema para o prefixo.
+            if [ -L "$aqui/$f" ]; then echo "Recusado: $f é um link simbólico." >&2; exit 1; fi
             [ -f "$aqui/$f" ] || continue
             case "$f" in
                 bin/* | libexec/*) modo=755 ;;
