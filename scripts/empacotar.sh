@@ -16,6 +16,10 @@ versao="${1:-$(sed -n 's/^version = "\(.*\)"/\1/p' Cargo.toml | head -1)}"
 arq="$(uname -m)"
 nome="countpdfsimple-$versao-linux-$arq"
 dist="$raiz/dist"
+# Datas fixas (reproducible-builds.org): a do último commit, para que o mesmo código gere os
+# mesmos bytes de pacote. O dpkg-deb também lê SOURCE_DATE_EPOCH.
+SOURCE_DATE_EPOCH="${SOURCE_DATE_EPOCH:-$(git log -1 --format=%ct 2>/dev/null || echo 0)}"
+export SOURCE_DATE_EPOCH
 trabalho="$(mktemp -d)"
 trap 'rm -rf "$trabalho"' EXIT
 mkdir -p "$dist"
@@ -37,7 +41,7 @@ install -m644 scripts/pacote/LEIA-ME.txt "$raiz_tar/LEIA-ME.txt"
 # Lista do que o install.sh copia e o --remover apaga (só arquivos do pacote, nada mais).
 (cd "$raiz_tar" && find bin libexec share -type f | sort) >"$raiz_tar/MANIFESTO"
 tar -C "$trabalho" --owner=0 --group=0 --numeric-owner --sort=name \
-    --mtime="@${SOURCE_DATE_EPOCH:-0}" -czf "$dist/$nome.tar.gz" "$nome"
+    --mtime="@$SOURCE_DATE_EPOCH" -czf "$dist/$nome.tar.gz" "$nome"
 echo "$dist/$nome.tar.gz"
 
 # --- .deb ----------------------------------------------------------------------------------
