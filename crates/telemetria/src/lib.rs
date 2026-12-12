@@ -60,6 +60,10 @@ pub enum Evento {
     Painel {
         aberto: bool,
     },
+    /// Escala do monitor (pixels físicos por lógico) ao realizar a janela e a cada mudança.
+    EscalaTela {
+        escala: f64,
+    },
     BuscaIniciada {
         /// Tamanho do termo em bytes; o termo em si não é registrado.
         termo_bytes: usize,

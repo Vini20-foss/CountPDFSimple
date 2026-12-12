@@ -3,6 +3,7 @@
 //! A interface nunca interpreta o PDF: lança `cps-render`, entrega **só o descritor** e valida
 //! bitmaps e textos recebidos por `memfd` selado antes de exibir ou copiar.
 
+mod alinhado;
 mod validacao;
 
 use std::cell::{Cell, RefCell};
@@ -150,7 +151,7 @@ impl Cache {
 struct Slot {
     caixa: gtk::Box,
     sobreposicao: gtk::Overlay,
-    canvas: gtk::Fixed,
+    canvas: alinhado::FixedAlinhado,
     camada: gtk::DrawingArea,
     selecao_caixa: gtk::Box,
     tamanho: Cell<(u32, u32)>,
@@ -159,11 +160,16 @@ struct Slot {
     achados_pt: Rc<RefCell<Vec<RetanguloPt>>>,
     tiles: RefCell<HashMap<(u32, u32), gtk::Picture>>,
     pedidos: RefCell<HashSet<(u32, u32)>>,
+    /// Escala de renderização (zoom × escala do monitor, em milésimos) dos tiles exibidos.
+    /// Os tiles vivem em pixels do **dispositivo**; se a escala do monitor muda (janela
+    /// arrastada para outro monitor, escala fracionária alterada), os tiles antigos são
+    /// descartados e pedidos de novo, em vez de esticados (o que borrava o texto).
+    escala_tiles: Cell<u32>,
 }
 
 impl Slot {
     fn nova() -> Rc<Slot> {
-        let canvas = gtk::Fixed::new();
+        let canvas = alinhado::FixedAlinhado::default();
         canvas.set_halign(gtk::Align::Center);
 
         let camada = gtk::DrawingArea::new();
@@ -227,6 +233,7 @@ impl Slot {
             achados_pt,
             tiles: RefCell::new(HashMap::new()),
             pedidos: RefCell::new(HashSet::new()),
+            escala_tiles: Cell::new(0),
         })
     }
 
@@ -268,16 +275,26 @@ impl Slot {
     }
 
     fn limpar(&self) {
+        self.descartar_tiles();
+        self.tamanho.set((0, 0));
+        self.dimensionar(0, 0, self.escala_desenho.get());
+    }
+
+    /// Remove os tiles exibidos sem mexer no tamanho da página.
+    fn descartar_tiles(&self) {
         while let Some(filho) = self.canvas.first_child() {
             self.canvas.remove(&filho);
         }
         self.tiles.borrow_mut().clear();
         self.pedidos.borrow_mut().clear();
-        self.tamanho.set((0, 0));
-        self.dimensionar(0, 0, self.escala_desenho.get());
+        self.escala_tiles.set(0);
     }
 
-    fn mostrar(&self, tx: u32, ty: u32, textura: &gtk::gdk::MemoryTexture) {
+    /// Exibe um tile renderizado em pixels do dispositivo. `fator` = escala do monitor usada
+    /// no pedido: o tile ocupa `TILE / fator` pixels lógicos, de modo que cada texel cai
+    /// exatamente sobre um pixel físico (sem reamostragem — é isso que mantém o texto nítido
+    /// em HiDPI e em escala fracionária no Wayland).
+    fn mostrar(&self, tx: u32, ty: u32, fator: f64, textura: &gtk::gdk::MemoryTexture) {
         let chave = (tx, ty);
         let mut tiles = self.tiles.borrow_mut();
         if let Some(imagem) = tiles.get(&chave) {
@@ -286,10 +303,19 @@ impl Slot {
         }
         let imagem = gtk::Picture::new();
         imagem.set_content_fit(gtk::ContentFit::Fill);
+        imagem.set_can_shrink(false);
         imagem.set_size_request(textura.width(), textura.height());
         imagem.set_paintable(Some(textura));
+        self.canvas.put(&imagem, 0.0, 0.0);
+        let inverso = (1.0 / fator) as f32;
+        let transformacao = gtk::gsk::Transform::new()
+            .translate(&gtk::graphene::Point::new(
+                (f64::from(tx * TILE) / fator) as f32,
+                (f64::from(ty * TILE) / fator) as f32,
+            ))
+            .scale(inverso, inverso);
         self.canvas
-            .put(&imagem, f64::from(tx * TILE), f64::from(ty * TILE));
+            .set_child_transform(&imagem, Some(&transformacao));
         tiles.insert(chave, imagem);
     }
 }
@@ -319,7 +345,7 @@ struct Tela {
     cache: RefCell<Cache>,
     slots: RefCell<Vec<Rc<Slot>>>,
     ids_tamanho: RefCell<HashMap<u32, usize>>,
-    tile_ids: RefCell<HashMap<u32, (usize, u32, u32)>>,
+    tile_ids: RefCell<HashMap<u32, (usize, u32, u32, u32)>>,
     tiles_pendentes: Cell<usize>,
     vivo: Cell<bool>,
     pilha: gtk::Stack,
@@ -718,6 +744,55 @@ impl Tela {
         self.doc.borrow().as_ref().map(|d| d.escala).unwrap_or(1.0)
     }
 
+    /// Escala do monitor em que a janela está (pixels físicos por pixel lógico). No Wayland
+    /// vem do protocolo `wp_fractional_scale_v1` (ex.: 1,25; 1,5) via `GdkSurface:scale`; no
+    /// X11 é o `GDK_SCALE` inteiro. Antes de a janela existir, 1.
+    fn escala_tela(&self) -> f64 {
+        let s = self
+            .janela
+            .surface()
+            .map(|superficie| superficie.scale())
+            .unwrap_or_else(|| f64::from(self.janela.scale_factor()));
+        if s.is_finite() {
+            s.clamp(1.0, 4.0)
+        } else {
+            1.0
+        }
+    }
+
+    /// Fator efetivo para uma página de `maior_lado` pixels lógicos: a escala do monitor,
+    /// limitada para que a página em pixels físicos não passe de `MAX_LADO_PX` (o servidor
+    /// recusaria o tile com erro de geometria).
+    fn fator_pagina(&self, maior_lado: u32) -> f64 {
+        let s = self.escala_tela();
+        if maior_lado == 0 {
+            return s;
+        }
+        let limite = f64::from(protocolo::MAX_LADO_PX) / f64::from(maior_lado + 1);
+        s.min(limite).max(1.0)
+    }
+
+    /// A escala do monitor mudou: tiles e miniaturas são pedidos de novo na nova densidade.
+    fn escala_tela_mudou(&self) {
+        self.sombra.registrar(telemetria::Evento::EscalaTela {
+            escala: self.escala_tela(),
+        });
+        self.atualizar_visivel();
+        self.miniaturas_pedidas.borrow_mut().clear();
+        self.miniatura_ids.borrow_mut().clear();
+        let visiveis: Vec<usize> = self
+            .miniaturas
+            .borrow()
+            .iter()
+            .enumerate()
+            .filter(|(_, imagem)| imagem.is_mapped())
+            .map(|(i, _)| i)
+            .collect();
+        for indice in visiveis {
+            self.pedir_miniatura(indice);
+        }
+    }
+
     fn paginas(&self) -> u32 {
         self.doc.borrow().as_ref().map(|d| d.paginas).unwrap_or(0)
     }
@@ -1050,6 +1125,11 @@ impl Tela {
         for indice in primeiro..=ultimo {
             self.garantir_tamanho(indice);
             self.pedir_tiles(indice, topo, base, h.value(), h.page_size());
+            // A rolagem move a página sem invalidá-la; o canvas precisa redesenhar para
+            // realinhar a origem à grade de pixels físicos (ver alinhado.rs).
+            if let Some(slot) = self.slots.borrow().get(indice) {
+                slot.canvas.queue_draw();
+            }
         }
 
         // Página atual = a que cobre o centro da área visível.
@@ -1127,20 +1207,33 @@ impl Tela {
         if pw == 0 || ph == 0 {
             return;
         }
+        // Geometria lógica (rolagem, seleção, achados) continua em pixels lógicos; só a
+        // grade de tiles é em pixels físicos: fator = escala do monitor.
+        let fator = self.fator_pagina(pw.max(ph));
+        let escala_render = escala * fator;
+        let escala_m = milesimos(escala_render);
+        let fisico = |v: f64| (v * fator).max(0.0);
+        let pw_f = (f64::from(pw) * fator).ceil() as u32;
+        let ph_f = (f64::from(ph) * fator).ceil() as u32;
         let inicio = self.offset_pagina(indice);
-        let ly0 = (topo - inicio).max(0.0) as u32;
-        let ly1 = ((base - inicio).max(0.0) as u32)
-            .saturating_add(TILE_MARGEM)
-            .min(ph);
-        let lx0 = h0.max(0.0) as u32;
-        let lx1 = ((h0 + largura_vp).max(0.0) as u32)
-            .saturating_add(TILE_MARGEM)
-            .min(pw);
+        let ly0 = fisico(topo - inicio) as u32;
+        let ly1 = (fisico(base - inicio) as u32)
+            .saturating_add((f64::from(TILE_MARGEM) * fator) as u32)
+            .min(ph_f);
+        let lx0 = fisico(h0) as u32;
+        let lx1 = (fisico(h0 + largura_vp) as u32)
+            .saturating_add((f64::from(TILE_MARGEM) * fator) as u32)
+            .min(pw_f);
         let tx0 = lx0 / TILE;
         let tx1 = lx1.saturating_sub(1) / TILE;
         let ty0 = ly0 / TILE;
         let ty1 = ly1.saturating_sub(1) / TILE;
-        let escala_m = milesimos(escala);
+        if let Some(slot) = self.slots.borrow().get(indice)
+            && slot.escala_tiles.get() != escala_m
+        {
+            slot.descartar_tiles();
+            slot.escala_tiles.set(escala_m);
+        }
 
         for ty in ty0..=ty1 {
             for tx in tx0..=tx1 {
@@ -1153,7 +1246,7 @@ impl Tela {
                     continue;
                 }
                 if let Some(textura) = self.cache.borrow_mut().obter(chave) {
-                    slot.mostrar(tx, ty, &textura);
+                    slot.mostrar(tx, ty, fator, &textura);
                     continue;
                 }
                 if self.tiles_pendentes.get() >= MAX_TILES_PENDENTES {
@@ -1164,7 +1257,9 @@ impl Tela {
                 }
                 let id = self.novo_id();
                 self.tempos.borrow_mut().insert(id, Instant::now());
-                self.tile_ids.borrow_mut().insert(id, (indice, tx, ty));
+                self.tile_ids
+                    .borrow_mut()
+                    .insert(id, (indice, tx, ty, escala_m));
                 self.tiles_pendentes.set(self.tiles_pendentes.get() + 1);
                 let x = tx * TILE;
                 let y = ty * TILE;
@@ -1175,11 +1270,11 @@ impl Tela {
                 let _ = doc.comandos.send(Comando::Tile {
                     id,
                     pagina: indice as u32,
-                    escala: doc.escala,
+                    escala: escala_render,
                     x,
                     y,
-                    largura: TILE.min(pw - x),
-                    altura: TILE.min(ph - y),
+                    largura: TILE.min(pw_f.saturating_sub(x)),
+                    altura: TILE.min(ph_f.saturating_sub(y)),
                 });
             }
         }
@@ -1259,7 +1354,7 @@ impl Tela {
                 let info = self.tile_ids.borrow_mut().remove(&resultado.id);
                 self.tiles_pendentes
                     .set(self.tiles_pendentes.get().saturating_sub(1));
-                let Some((indice, tx, ty)) = info else {
+                let Some((indice, tx, ty, escala_m)) = info else {
                     self.sombra
                         .registrar(telemetria::Evento::RespostaDescartada { motivo: "tile" });
                     return;
@@ -1273,13 +1368,19 @@ impl Tela {
                         .saturating_mul(altura as usize)
                         .saturating_mul(4);
                     self.cache.borrow_mut().inserir(
-                        (pagina, milesimos(self.escala_atual()), tx, ty),
+                        (pagina, escala_m, tx, ty),
                         textura.clone(),
                         total,
                     );
                     if let Some(slot) = self.slots.borrow().get(indice) {
                         let _ = slot.pedidos.borrow_mut().remove(&(tx, ty));
-                        slot.mostrar(tx, ty, &textura);
+                        // Tile de uma densidade antiga (monitor mudou no meio do caminho):
+                        // fica no cache, mas não é exibido esticado.
+                        let escala_render = f64::from(escala_m) / 1000.0;
+                        let fator = escala_render / self.escala_atual();
+                        if slot.escala_tiles.get() == escala_m && fator.is_finite() && fator > 0.0 {
+                            slot.mostrar(tx, ty, fator, &textura);
+                        }
                     }
                     self.sombra
                         .registrar(telemetria::Evento::TileChegou { pagina, tx, ty, ms });
@@ -1399,7 +1500,8 @@ impl Tela {
                 // Limpar a contabilidade evita que um erro deixe tile/tamanho/miniatura
                 // "pendentes" para sempre (spinner preso e pedidos nunca repetidos).
                 self.tempos.borrow_mut().remove(&resultado.id);
-                if let Some((indice, tx, ty)) = self.tile_ids.borrow_mut().remove(&resultado.id) {
+                if let Some((indice, tx, ty, _)) = self.tile_ids.borrow_mut().remove(&resultado.id)
+                {
                     self.tiles_pendentes
                         .set(self.tiles_pendentes.get().saturating_sub(1));
                     if let Some(slot) = self.slots.borrow().get(indice) {
@@ -1511,10 +1613,13 @@ impl Tela {
         let Some(doc) = guarda.as_mut() else {
             return;
         };
+        // Miniatura em pixels físicos (o Picture lógico de 150 px a reduz 1:1 no monitor).
+        let largura = ((f64::from(LARGURA_MINIATURA) * self.escala_tela()).ceil() as u32)
+            .min(protocolo::MAX_MINIATURA_PX);
         let _ = doc.comandos.send(Comando::Miniatura {
             id,
             pagina: indice as u32,
-            largura: LARGURA_MINIATURA,
+            largura,
         });
     }
 
@@ -2167,6 +2272,12 @@ fn montar(app: &adw::Application, sombra: telemetria::Telemetria) -> Rc<Tela> {
     tela.rolagem
         .hadjustment()
         .connect_value_changed(move |_| t.atualizar_visivel());
+    // `changed` = tamanho da vista mudou (janela redimensionada, painel ou busca abertos): a
+    // página centralizada muda de posição e precisa ser realinhada e completada.
+    for ajuste in [tela.rolagem.vadjustment(), tela.rolagem.hadjustment()] {
+        let t = tela.clone();
+        ajuste.connect_changed(move |_| t.atualizar_visivel());
+    }
 
     // Atalhos (fase de captura; campos de texto protegidos).
     let teclas = gtk::EventControllerKey::new();
@@ -2313,6 +2424,24 @@ fn montar(app: &adw::Application, sombra: telemetria::Telemetria) -> Rc<Tela> {
     sombra.registrar(telemetria::Evento::SessaoIniciada {
         versao: env!("CARGO_PKG_VERSION"),
     });
+    {
+        // Escala do monitor: a superfície só existe após realizar a janela. No Wayland a
+        // escala fracionária chega depois (evento `preferred_scale` do compositor) e muda
+        // quando a janela passa para outro monitor; em ambos os casos os tiles são refeitos
+        // na nova densidade em vez de esticados.
+        let fraca = Rc::downgrade(&tela);
+        tela.janela.connect_realize(move |janela| {
+            let Some(superficie) = janela.surface() else {
+                return;
+            };
+            let fraca = fraca.clone();
+            superficie.connect_scale_notify(move |_| {
+                if let Some(tela) = fraca.upgrade() {
+                    tela.escala_tela_mudou();
+                }
+            });
+        });
+    }
     tela.janela.present();
     tela.atualizar_controles();
     tela
