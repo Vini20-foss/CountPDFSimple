@@ -62,12 +62,29 @@ comprometido descobre existência, tamanho e datas de qualquer caminho. Sem rede
 protocolo para a GUI. Reduzir exige negar essas syscalls fora das pastas de fonte (filtro por
 caminho não existe no seccomp) ou um mount namespace — decidir com R-12.
 
-## R-35 compatibilidade só provada por compilação (P2 · aberto)
-Mínimos GTK 4.12/libadwaita 1.5 e aarch64 verificados por `cargo build`/`clippy`; ABIs 4–9 do
-Landlock por simulação neste kernel. Falta executar: (a) userland Debian 13 (GTK 4.18, poppler
-25.03); (b) kernel real 6.8–6.12 (recusa de bits desconhecidos); (c) aarch64 real (filtro seccomp e
-syscalls que a libc ARM chama além da lista). `qemu-aarch64` (user) não serve: não aplica o seccomp
-do kernel ARM. Caminhos: CI (GitHub Actions, executores ARM) ou VM local (qemu-system).
+## R-35 compatibilidade só provada por compilação (P2 · parcialmente fechado 12/12)
+CI no GitHub Actions (`.github/workflows/ci.yml`, relatório em `docs/opencode/ci-relatorio.md`):
+- (a) userland Debian 13 (GTK 4.18.6, libadwaita 1.7.6, poppler 25.03): **executado**, tudo verde;
+- (c) aarch64 real (`ubuntu-24.04-arm`): sondas de fuga e comparação de bitmap confinado x livre
+  **passam** (a libc ARM não degradou o render); um teste dourado só valia para x86_64 (EP-CPS-25);
+- Arch (GTK 4.24, poppler 26.11) verde; Ubuntu 24.04 (GTK 4.14/libadwaita 1.5, perto dos mínimos)
+  compila e passa em tudo menos a detecção de JavaScript (EP-CPS-24, R-36).
+Aberto: (b) kernel antigo real. Os executores hospedados rodam kernel 7.0 com Landlock ABI 8
+(EP-CPS-26); ABIs 4–8 só simuladas. Caminho: VM com kernel 6.8 (qemu-system + KVM no executor).
+Flatpak (job exploratório): confinamento funciona dentro do sandbox (EP-CPS-28); falta manifesto.
+
+## R-36 aviso de JavaScript ausente com poppler < 25.03 (P2 · aberto)
+No Ubuntu 24.04 (poppler 24.02) `has_javascript()` ignora `/OpenAction` do catálogo (EP-CPS-24): o
+banner de conteúdo ativo some no caso mais comum. Nada é executado; perde-se o aviso. Opções: (1)
+detectar a ação de abertura por conta própria no renderizador (sem API no poppler-glib; varrer bytes
+não vê object streams comprimidos); (2) subir o mínimo para poppler ≥ 25.03 e tirar o Ubuntu 24.04
+do suporte; (3) aceitar e documentar. O teste continua falhando no Ubuntu até a decisão.
+
+## R-37 fontes do host no Flatpak fora do Landlock (P2 · a testar)
+O Flatpak monta as fontes do sistema em `/run/host/fonts` (e as do usuário em
+`/run/host/user-fonts`); o fontconfig do runtime as enxerga, o Landlock do renderizador não as libera.
+PDF que peça fonte só presente no host pode sair sem texto, em silêncio (EP-CPS-03). Testar com a
+comparação de bitmap usando uma fonte que só exista no host antes de decidir se a regra entra.
 
 ## Fechados recentes
 - R-25 ABI 4/5: direitos de fs e tamanho do attr por ABI; ABI 4–9 simuladas (11/12).

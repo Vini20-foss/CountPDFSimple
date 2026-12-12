@@ -167,3 +167,42 @@ freedesktop §7 exige no mínimo PNG 48x48 em `hicolor/48x48/apps` (SVG é opcio
 Regra: `make install` gera PNG 16..512 + SVG (vale para KDE, GNOME, COSMIC). Sessão já aberta: sinal
 `dbus-send --session --type=signal /KIconLoader org.kde.KIconLoader.iconChanged int32:0` ou reiniciar o
 plasmashell/sessão. Teste com processo novo (`kiconfinder6`) não prova o que o Plasma vivo enxerga.
+
+## EP-CPS-24 poppler 24.02 não acusa JavaScript em `/OpenAction` — CONFIRMADO no CI (12/12)
+Sintoma: `detecta_javascript_no_documento` falha em Ubuntu 24.04 (x86 e ARM): `Aberto { javascript:
+false }` para um PDF cujo catálogo tem `/OpenAction<</S/JavaScript/JS(...)>>`. Passa em Debian 13
+(poppler 25.03) e Arch (26.11).
+Causa: o `poppler_document_has_javascript` do 24.02 não olha a ação de abertura do catálogo. Provado
+**fora** do confinamento: `pdfinfo -js` (poppler-utils 24.02) não lista nada para esse PDF e lista o
+script quando ele está em `/Names/JavaScript`. Não é efeito do Landlock/seccomp.
+Consequência: o banner de conteúdo ativo não aparece no Ubuntu 24.04 para o caso mais comum de
+JavaScript (o que roda ao abrir). O script nunca é executado (poppler não tem motor JS); o que se
+perde é o **aviso**. Teste mantido como está: a falha é verdadeira e fica vermelha até decidir (R-36).
+Regra: detecção que depende da versão da biblioteca do sistema precisa de teste executado na versão
+mínima suportada, não só na da máquina de desenvolvimento.
+
+## EP-CPS-25 teste "dourado" escrito numa arquitetura só — CONFIRMADO no CI (12/12)
+Sintoma: `constantes_de_seguranca_batem_com_o_kernel` falhou no aarch64 real: exigia
+`AUDIT_ARCH_ATUAL == 0xc000_003e` (x86_64) sem `cfg`, ao lado de uma asserção de `O_PATH` que já tinha
+`cfg`. O código estava certo (`0xc000_00b7`); sondas e comparação de bitmap passaram no ARM.
+Regra: constante que depende de arquitetura tem valor dourado por arquitetura (`EM_* | 64BIT | LE`),
+e só executor nativo prova o caminho (EP-CPS-21). Compilar com `--target aarch64` não roda o teste.
+
+## EP-CPS-26 executores do GitHub não têm kernel com Landlock antigo — CONFIRMADO no CI (12/12)
+O `ubuntu-24.04` hospedado roda kernel 7.0 (`-aws`/`-azure`, HWE) com Landlock ABI 8, não o 6.8 de
+lançamento (ABI 4). Containers herdam o kernel do executor. O objetivo 2 do CI-HANDOFF (ver um kernel
+antigo real recusar bits desconhecidos) **não** é coberto pela matriz; o teste
+`caminhos_de_abi_antiga_confinam_neste_kernel` exercita ABIs 4–8 por simulação num kernel novo.
+Caminho: VM com kernel 6.8 (`qemu-system` + KVM no executor) ou máquina real (R-35).
+
+## EP-CPS-27 seccomp padrão do Docker não atrapalha o confinamento — CONFIRMADO no CI (12/12)
+Hipótese do CI-HANDOFF descartada: em `debian:trixie` e `archlinux:latest`, **sem**
+`--security-opt seccomp=unconfined`, o processo de teste já tem filtro externo (`Seccomp: 2`) e mesmo
+assim `landlock_*`, `seccomp(TSYNC)` e `prctl(NO_NEW_PRIVS)` funcionam: sondas, ABIs simuladas e
+comparação de bitmap passam. Filtros seccomp empilham; o mais restritivo vence por syscall.
+
+## EP-CPS-28 confinamento funciona dentro do Flatpak; SDK GNOME sem poppler — CONFIRMADO no CI (12/12)
+Sob `flatpak run` do GNOME SDK 51 (sem `--devel`), com `Seccomp: 2` e `NoNewPrivs: 1` herdados,
+Landlock ABI 8 e o filtro do renderizador aplicam normalmente: sondas, ABIs simuladas e comparação de
+bitmap passam. O SDK não traz poppler-glib (compilar no manifesto). Fontes do host ficam em
+`/run/host/fonts`, fora das regras do Landlock (R-37).
