@@ -1,0 +1,19 @@
+[package]
+name = "gui"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+
+[[bin]]
+name = "cps"
+path = "src/main.rs"
+
+[dependencies]
+protocolo = { path = "../protocolo" }
+transporte = { path = "../transporte" }
+telemetria = { path = "../telemetria" }
+libc = "0.2"
+async-channel = "2"
+gtk4 = { version = "0.11", features = ["v4_12"] }
+libadwaita = { version = "0.9", features = ["v1_5", "gtk_v4_10"] }

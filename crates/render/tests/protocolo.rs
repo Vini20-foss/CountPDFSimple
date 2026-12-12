@@ -1,0 +1,491 @@
+//! Integração do modo protocolo: sobe o binário, entrega o PDF por SCM_RIGHTS,
+//! renderiza uma página e confere o memfd selado.
+
+use std::os::fd::{AsFd, AsRawFd, FromRawFd, IntoRawFd, OwnedFd};
+use std::os::unix::process::CommandExt;
+use std::path::PathBuf;
+use std::process::{Command, Stdio};
+
+use protocolo::{Pedido, Resposta};
+use transporte::{SELOS_BITMAP, enviar, par, receber, selos_esperados};
+
+const BIN: &str = env!("CARGO_BIN_EXE_cps-render");
+
+const PDF: &[u8] = b"%PDF-1.4\n\
+1 0 obj<</Type/Catalog/Pages 2 0 R>>endobj\n\
+2 0 obj<</Type/Pages/Kids[3 0 R]/Count 1>>endobj\n\
+3 0 obj<</Type/Page/Parent 2 0 R/MediaBox[0 0 200 100]>>endobj\n\
+trailer<</Root 1 0 R/Size 4>>\n%%EOF\n";
+
+fn quadro(id: u32, pedido: &Pedido) -> Vec<u8> {
+    protocolo::codificar_pedido(id, pedido).expect("codificar pedido")
+}
+
+fn ler_resposta(sock: &OwnedFd, esperado_id: u32) -> (Resposta, Option<OwnedFd>) {
+    let mut buf = vec![0u8; protocolo::CABECALHO_LEN + protocolo::MAX_MENSAGEM];
+    let (n, fd) = receber(sock, &mut buf).expect("receber resposta");
+    let (id, resposta) = protocolo::decodificar_resposta(&buf[..n]).expect("decodificar resposta");
+    assert_eq!(id, esperado_id, "id da resposta não casa com o pedido");
+    (resposta, fd)
+}
+
+#[test]
+fn serve_documento_por_socket_com_fd_e_memfd_selado() {
+    let (gui, render) = par().expect("socketpair");
+
+    let mut cmd = Command::new(BIN);
+    cmd.arg("--socket")
+        .arg("3")
+        .stdin(Stdio::null())
+        .stdout(Stdio::null())
+        .stderr(Stdio::piped());
+    // SAFETY: pre_exec roda depois do fork; dup2 é async-signal-safe. O filho recebe o
+    // socket do renderizador na posição 3, como o protocolo define.
+    unsafe {
+        cmd.pre_exec(move || {
+            if libc::dup2(render.as_raw_fd(), 3) < 0 {
+                return Err(std::io::Error::last_os_error());
+            }
+            Ok(())
+        });
+    }
+    let mut filho = cmd.spawn().expect("iniciar cps-render");
+    drop(cmd);
+
+    // PDF em disco temporário de teste; o filho recebe só o descritor.
+    let dir = PathBuf::from(env!("CARGO_TARGET_TMPDIR"));
+    std::fs::create_dir_all(&dir).expect("criar target/tmp");
+    let caminho = dir.join("protocolo-uma-pagina.pdf");
+    std::fs::write(&caminho, PDF).expect("gravar PDF");
+    let arquivo = std::fs::File::open(&caminho).expect("abrir PDF");
+    // SAFETY: o descritor é nosso e passa a ser do OwnedFd.
+    let pdf = unsafe { OwnedFd::from_raw_fd(arquivo.into_raw_fd()) };
+
+    enviar(
+        &gui,
+        &quadro(10, &Pedido::Abrir { senha: None }),
+        Some(pdf.as_fd()),
+    )
+    .expect("enviar Abrir");
+    let (resposta, anexo) = ler_resposta(&gui, 10);
+    assert_eq!(
+        resposta,
+        Resposta::Aberto {
+            paginas: 1,
+            javascript: false,
+            anexos: 0
+        }
+    );
+    assert!(anexo.is_none(), "Aberto não deve trazer fd");
+
+    enviar(
+        &gui,
+        &quadro(
+            11,
+            &Pedido::Renderizar {
+                pagina: 0,
+                escala: 1.0,
+            },
+        ),
+        None,
+    )
+    .expect("enviar Renderizar");
+    let (resposta, anexo) = ler_resposta(&gui, 11);
+    assert_eq!(
+        resposta,
+        Resposta::Pagina {
+            pagina: 0,
+            largura: 200,
+            altura: 100,
+            stride: 800
+        }
+    );
+    let bitmap = anexo.expect("Pagina deve trazer o memfd");
+    assert!(
+        selos_esperados(bitmap.as_raw_fd(), SELOS_BITMAP).expect("ler selos"),
+        "memfd do bitmap chegou sem os selos exigidos"
+    );
+    let bytes = std::fs::metadata(format!("/proc/self/fd/{}", bitmap.as_raw_fd()))
+        .expect("metadata do memfd")
+        .len();
+    assert_eq!(bytes, 800 * 100);
+
+    enviar(
+        &gui,
+        &quadro(
+            12,
+            &Pedido::Miniatura {
+                pagina: 0,
+                largura: 160,
+            },
+        ),
+        None,
+    )
+    .expect("enviar Miniatura");
+    let (resposta, anexo) = ler_resposta(&gui, 12);
+    assert_eq!(
+        resposta,
+        Resposta::Miniatura {
+            pagina: 0,
+            largura: 160,
+            altura: 80,
+            stride: 640
+        }
+    );
+    let miniatura = anexo.expect("miniatura deve trazer memfd");
+    assert!(selos_esperados(miniatura.as_raw_fd(), SELOS_BITMAP).expect("selos"));
+
+    enviar(
+        &gui,
+        &quadro(
+            13,
+            &Pedido::Tamanho {
+                pagina: 0,
+                escala: 1.0,
+            },
+        ),
+        None,
+    )
+    .expect("enviar Tamanho");
+    let (resposta, anexo) = ler_resposta(&gui, 13);
+    assert_eq!(
+        resposta,
+        Resposta::Tamanho {
+            pagina: 0,
+            largura: 200,
+            altura: 100
+        }
+    );
+    assert!(anexo.is_none());
+
+    enviar(
+        &gui,
+        &quadro(
+            14,
+            &Pedido::Tile {
+                pagina: 0,
+                escala: 1.0,
+                x: 0,
+                y: 0,
+                largura: 512,
+                altura: 512,
+            },
+        ),
+        None,
+    )
+    .expect("enviar Tile");
+    let (resposta, anexo) = ler_resposta(&gui, 14);
+    assert_eq!(
+        resposta,
+        Resposta::Tile {
+            pagina: 0,
+            x: 0,
+            y: 0,
+            largura: 200,
+            altura: 100,
+            stride: 800,
+            pagina_largura: 200,
+            pagina_altura: 100,
+        }
+    );
+    let tile = anexo.expect("tile deve trazer memfd");
+    assert!(selos_esperados(tile.as_raw_fd(), SELOS_BITMAP).expect("selos"));
+
+    enviar(
+        &gui,
+        &quadro(
+            15,
+            &Pedido::Tile {
+                pagina: 0,
+                escala: 1.0,
+                x: 100,
+                y: 50,
+                largura: 512,
+                altura: 512,
+            },
+        ),
+        None,
+    )
+    .expect("enviar Tile recortado");
+    let (resposta, _) = ler_resposta(&gui, 15);
+    assert_eq!(
+        resposta,
+        Resposta::Tile {
+            pagina: 0,
+            x: 100,
+            y: 50,
+            largura: 100,
+            altura: 50,
+            stride: 400,
+            pagina_largura: 200,
+            pagina_altura: 100,
+        }
+    );
+
+    enviar(&gui, &quadro(16, &Pedido::Encerrar), None).expect("enviar Encerrar");
+    let status = filho.wait().expect("esperar o filho");
+    assert!(status.success(), "cps-render saiu com {status}");
+}
+
+#[test]
+fn recusa_renderizar_sem_documento() {
+    let (gui, render) = par().expect("socketpair");
+    let mut cmd = Command::new(BIN);
+    cmd.arg("--socket")
+        .arg("3")
+        .stdin(Stdio::null())
+        .stdout(Stdio::null());
+    // SAFETY: idem acima.
+    unsafe {
+        cmd.pre_exec(move || {
+            if libc::dup2(render.as_raw_fd(), 3) < 0 {
+                return Err(std::io::Error::last_os_error());
+            }
+            Ok(())
+        });
+    }
+    let mut filho = cmd.spawn().expect("iniciar cps-render");
+    drop(cmd);
+
+    enviar(
+        &gui,
+        &quadro(
+            1,
+            &Pedido::Renderizar {
+                pagina: 0,
+                escala: 1.0,
+            },
+        ),
+        None,
+    )
+    .expect("enviar Renderizar");
+    let (resposta, anexo) = ler_resposta(&gui, 1);
+    assert_eq!(resposta, Resposta::Erro { codigo: 2 });
+    assert!(anexo.is_none());
+
+    enviar(&gui, &quadro(2, &Pedido::Encerrar), None).expect("enviar Encerrar");
+    assert!(filho.wait().expect("esperar").success());
+}
+
+#[test]
+fn recusa_abrir_sem_fd_anexado() {
+    let (gui, render) = par().expect("socketpair");
+    let mut cmd = Command::new(BIN);
+    cmd.arg("--socket")
+        .arg("3")
+        .stdin(Stdio::null())
+        .stdout(Stdio::null());
+    // SAFETY: idem acima.
+    unsafe {
+        cmd.pre_exec(move || {
+            if libc::dup2(render.as_raw_fd(), 3) < 0 {
+                return Err(std::io::Error::last_os_error());
+            }
+            Ok(())
+        });
+    }
+    let mut filho = cmd.spawn().expect("iniciar cps-render");
+    drop(cmd);
+
+    enviar(&gui, &quadro(7, &Pedido::Abrir { senha: None }), None).expect("enviar Abrir");
+    let (resposta, anexo) = ler_resposta(&gui, 7);
+    assert_eq!(resposta, Resposta::Erro { codigo: 1 });
+    assert!(anexo.is_none());
+
+    enviar(&gui, &quadro(8, &Pedido::Encerrar), None).expect("enviar Encerrar");
+    assert!(filho.wait().expect("esperar").success());
+}
+
+const PDF_JS: &[u8] = b"%PDF-1.4\n\
+1 0 obj<</Type/Catalog/Pages 2 0 R/OpenAction<</S/JavaScript/JS(app.alert\\(1\\))>>>>endobj\n\
+2 0 obj<</Type/Pages/Kids[3 0 R]/Count 1>>endobj\n\
+3 0 obj<</Type/Page/Parent 2 0 R/MediaBox[0 0 200 100]>>endobj\n\
+trailer<</Root 1 0 R/Size 4>>\n%%EOF\n";
+
+fn abrir_documento(pdf: &[u8], nome: &str) -> (Resposta, std::process::Child) {
+    let (gui, render) = par().expect("socketpair");
+    let mut cmd = Command::new(BIN);
+    cmd.arg("--socket")
+        .arg("3")
+        .stdin(Stdio::null())
+        .stdout(Stdio::null());
+    // SAFETY: pre_exec após fork; dup2 é async-signal-safe.
+    unsafe {
+        cmd.pre_exec(move || {
+            if libc::dup2(render.as_raw_fd(), 3) < 0 {
+                return Err(std::io::Error::last_os_error());
+            }
+            Ok(())
+        });
+    }
+    let filho = cmd.spawn().expect("iniciar cps-render");
+    drop(cmd);
+
+    let dir = PathBuf::from(env!("CARGO_TARGET_TMPDIR"));
+    std::fs::create_dir_all(&dir).expect("target/tmp");
+    let caminho = dir.join(nome);
+    std::fs::write(&caminho, pdf).expect("gravar PDF");
+    let arquivo = std::fs::File::open(&caminho).expect("abrir PDF");
+    // SAFETY: descritor nosso.
+    let fd = unsafe { OwnedFd::from_raw_fd(arquivo.into_raw_fd()) };
+    enviar(
+        &gui,
+        &quadro(1, &Pedido::Abrir { senha: None }),
+        Some(fd.as_fd()),
+    )
+    .expect("enviar Abrir");
+    let (resposta, _) = ler_resposta(&gui, 1);
+    std::mem::forget(gui);
+    (resposta, filho)
+}
+
+#[test]
+fn detecta_javascript_no_documento() {
+    let (resposta, mut filho) = abrir_documento(PDF_JS, "com-js.pdf");
+    assert_eq!(
+        resposta,
+        Resposta::Aberto {
+            paginas: 1,
+            javascript: true,
+            anexos: 0
+        },
+        "o renderizador precisa sinalizar JavaScript ao abrir"
+    );
+    let _ = filho.kill();
+    let _ = filho.wait();
+}
+
+const PDF_ANEXO: &[u8] = b"%PDF-1.4\n\
+1 0 obj<</Type/Catalog/Pages 2 0 R/Names<</EmbeddedFiles<</Names[(nota.txt) 4 0 R]>>>>>>endobj\n\
+2 0 obj<</Type/Pages/Kids[3 0 R]/Count 1>>endobj\n\
+3 0 obj<</Type/Page/Parent 2 0 R/MediaBox[0 0 200 100]>>endobj\n\
+4 0 obj<</Type/Filespec/F(nota.txt)/UF(nota.txt)/EF<</F 5 0 R>>>>endobj\n\
+5 0 obj<</Type/EmbeddedFile/Length 3>>stream\n\
+abc\n\
+endstream\n\
+endobj\n\
+trailer<</Root 1 0 R/Size 6>>\n%%EOF\n";
+
+#[test]
+fn detecta_anexos_no_documento() {
+    let (resposta, mut filho) = abrir_documento(PDF_ANEXO, "com-anexo.pdf");
+    let Resposta::Aberto {
+        anexos, javascript, ..
+    } = resposta
+    else {
+        panic!("esperava Aberto, veio {resposta:?}");
+    };
+    assert!(anexos >= 1, "anexo embutido não detectado");
+    assert!(!javascript);
+    let _ = filho.kill();
+    let _ = filho.wait();
+}
+
+const PDF_TEXTO: &[u8] = b"%PDF-1.4\n\
+1 0 obj<</Type/Catalog/Pages 2 0 R>>endobj\n\
+2 0 obj<</Type/Pages/Kids[3 0 R]/Count 1>>endobj\n\
+3 0 obj<</Type/Page/Parent 2 0 R/MediaBox[0 0 300 100]/Resources<</Font<</F1 4 0 R>>>>/Contents 5 0 R>>endobj\n\
+4 0 obj<</Type/Font/Subtype/Type1/BaseFont/Helvetica>>endobj\n\
+5 0 obj<</Length 52>>stream\n\
+BT /F1 14 Tf 20 70 Td (Ola CountPDFSimple Seguro) Tj ET\n\
+endstream\n\
+endobj\n\
+trailer<</Root 1 0 R/Size 6>>\n%%EOF\n";
+
+#[test]
+fn busca_e_seleciona_texto_por_memfd_selado() {
+    let (gui, render) = par().expect("socketpair");
+    let mut cmd = Command::new(BIN);
+    cmd.arg("--socket")
+        .arg("3")
+        .stdin(Stdio::null())
+        .stdout(Stdio::null());
+    // SAFETY: pre_exec após fork; dup2 é async-signal-safe.
+    unsafe {
+        cmd.pre_exec(move || {
+            if libc::dup2(render.as_raw_fd(), 3) < 0 {
+                return Err(std::io::Error::last_os_error());
+            }
+            Ok(())
+        });
+    }
+    let mut filho = cmd.spawn().expect("iniciar cps-render");
+    drop(cmd);
+
+    let dir = PathBuf::from(env!("CARGO_TARGET_TMPDIR"));
+    std::fs::create_dir_all(&dir).expect("target/tmp");
+    let caminho = dir.join("com-texto.pdf");
+    std::fs::write(&caminho, PDF_TEXTO).expect("gravar PDF");
+    let arquivo = std::fs::File::open(&caminho).expect("abrir PDF");
+    // SAFETY: descritor nosso.
+    let fd = unsafe { OwnedFd::from_raw_fd(arquivo.into_raw_fd()) };
+    enviar(
+        &gui,
+        &quadro(1, &Pedido::Abrir { senha: None }),
+        Some(fd.as_fd()),
+    )
+    .expect("enviar Abrir");
+    let _ = ler_resposta(&gui, 1);
+
+    enviar(
+        &gui,
+        &quadro(
+            2,
+            &Pedido::Buscar {
+                pagina: 0,
+                termo: "CountPDFSimple".into(),
+            },
+        ),
+        None,
+    )
+    .expect("enviar Buscar");
+    let (resposta, anexo) = ler_resposta(&gui, 2);
+    assert!(anexo.is_none());
+    let Resposta::Achados {
+        pagina,
+        total,
+        retangulos,
+    } = resposta
+    else {
+        panic!("esperava Achados, veio {resposta:?}");
+    };
+    assert_eq!(pagina, 0);
+    assert_eq!(total, 1);
+    assert_eq!(retangulos.len(), 1);
+    let r = retangulos[0];
+
+    // Usa o retângulo encontrado pela busca para extrair o texto selecionado via memfd.
+    enviar(
+        &gui,
+        &quadro(
+            3,
+            &Pedido::SelecionarTexto {
+                pagina: 0,
+                x1_pt: r.x1,
+                y1_pt: r.y1,
+                x2_pt: r.x2,
+                y2_pt: r.y2,
+            },
+        ),
+        None,
+    )
+    .expect("enviar SelecionarTexto");
+    let (resposta, anexo) = ler_resposta(&gui, 3);
+    let Resposta::TextoSelecionado { pagina, tamanho } = resposta else {
+        panic!("esperava TextoSelecionado, veio {resposta:?}");
+    };
+    assert_eq!(pagina, 0);
+    assert!(tamanho > 0, "texto selecionado não deveria vir vazio");
+    let texto_fd = anexo.expect("TextoSelecionado com tamanho > 0 deve trazer memfd");
+    assert!(selos_esperados(texto_fd.as_raw_fd(), SELOS_BITMAP).expect("selos"));
+    let mem = transporte::Memfd::de_fd(texto_fd, tamanho as usize);
+    let mapa = mem.mapear_para_leitura().expect("mapear texto");
+    let texto = std::str::from_utf8(mapa.as_slice()).expect("UTF-8 válido");
+    assert!(
+        texto.contains("CountPDFSimple"),
+        "texto extraído inesperado: {texto:?} (retângulo {r:?})"
+    );
+
+    enviar(&gui, &quadro(4, &Pedido::Encerrar), None).expect("enviar Encerrar");
+    assert!(filho.wait().expect("esperar").success());
+}

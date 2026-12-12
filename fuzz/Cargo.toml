@@ -1,0 +1,33 @@
+[package]
+name = "protocolo-fuzz"
+version = "0.0.0"
+publish = false
+edition = "2024"
+
+[package.metadata]
+cargo-fuzz = true
+
+[dependencies]
+libfuzzer-sys = "0.4"
+
+[dependencies.protocolo]
+path = "../crates/protocolo"
+
+[dependencies.render]
+path = "../crates/render"
+
+[[bin]]
+name = "renderizador"
+path = "fuzz_targets/renderizador.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "decodificador"
+path = "fuzz_targets/decodificador.rs"
+test = false
+doc = false
+bench = false
+
+[workspace]

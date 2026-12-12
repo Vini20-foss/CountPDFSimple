@@ -1,0 +1,19 @@
+[Desktop Entry]
+Type=Application
+Version=1.5
+Name=CountPDFSimple
+GenericName=PDF Reader
+GenericName[pt_BR]=Leitor de PDF
+Comment=PDF reader with an isolated renderer (poppler in a confined process)
+Comment[pt_BR]=Leitor de PDF com renderizador isolado (poppler em processo confinado)
+Keywords=pdf;reader;viewer;document;cps;
+Keywords[pt_BR]=pdf;leitor;visualizador;documento;cps;
+Exec=cps %U
+TryExec=cps
+Icon=org.countpdfsimple.CPS
+Terminal=false
+Categories=Office;Viewer;
+MimeType=application/pdf;
+StartupNotify=true
+StartupWMClass=cps
+SingleMainWindow=true

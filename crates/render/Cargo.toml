@@ -1,0 +1,19 @@
+[package]
+name = "render"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+
+[[bin]]
+name = "cps-render"
+path = "src/main.rs"
+
+[dependencies]
+protocolo = { path = "../protocolo" }
+transporte = { path = "../transporte" }
+confinamento = { path = "../confinamento" }
+poppler-rs = { version = "0.26.0", features = ["v21_12"] }
+cairo-rs = { version = "0.22", features = ["png"] }
+glib = "0.22"
+libc = "0.2"
