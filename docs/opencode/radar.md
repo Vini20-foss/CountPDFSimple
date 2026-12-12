@@ -57,6 +57,14 @@ headless não tem ponteiro; exige cliente próprio do `zwlr_virtual_pointer` ou 
 diário em compositores GNOME/KDE, ordem de foco com teclado real, leitor de tela e contraste
 medido nos temas claro/escuro.
 
+## R-39 distribuição pública dos binários (P2 · decidido: adiar)
+Decisão do mantenedor (12/12): tudo fica neste repositório privado por enquanto; ele será
+tornado público no futuro. Até lá, o workflow de release gera o rascunho com `.tar.gz`, `.deb` e
+`SHA256SUMS` visíveis só a quem tem acesso ao repositório, e a atestação Sigstore fica desligada
+(no privado exige Enterprise Cloud). Ao tornar público: nada a mudar no workflow — a atestação
+liga sozinha (`if: !github.event.repository.private`). Antes disso, revisar `SECURITY.md` (prazos e
+contato) e o histórico do repositório em busca de dados que não devem ficar públicos.
+
 ## R-38 escala fracionária com tamanho lógico fracionário (P3 · limitação externa)
 Se o tamanho lógico da janela vezes a escala não é inteiro (ex.: 1920 px a 1,75 = 1097,14 px
 lógicos, janela lado a lado no sway), o compositor reamostra o buffer da janela inteira: medido
