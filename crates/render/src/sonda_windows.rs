@@ -22,6 +22,8 @@ pub fn executar(caso: &str) -> i32 {
     }
     let (nome, alvo) = caso.split_once(':').unwrap_or((caso, ""));
     match nome {
+        // Só sobe e confere o confinamento (diagnóstico: o processo inicializa nesta sandbox?).
+        "nada" => 0,
         // Arquivo do usuário (o teste cria um no perfil): o AppContainer não lê.
         "ler" => bloqueado(std::fs::read(alvo).is_err(), "ler arquivo do usuário"),
         // Pasta do usuário (TEMP dele): o AppContainer não escreve.

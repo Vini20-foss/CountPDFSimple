@@ -297,6 +297,13 @@ jobs:
           icacls "$(cygpath -w /ucrt64)" /grant '*S-1-15-2-1:(OI)(CI)RX' /T /C /Q > /dev/null
           icacls "$(cygpath -w "$PWD/target")" /grant '*S-1-15-2-1:(OI)(CI)RX'
 
+      - name: Diagnóstico da sandbox (informativo, não decide o resultado)
+        # Mostra com qual combinação de mitigações o renderizador confinado sobe nesta versão do
+        # Windows. Quem decide o job são os testes abaixo, sempre com a sandbox completa.
+        run: |
+          cargo build --locked -p render --bin cps-render --example diagnostico_sandbox
+          ./target/debug/examples/diagnostico_sandbox.exe "$(cygpath -w "$PWD/target/debug/cps-render.exe")"
+
       - name: Testes portáveis, transporte e confinamento Windows
         run: cargo test --locked -p protocolo -p telemetria -p transporte -p confinamento
 

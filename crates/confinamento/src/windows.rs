@@ -182,8 +182,14 @@ fn hresult(hr: i32, oque: &str) -> io::Result<()> {
     Ok(())
 }
 
-/// Cria o perfil do AppContainer na primeira vez; depois só deriva o SID.
+/// Cria o perfil do AppContainer na primeira vez; depois só deriva o SID. Serializado: duas
+/// criações simultâneas do mesmo perfil devolvem `E_UNEXPECTED` (visto no CI com testes em
+/// paralelo).
 fn sid_do_conteiner() -> io::Result<Sid> {
+    static PERFIL: std::sync::Mutex<()> = std::sync::Mutex::new(());
+    let _vez = PERFIL
+        .lock()
+        .unwrap_or_else(std::sync::PoisonError::into_inner);
     let nome = amplo(OsStr::new(NOME_CONTEINER));
     let exibicao = amplo(OsStr::new("CountPDFSimple (renderizador isolado)"));
     let mut sid: PSID = ptr::null_mut();
@@ -350,7 +356,7 @@ impl Drop for Atributos {
     }
 }
 
-fn criar_job() -> io::Result<OwnedHandle> {
+fn criar_job(restricoes_interface: u32) -> io::Result<OwnedHandle> {
     // SAFETY: job sem nome, atributos de segurança padrão.
     let h = unsafe { CreateJobObjectW(ptr::null(), ptr::null()) };
     if h.is_null() {
@@ -384,7 +390,7 @@ fn criar_job() -> io::Result<OwnedHandle> {
     }
 
     let interface = JOBOBJECT_BASIC_UI_RESTRICTIONS {
-        UIRestrictionsClass: RESTRICOES_DE_INTERFACE,
+        UIRestrictionsClass: restricoes_interface,
     };
     // SAFETY: idem.
     if unsafe {
@@ -416,10 +422,37 @@ fn tornar_herdavel(h: &OwnedHandle) -> io::Result<()> {
     Ok(())
 }
 
+/// O que o diagnóstico pode variar. A GUI usa sempre `Ajustes::PADRAO` (via `iniciar`).
+#[derive(Clone, Copy, Debug)]
+pub struct Ajustes {
+    pub mitigacoes: u64,
+    pub restricoes_interface: u32,
+}
+
+impl Ajustes {
+    pub const PADRAO: Ajustes = Ajustes {
+        mitigacoes: MITIGACOES,
+        restricoes_interface: RESTRICOES_DE_INTERFACE,
+    };
+}
+
 /// Cria o processo confinado (ver o topo do módulo) e só então o deixa rodar.
 pub fn iniciar(pedido: Pedido<'_>) -> io::Result<Processo> {
+    iniciar_com(pedido, Ajustes::PADRAO)
+}
+
+/// Como `iniciar`, com mitigações e restrições de interface escolhidas. Só para diagnóstico
+/// (descobrir qual barreira impede o processo de subir numa versão do Windows); AppContainer,
+/// lista de handles, proibição de filhos e limites do job não são ajustáveis.
+pub fn iniciar_com(mut pedido: Pedido<'_>, ajustes: Ajustes) -> io::Result<Processo> {
     let sid = sid_do_conteiner()?;
-    let job = criar_job()?;
+    let job = criar_job(ajustes.restricoes_interface)?;
+    // Sem stderr, o NUL: um handle padrão nulo vira exceção na inicialização do runtime C com
+    // a mitigação de handles estritos.
+    if pedido.erro.is_none() {
+        let nulo = std::fs::OpenOptions::new().write(true).open("NUL")?;
+        pedido.erro = Some(OwnedHandle::from(nulo));
+    }
 
     // Herdáveis só pelo tempo da criação, e só estes entram na lista.
     let mut herdados: Vec<HANDLE> = Vec::new();
@@ -441,7 +474,7 @@ pub fn iniciar(pedido: Pedido<'_>) -> io::Result<Processo> {
         CapabilityCount: 0,
         Reserved: 0,
     };
-    let mitigacoes: u64 = MITIGACOES;
+    let mitigacoes: u64 = ajustes.mitigacoes;
     let filhos: u32 = SEM_PROCESSOS_FILHOS;
 
     let mut atributos = Atributos::novos(4)?;
@@ -479,6 +512,7 @@ pub fn iniciar(pedido: Pedido<'_>) -> io::Result<Processo> {
         .erro
         .as_ref()
         .map_or(ptr::null_mut(), |h| h.as_raw_handle() as HANDLE);
+    debug_assert!(!inicio.StartupInfo.hStdError.is_null());
     inicio.lpAttributeList = atributos.ptr();
 
     let programa = amplo(pedido.programa.as_os_str());
@@ -638,7 +672,7 @@ mod tests {
         let mut p = iniciar(Pedido {
             programa: &sistema.join("findstr.exe"),
             argumentos: &["texto-que-nunca-aparece"],
-            ambiente: vec![(OsString::from("SystemRoot"), raiz.clone())],
+            ambiente: ambiente_de_teste(&raiz),
             diretorio: &sistema,
             entrada: leitura,
             saida: saida_e,
@@ -648,6 +682,20 @@ mod tests {
         drop(escrita); // EOF no stdin do filho
         assert_eq!(p.wait().expect("esperar"), 1);
         drop(saida_l);
+    }
+
+    /// Como a GUI monta: o CreateProcess em AppContainer recusa (erro 203) um ambiente sem as
+    /// pastas do usuário que ele espera, então TEMP/TMP/LOCALAPPDATA vão para a pasta do contêiner.
+    fn ambiente_de_teste(raiz: &OsStr) -> Vec<(OsString, OsString)> {
+        let pasta = pasta_do_conteiner()
+            .expect("pasta do AppContainer")
+            .into_os_string();
+        vec![
+            (OsString::from("SystemRoot"), raiz.to_os_string()),
+            (OsString::from("TEMP"), pasta.clone()),
+            (OsString::from("TMP"), pasta.clone()),
+            (OsString::from("LOCALAPPDATA"), pasta),
+        ]
     }
 
     fn pipe() -> (OwnedHandle, OwnedHandle) {
