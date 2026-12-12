@@ -4,7 +4,7 @@
 //! PDF de origem externa. O socket chega como fd 3, e o PDF chega por `SCM_RIGHTS`.
 
 use std::io;
-use std::os::fd::{BorrowedFd, FromRawFd, IntoRawFd, OwnedFd};
+use std::os::fd::{AsFd, AsRawFd, BorrowedFd, FromRawFd, IntoRawFd, OwnedFd};
 
 use protocolo::{
     CABECALHO_LEN, MAX_ACHADOS_PAGINA, MAX_MENSAGEM, MAX_MINIATURA_PX, MAX_TEXTO_SELECIONADO_BYTES,
@@ -130,6 +130,51 @@ fn memfd_texto(bytes: &[u8]) -> io::Result<Memfd> {
     Ok(mem)
 }
 
+/// Teto do arquivo examinado pelo detector (o mesmo limite de documento da GUI).
+const MAX_ARQUIVO_JS: u64 = 512 * 1024 * 1024;
+
+/// Mapeia o documento somente leitura e procura JavaScript com o detector próprio
+/// (`render::javascript`). Roda já confinado; usa só `fstat`, `mmap` e `munmap`, que estão na
+/// allowlist do seccomp. Qualquer falha devolve `false` e o resultado do poppler continua valendo.
+fn javascript_no_arquivo(fd: BorrowedFd<'_>) -> bool {
+    let mut st = std::mem::MaybeUninit::<libc::stat>::uninit();
+    // SAFETY: fd válido emprestado; `st` é um buffer do tamanho de `stat`.
+    if unsafe { libc::fstat(fd.as_raw_fd(), st.as_mut_ptr()) } != 0 {
+        return false;
+    }
+    // SAFETY: fstat retornou 0, então preencheu `st`.
+    let tamanho = unsafe { st.assume_init() }.st_size;
+    let Ok(tamanho) = u64::try_from(tamanho) else {
+        return false;
+    };
+    if tamanho == 0 || tamanho > MAX_ARQUIVO_JS {
+        return false;
+    }
+    let tamanho = tamanho as usize;
+    // SAFETY: mapeamento novo, privado e só de leitura; o endereço é escolhido pelo kernel.
+    let base = unsafe {
+        libc::mmap(
+            std::ptr::null_mut(),
+            tamanho,
+            libc::PROT_READ,
+            libc::MAP_PRIVATE,
+            fd.as_raw_fd(),
+            0,
+        )
+    };
+    if base == libc::MAP_FAILED {
+        return false;
+    }
+    // SAFETY: `base` aponta para `tamanho` bytes legíveis até o munmap abaixo, e nada mais
+    // escreve no mapeamento privado. (Se outro processo truncar o arquivo durante a leitura, o
+    // acesso gera SIGBUS e o renderizador morre: falha fechada, a GUI mostra erro.)
+    let bytes = unsafe { std::slice::from_raw_parts(base.cast::<u8>(), tamanho) };
+    let achou = render::javascript::contem_javascript(bytes);
+    // SAFETY: desfaz exatamente o mapeamento criado acima; `bytes` não é usado depois.
+    unsafe { libc::munmap(base, tamanho) };
+    achou
+}
+
 pub fn servir(fd: i32) -> io::Result<()> {
     // Confinamento **antes** de qualquer byte do PDF ser interpretado. Falha aqui encerra
     // o renderizador: o modo socket nunca roda sem Landlock/seccomp.
@@ -160,12 +205,14 @@ pub fn servir(fd: i32) -> io::Result<()> {
                     erro(&sock, id, ERRO_ABRIR)?;
                     continue;
                 };
+                // Detector próprio antes de o poppler assumir o fd (EP-CPS-24, R-36).
+                let js_proprio = javascript_no_arquivo(anexo.as_fd());
                 // SAFETY: o fd veio por SCM_RIGHTS e é nosso; o poppler assume a posse.
                 let raw = anexo.into_raw_fd();
                 match poppler::Document::from_fd(raw, senha.as_deref()) {
                     Ok(d) => {
                         let paginas = d.n_pages().max(1) as u32;
-                        let javascript = d.has_javascript();
+                        let javascript = js_proprio || d.has_javascript();
                         let anexos = d.n_attachments();
                         documento = Some(d);
                         responder(

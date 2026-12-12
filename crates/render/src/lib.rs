@@ -6,6 +6,8 @@
 
 #![deny(unsafe_op_in_unsafe_fn)]
 
+pub mod javascript;
+
 /// Abre `dados` como PDF e renderiza a primeira página numa superfície pequena.
 ///
 /// Qualquer falha de parsing/geometria é erro normal (retorna sem pânico); o alvo

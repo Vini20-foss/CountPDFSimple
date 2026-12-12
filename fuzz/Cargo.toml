@@ -31,3 +31,9 @@ doc = false
 bench = false
 
 [workspace]
+
+[[bin]]
+name = "javascript"
+path = "fuzz_targets/javascript.rs"
+test = false
+doc = false

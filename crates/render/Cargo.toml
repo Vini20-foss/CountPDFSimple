@@ -17,3 +17,4 @@ poppler-rs = { version = "0.26.0", features = ["v21_12"] }
 cairo-rs = { version = "0.22", features = ["png"] }
 glib = "0.22"
 libc = "0.2"
+miniz_oxide = "0.8"
