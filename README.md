@@ -1,0 +1,2 @@
+# CountPDFSimple
+Leitor PDF simples
