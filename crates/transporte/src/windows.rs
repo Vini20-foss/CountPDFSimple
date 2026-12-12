@@ -443,17 +443,27 @@ mod tests {
     }
 
     #[test]
-    fn puxar_handle_fecha_a_origem() {
+    fn puxar_handle_de_outro_processo_fecha_a_origem() {
+        // Como no uso real: o handle mora em outro processo. `ping` existe em todo Windows e
+        // fica parado o bastante; o handle de processo do std tem PROCESS_DUP_HANDLE.
+        let mut filho = std::process::Command::new("ping")
+            .args(["-n", "30", "127.0.0.1"])
+            .stdout(std::process::Stdio::null())
+            .spawn()
+            .expect("iniciar ping");
         let secao = Secao::criar(4096).expect("criar");
         secao.escrever(b"abc").expect("escrever");
-        let origem = secao.into_handle();
-        let valor = origem.as_raw_handle() as usize as u64;
-        // A posse passa ao kernel: DUPLICATE_CLOSE_SOURCE fecha o original.
-        std::mem::forget(origem);
-        let puxado = puxar_de(processo_atual(), valor).expect("puxar");
+        let acesso = FILE_MAP_READ | FILE_MAP_WRITE;
+        let valor = duplicar_para(filho.as_handle(), secao.handle().as_handle(), acesso)
+            .expect("duplicar para o filho");
+        drop(secao);
+        let puxado = puxar_de(filho.as_handle(), valor).expect("puxar");
         assert_eq!(copiar_secao(&puxado, 3, 4096).expect("copiar"), b"abc");
-        // O número antigo não vale mais.
-        assert!(puxar_de(processo_atual(), valor).is_err());
+        // DUPLICATE_CLOSE_SOURCE fechou o handle no filho: puxar de novo falha.
+        let segunda = puxar_de(filho.as_handle(), valor);
+        let _ = filho.kill();
+        let _ = filho.wait();
+        assert!(segunda.is_err());
     }
 
     #[test]
