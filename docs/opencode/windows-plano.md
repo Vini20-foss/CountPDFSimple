@@ -91,6 +91,29 @@ Nos dois casos a resposta vem da comparação de bitmap confinado × não confin
 Linux já exige. Se algo exigir afrouxar, vira achado no radar, com causa investigada, e não vira
 exceção silenciosa.
 
+## Transporte Windows (etapa 2): desenho
+
+O renderizador fica num AppContainer e não consegue abrir o processo da GUI. Por isso é sempre a
+GUI, o *broker*, quem move handles, como no sandbox do Chromium:
+
+- **Canal:** dois pipes anônimos, um em cada sentido. O filho herda só as suas pontas, por
+  `PROC_THREAD_ATTRIBUTE_HANDLE_LIST`, sem nome no namespace, para que outro processo não consiga
+  se conectar. Os quadros têm prefixo de tamanho `u32`, com teto (`MAX_QUADRO`) conferido
+  **antes** de alocar.
+- **GUI → renderizador (PDF):** a GUI abre o arquivo e chama `DuplicateHandle` para o processo
+  filho só com `FILE_GENERIC_READ` (leitura de dados e atributos, sem escrita nem
+  exclusão), que é o que `CreateFileMapping` e o `GWin32InputStream` do poppler exigem. O número do handle vai no quadro.
+- **Renderizador → GUI (bitmap, texto):** o renderizador cria uma seção anônima e manda o número
+  do handle **dele**. A GUI puxa o handle com `DuplicateHandle(filho → GUI,
+  DUPLICATE_CLOSE_SOURCE)`, mapeia só para leitura, confere o tamanho real pela vista
+  (`VirtualQuery`) e **copia** para memória própria antes de validar. O renderizador pode
+  continuar escrevendo na seção, mas isso só muda pixels que ele já controla, e a cópia validada é
+  a única coisa que a GUI usa. Um número de handle mentiroso (o do PDF, por exemplo) falha no
+  `MapViewOfFile` ou no tamanho, e o documento é encerrado.
+- **Interface comum:** `transporte` passa a expor `Canal` e `Anexo` (`OwnedFd` no Linux,
+  `OwnedHandle` no Windows). O Linux continua com socket SEQPACKET e memfd selado, sem mudança de
+  comportamento. Os testes de protocolo rodam nas duas plataformas.
+
 ## Build e CI
 
 - Toolchain: MSYS2 UCRT64 (`msys2/setup-msys2`, fixada por SHA) com `gtk4`, `libadwaita` e
