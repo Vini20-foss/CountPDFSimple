@@ -243,9 +243,15 @@ jobs:
   # ainda são só Linux; fora dele ficam vazios e nenhum binário Windows é gerado (falha fechada).
   # Rust do próprio MSYS2 UCRT64, para não misturar CRTs (msvcrt × ucrt) com GTK/poppler.
   windows:
-    name: windows (etapa 1)
-    runs-on: windows-2025
+    name: windows (${{ matrix.runner }})
+    runs-on: ${{ matrix.runner }}
     timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        # Base do Windows 10 21H2 e do Windows 11 24H2: "funciona em qualquer Windows" se prova
+        # nas duas pontas, não só na mais nova.
+        runner: [windows-2022, windows-2025]
     defaults:
       run:
         shell: msys2 {0}
