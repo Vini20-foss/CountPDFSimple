@@ -2357,6 +2357,12 @@ fn main() {
     let sombra = telemetria::Telemetria::nova();
     let sombra_fim = sombra.clone();
 
+    // No Wayland o `app_id` do xdg_toplevel vem do id da aplicação só se ela se registrar no
+    // D-Bus de sessão; sem barramento (sessões mínimas, sandboxes, CI) o GTK usa o prgname, e a
+    // janela deixaria de casar com `org.countpdfsimple.CPS.desktop` (ícone e agrupamento
+    // errados na dock). Fixar o prgname mantém o mesmo app_id nos dois casos.
+    gtk::glib::set_prgname(Some(ID_APP));
+
     let app = adw::Application::builder()
         .application_id(ID_APP)
         .flags(gtk::gio::ApplicationFlags::HANDLES_OPEN)
