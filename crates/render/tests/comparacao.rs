@@ -11,6 +11,8 @@
 //! Se a página sem confinamento sair sem texto, o ambiente não tem fontes: o teste falha
 //! dizendo isso em vez de comparar dois bitmaps em branco.
 
+#![cfg(target_os = "linux")]
+
 use std::os::fd::{AsFd, AsRawFd, FromRawFd, IntoRawFd, OwnedFd};
 use std::os::unix::process::CommandExt;
 use std::path::PathBuf;

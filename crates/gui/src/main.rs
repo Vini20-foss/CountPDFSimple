@@ -5,16 +5,15 @@
 
 mod alinhado;
 mod dicas;
+mod plataforma;
 mod tema;
 mod validacao;
 
 use std::cell::{Cell, RefCell};
 use std::collections::{HashMap, HashSet, VecDeque};
-use std::io;
-use std::os::fd::{AsFd, AsRawFd, FromRawFd, IntoRawFd, OwnedFd};
-use std::os::unix::process::CommandExt;
+
 use std::path::{Path, PathBuf};
-use std::process::{Child, Command, Stdio};
+use std::process::Child;
 use std::rc::Rc;
 use std::sync::Arc;
 use std::sync::atomic::{AtomicU32, Ordering};
@@ -25,7 +24,7 @@ use gtk4 as gtk;
 use libadwaita as adw;
 
 use adw::prelude::*;
-use protocolo::{CABECALHO_LEN, MAX_MENSAGEM, Pedido, Resposta, RetanguloPt};
+use protocolo::{Pedido, Resposta, RetanguloPt};
 
 const TIMEOUT: Duration = Duration::from_secs(10);
 const MAX_PDF: u64 = 512 * 1024 * 1024;
@@ -81,7 +80,7 @@ enum Comando {
 struct Resultado {
     id: u32,
     geracao_busca: Option<u32>,
-    resposta: Result<(Resposta, Option<OwnedFd>), String>,
+    resposta: Result<(Resposta, Option<plataforma::Anexo>), String>,
 }
 
 struct Documento {
@@ -375,12 +374,14 @@ struct Tela {
 /// Diretório de libexec fixado na compilação (`CPS_LIBEXECDIR`), usado por pacotes: Debian/Arch
 /// instalam em `/usr/libexec/countpdfsimple` e Flatpak em `/app/libexec/countpdfsimple`, onde a
 /// busca por `~/.local` e `/usr/local` não chegaria. Só vale caminho absoluto.
+#[cfg(target_os = "linux")]
 const LIBEXEC_COMPILADO: Option<&str> = option_env!("CPS_LIBEXECDIR");
 
 /// Ordem de busca do renderizador: ao lado do `cps` (build de desenvolvimento), depois o libexec
 /// fixado na compilação (pacote), `~/.local/libexec` (instalação de usuário) e `/usr/local/libexec`
 /// (instalação do sistema). O libexec do pacote vem antes do de usuário para que um `cps` de pacote
 /// não pegue um `cps-render` antigo esquecido em `~/.local` (protocolo de outra versão).
+#[cfg(target_os = "linux")]
 fn candidatos_renderizador(
     exe: &Path,
     libexec: Option<&Path>,
@@ -414,6 +415,7 @@ fn candidatos_renderizador(
     candidatos
 }
 
+#[cfg(target_os = "linux")]
 fn caminho_renderizador() -> Result<PathBuf, String> {
     let exe = std::env::current_exe().map_err(|e| format!("localizar cps: {e}"))?;
     let home = std::env::var_os("HOME").map(PathBuf::from);
@@ -432,50 +434,23 @@ fn caminho_renderizador() -> Result<PathBuf, String> {
         })
 }
 
-/// Variáveis que o renderizador recebe; todo o resto do ambiente da GUI fica de fora.
-///
-/// `HOME` alimenta as regras de fontes do Landlock; `XDG_*_HOME` e `FONTCONFIG_*` dizem ao
-/// fontconfig onde ler; locale só para conversões de texto. Fora, de propósito: tokens,
-/// `SSH_AUTH_SOCK`, `DBUS_SESSION_BUS_ADDRESS`, `XDG_RUNTIME_DIR`, `WAYLAND_DISPLAY`,
-/// `DISPLAY`, `PATH` (o renderizador não executa nada). `PWD` é fixado em `/` (EP-095).
-const AMBIENTE_RENDERIZADOR: &[&str] = &[
-    "HOME",
-    "LANG",
-    "LC_ALL",
-    "LC_CTYPE",
-    "XDG_CACHE_HOME",
-    "XDG_CONFIG_HOME",
-    "XDG_DATA_HOME",
-    "FONTCONFIG_FILE",
-    "FONTCONFIG_PATH",
-];
-
-fn ambiente_renderizador<I>(origem: I) -> Vec<(std::ffi::OsString, std::ffi::OsString)>
-where
-    I: IntoIterator<Item = (std::ffi::OsString, std::ffi::OsString)>,
-{
-    origem
-        .into_iter()
-        .filter(|(k, _)| AMBIENTE_RENDERIZADOR.iter().any(|p| k.as_os_str() == *p))
-        .collect()
-}
-
-/// Comando do renderizador com ambiente limpo e diretório `/`. O `pre_exec` que põe o
-/// socket na posição 3 fica com quem chama.
-fn comando_renderizador<I>(bin: &Path, origem: I) -> Command
-where
-    I: IntoIterator<Item = (std::ffi::OsString, std::ffi::OsString)>,
-{
-    let mut comando = Command::new(bin);
-    comando
-        .env_clear()
-        .envs(ambiente_renderizador(origem))
-        .env("PWD", "/")
-        .current_dir("/")
-        .stdin(Stdio::null())
-        .stdout(Stdio::null())
-        .stderr(Stdio::null());
-    comando
+/// No Windows o renderizador só é procurado ao lado do `cps.exe`, na pasta do programa
+/// (Program Files, com ACL do instalador): nada de pastas do usuário nem `PATH`.
+#[cfg(windows)]
+fn caminho_renderizador() -> Result<PathBuf, String> {
+    let exe = std::env::current_exe().map_err(|e| format!("localizar cps: {e}"))?;
+    let caminho = exe
+        .parent()
+        .map(|d| d.join("cps-render.exe"))
+        .ok_or("pasta do cps desconhecida")?;
+    if caminho.is_file() {
+        Ok(caminho)
+    } else {
+        Err(format!(
+            "cps-render.exe não encontrado em {}",
+            caminho.display()
+        ))
+    }
 }
 
 /// Zoom a aplicar durante a pinça: `base` = zoom no início do gesto, `fator` = escala acumulada
@@ -494,36 +469,8 @@ fn milesimos(escala: f64) -> u32 {
     (escala * 1000.0).round().clamp(0.0, f64::from(u32::MAX)) as u32
 }
 
-/// Envia um pedido e espera a resposta correspondente (com timeout de leitura).
-fn trocar(
-    sock: &OwnedFd,
-    id: u32,
-    pedido: &Pedido,
-    anexo: Option<std::os::fd::BorrowedFd<'_>>,
-) -> Result<(Resposta, Option<OwnedFd>), String> {
-    let quadro = protocolo::codificar_pedido(id, pedido).map_err(|e| e.to_string())?;
-    transporte::enviar(sock, &quadro, anexo).map_err(|e| format!("enviar: {e}"))?;
-
-    let mut buf = vec![0u8; CABECALHO_LEN + MAX_MENSAGEM];
-    loop {
-        match transporte::receber(sock, &mut buf) {
-            Ok((0, _)) => return Err("o renderizador encerrou a conexão".into()),
-            Ok((n, fd)) => {
-                let (id_resposta, resposta) = protocolo::decodificar_resposta(&buf[..n])
-                    .map_err(|e| format!("resposta inválida: {e}"))?;
-                if id_resposta != id {
-                    return Err(format!("resposta com id {id_resposta}, esperado {id}"));
-                }
-                return Ok((resposta, fd));
-            }
-            Err(e) if e.kind() == io::ErrorKind::Interrupted => continue,
-            Err(e) => return Err(format!("receber: {e}")),
-        }
-    }
-}
-
 fn iniciar_worker(
-    sock: OwnedFd,
+    sock: plataforma::Conexao,
     comandos: Receiver<Comando>,
     respostas: async_channel::Sender<Resultado>,
     ultima_busca: Arc<AtomicU32>,
@@ -591,7 +538,7 @@ fn iniciar_worker(
                 }
                 Comando::Encerrar => break,
             };
-            let resposta = trocar(&sock, id, &pedido, None);
+            let resposta = sock.trocar(id, &pedido, None);
             if respostas
                 .send_blocking(Resultado {
                     id,
@@ -622,30 +569,12 @@ fn iniciar(
         return Err(format!("arquivo de {} bytes excede o limite", meta.len()));
     }
 
-    // SAFETY: o descritor sai do File; passa a pertencer ao OwnedFd e depois ao handshake.
-    let pdf = unsafe { OwnedFd::from_raw_fd(arquivo.into_raw_fd()) };
-    let (sock, render) = transporte::par().map_err(|e| format!("socketpair: {e}"))?;
-    transporte::definir_timeout_leitura(&sock, TIMEOUT).map_err(|e| format!("timeout: {e}"))?;
-
     let bin = caminho_renderizador()?;
-    let mut comando = comando_renderizador(&bin, std::env::vars_os());
-    comando.arg("--socket").arg("3");
-    // SAFETY: pre_exec roda após o fork; dup2 é async-signal-safe. O filho recebe a ponta do
-    // renderizador na posição 3, que é o contrato do modo `--socket`.
-    unsafe {
-        comando.pre_exec(move || {
-            if libc::dup2(render.as_raw_fd(), 3) < 0 {
-                return Err(io::Error::last_os_error());
-            }
-            Ok(())
-        });
-    }
-    let mut filho = comando
-        .spawn()
-        .map_err(|e| format!("iniciar {}: {e}", bin.display()))?;
-    drop(comando);
-
-    let aberto = trocar(&sock, 1, &Pedido::Abrir { senha: None }, Some(pdf.as_fd()));
+    let (sock, mut filho) = plataforma::iniciar_renderizador(&bin, TIMEOUT)?;
+    // O PDF vai anexado ao `Abrir` (fd por SCM_RIGHTS no Linux, handle só de leitura no
+    // Windows) e o arquivo fecha aqui no fim: o renderizador fica com a cópia dele.
+    let aberto = sock.trocar(1, &Pedido::Abrir { senha: None }, Some(&arquivo));
+    drop(arquivo);
     let (paginas, javascript, anexos) = match aberto {
         Ok((
             Resposta::Aberto {
@@ -709,37 +638,6 @@ fn textura_memoria(
         &bytes,
         stride as usize,
     )
-}
-
-fn ler_bitmap(
-    fd: OwnedFd,
-    largura: u32,
-    altura: u32,
-    stride: u32,
-) -> Result<(Vec<u8>, u64), String> {
-    // Selos antes do tamanho: ver `Memfd::de_fd_recebido`.
-    let (mem, selos) =
-        transporte::Memfd::de_fd_recebido(fd).map_err(|e| format!("selos do memfd: {e}"))?;
-    let tamanho = mem.tamanho() as u64;
-    validacao::validar_bitmap(largura, altura, stride, selos, tamanho)
-        .map_err(|e| format!("bitmap recusado: {e:?}"))?;
-    let mapa = mem
-        .mapear_para_leitura()
-        .map_err(|e| format!("mapear bitmap: {e}"))?;
-    Ok((mapa.as_slice().to_vec(), tamanho))
-}
-
-fn ler_texto_selado(fd: OwnedFd, declarado: u32) -> Result<String, String> {
-    // Selos antes do tamanho: ver `Memfd::de_fd_recebido`.
-    let (mem, selos) = transporte::Memfd::de_fd_recebido(fd)
-        .map_err(|e| format!("selos do memfd de texto: {e}"))?;
-    validacao::validar_texto_memfd(declarado, selos, mem.tamanho() as u64)
-        .map_err(|e| format!("texto recusado: {e:?}"))?;
-    let mapa = mem
-        .mapear_para_leitura()
-        .map_err(|e| format!("mapear texto: {e}"))?;
-    validacao::higienizar_texto_copiado(mapa.as_slice())
-        .map_err(|e| format!("UTF-8 inválido no texto: {e:?}"))
 }
 
 fn escutar(tela: &Rc<Tela>, geracao: u64, respostas: async_channel::Receiver<Resultado>) {
@@ -1383,7 +1281,7 @@ impl Tela {
                 let Some(fd) = fd else {
                     return;
                 };
-                if let Ok((bytes, _)) = ler_bitmap(fd, largura, altura, stride) {
+                if let Ok((bytes, _)) = plataforma::ler_bitmap(fd, largura, altura, stride) {
                     let textura = textura_memoria(&bytes, largura, altura, stride);
                     let total = (largura as usize)
                         .saturating_mul(altura as usize)
@@ -1434,7 +1332,7 @@ impl Tela {
                     self.status.set_text("texto chegou sem descritor");
                     return;
                 };
-                match ler_texto_selado(fd, tamanho) {
+                match plataforma::ler_texto(fd, tamanho) {
                     Ok(limpo) => {
                         let chars = limpo.chars().count();
                         let resumo: String = limpo
@@ -1504,7 +1402,7 @@ impl Tela {
                 let (Some(indice), Some(fd)) = (indice, fd) else {
                     return;
                 };
-                if let Ok((bytes, _)) = ler_bitmap(fd, largura, altura, stride) {
+                if let Ok((bytes, _)) = plataforma::ler_bitmap(fd, largura, altura, stride) {
                     let textura = textura_memoria(&bytes, largura, altura, stride);
                     if let Some(imagem) = self.miniaturas.borrow().get(indice) {
                         imagem.set_paintable(Some(&textura));
@@ -2613,6 +2511,27 @@ mod tests {
 
     use super::*;
 
+    #[cfg(windows)]
+    #[test]
+    fn ambiente_do_renderizador_windows_so_tem_a_allowlist() {
+        let origem = [
+            ("SYSTEMROOT", "C:\\Windows"),
+            ("Path", "C:\\Windows\\system32"),
+            ("USERPROFILE", "C:\\Users\\x"),
+            ("FONTCONFIG_FILE", "C:\\x\\fonts.conf"),
+            ("GTK_MODULES", "mal"),
+            ("GITHUB_TOKEN", "segredo"),
+        ]
+        .map(|(k, v)| (k.into(), v.into()));
+        let mut nomes: Vec<String> = plataforma::ambiente_renderizador(origem)
+            .into_iter()
+            .map(|(k, _)| k.into_string().unwrap())
+            .collect();
+        nomes.sort();
+        assert_eq!(nomes, ["Path", "SYSTEMROOT"]);
+    }
+
+    #[cfg(target_os = "linux")]
     #[test]
     fn ambiente_do_renderizador_so_tem_a_allowlist() {
         let origem = [
@@ -2626,7 +2545,7 @@ mod tests {
             ("PATH", "/usr/bin"),
         ]
         .map(|(k, v)| (k.into(), v.into()));
-        let mut nomes: Vec<String> = ambiente_renderizador(origem)
+        let mut nomes: Vec<String> = plataforma::ambiente_renderizador(origem)
             .into_iter()
             .map(|(k, _)| k.into_string().unwrap())
             .collect();
@@ -2634,6 +2553,7 @@ mod tests {
         assert_eq!(nomes, ["HOME", "LANG"]);
     }
 
+    #[cfg(target_os = "linux")]
     #[test]
     fn processo_do_renderizador_nasce_com_ambiente_limpo() {
         // Prova no processo real (não só na lista): o mesmo comando, executando `env`.
@@ -2643,8 +2563,8 @@ mod tests {
             ("GITHUB_TOKEN", "segredo"),
         ]
         .map(|(k, v)| (k.into(), v.into()));
-        let mut cmd = comando_renderizador(Path::new("/usr/bin/env"), origem);
-        cmd.stdout(Stdio::piped());
+        let mut cmd = plataforma::comando_renderizador(Path::new("/usr/bin/env"), origem);
+        cmd.stdout(std::process::Stdio::piped());
         let saida = cmd.output().expect("executar env");
         let mut linhas: Vec<String> = String::from_utf8(saida.stdout)
             .unwrap()
@@ -2655,6 +2575,7 @@ mod tests {
         assert_eq!(linhas, ["HOME=/home/x", "PWD=/"]);
     }
 
+    #[cfg(target_os = "linux")]
     #[test]
     fn candidatos_do_renderizador_em_ordem() {
         let exe = Path::new("/usr/bin/cps");
@@ -2695,6 +2616,7 @@ mod tests {
         );
     }
 
+    #[cfg(target_os = "linux")]
     #[test]
     fn libexec_de_pacote_vem_antes_do_usuario() {
         let home = Path::new("/home/err");
@@ -2725,6 +2647,7 @@ mod tests {
         );
     }
 
+    #[cfg(target_os = "linux")]
     #[test]
     fn libexec_relativo_ou_repetido_e_ignorado() {
         let exe = Path::new("/usr/bin/cps");

@@ -1,9 +1,11 @@
 //! Validação do bitmap recebido do renderizador.
 //!
-//! O renderizador pode estar comprometido: nada é exibido sem conferir dimensões, stride,
-//! selos do memfd e tamanho real do descritor.
+//! O renderizador pode estar comprometido: nada é exibido sem conferir dimensões, stride e
+//! tamanho real do buffer. No Linux também os selos do memfd; no Windows, que não tem selos, a
+//! seção é copiada antes de usar (`plataforma.rs`).
 
 use protocolo::{MAX_BITMAP_BYTES, MAX_LADO_PX, MAX_TEXTO_SELECIONADO_BYTES};
+#[cfg(target_os = "linux")]
 use transporte::SELOS_BITMAP;
 
 #[derive(Debug, PartialEq, Eq)]
@@ -11,22 +13,31 @@ pub enum ErroPagina {
     Dimensao,
     Stride,
     Tamanho,
+    #[cfg_attr(not(target_os = "linux"), allow(dead_code))]
     Selos,
 }
 
 #[derive(Debug, PartialEq, Eq)]
 pub enum ErroTexto {
     Tamanho,
+    #[cfg_attr(not(target_os = "linux"), allow(dead_code))]
     Selos,
     Utf8,
 }
 
+/// Tamanho declarado de um texto selecionado: não vazio e dentro do teto.
+pub fn validar_texto_declarado(declarado: u32) -> Result<(), ErroTexto> {
+    if declarado == 0 || declarado > MAX_TEXTO_SELECIONADO_BYTES {
+        return Err(ErroTexto::Tamanho);
+    }
+    Ok(())
+}
+
 /// Confere o descritor `memfd` de um texto selecionado antes de mapear.
+#[cfg(target_os = "linux")]
 pub fn validar_texto_memfd(declarado: u32, selos: i32, tamanho_real: u64) -> Result<(), ErroTexto> {
-    if declarado == 0
-        || declarado > MAX_TEXTO_SELECIONADO_BYTES
-        || tamanho_real != u64::from(declarado)
-    {
+    validar_texto_declarado(declarado)?;
+    if tamanho_real != u64::from(declarado) {
         return Err(ErroTexto::Tamanho);
     }
     if selos & SELOS_BITMAP != SELOS_BITMAP {
@@ -49,16 +60,8 @@ pub fn higienizar_texto_copiado(bytes: &[u8]) -> Result<String, ErroTexto> {
     Ok(limpo)
 }
 
-/// Confere a mensagem `Pagina` contra o descritor recebido antes de mapear.
-///
-/// `tamanho` é o tamanho real do memfd (`fstat`), não o declarado na mensagem.
-pub fn validar_bitmap(
-    largura: u32,
-    altura: u32,
-    stride: u32,
-    selos: i32,
-    tamanho: u64,
-) -> Result<(), ErroPagina> {
+/// Bytes que um bitmap com esta geometria declarada ocupa, se a geometria for aceitável.
+pub fn bytes_esperados(largura: u32, altura: u32, stride: u32) -> Result<u64, ErroPagina> {
     if largura == 0 || altura == 0 || largura > MAX_LADO_PX || altura > MAX_LADO_PX {
         return Err(ErroPagina::Dimensao);
     }
@@ -66,7 +69,24 @@ pub fn validar_bitmap(
         return Err(ErroPagina::Stride);
     }
     let esperado = u64::from(stride) * u64::from(altura);
-    if tamanho != esperado || tamanho > MAX_BITMAP_BYTES {
+    if esperado > MAX_BITMAP_BYTES {
+        return Err(ErroPagina::Tamanho);
+    }
+    Ok(esperado)
+}
+
+/// Confere a mensagem `Pagina` contra o descritor recebido antes de mapear.
+///
+/// `tamanho` é o tamanho real do memfd (`fstat`), não o declarado na mensagem.
+#[cfg(target_os = "linux")]
+pub fn validar_bitmap(
+    largura: u32,
+    altura: u32,
+    stride: u32,
+    selos: i32,
+    tamanho: u64,
+) -> Result<(), ErroPagina> {
+    if tamanho != bytes_esperados(largura, altura, stride)? {
         return Err(ErroPagina::Tamanho);
     }
     if selos & SELOS_BITMAP != SELOS_BITMAP {
@@ -76,6 +96,34 @@ pub fn validar_bitmap(
 }
 
 #[cfg(test)]
+mod tests_portaveis {
+    use super::*;
+
+    #[test]
+    fn geometria_declarada_da_o_tamanho_esperado() {
+        assert_eq!(bytes_esperados(200, 100, 800), Ok(80_000));
+        assert_eq!(bytes_esperados(0, 100, 0), Err(ErroPagina::Dimensao));
+        assert_eq!(bytes_esperados(200, 100, 804), Err(ErroPagina::Stride));
+        // 8192x8192 ARGB32 = exatamente 256 MiB; uma linha a mais passa do teto.
+        assert_eq!(bytes_esperados(8192, 8192, 8192 * 4), Ok(268_435_456));
+        assert_eq!(
+            bytes_esperados(8192, 8193, 8192 * 4),
+            Err(ErroPagina::Tamanho)
+        );
+    }
+
+    #[test]
+    fn texto_declarado_vazio_ou_acima_do_teto_e_recusado() {
+        assert_eq!(validar_texto_declarado(1), Ok(()));
+        assert_eq!(validar_texto_declarado(0), Err(ErroTexto::Tamanho));
+        assert_eq!(
+            validar_texto_declarado(MAX_TEXTO_SELECIONADO_BYTES + 1),
+            Err(ErroTexto::Tamanho)
+        );
+    }
+}
+
+#[cfg(all(test, target_os = "linux"))]
 mod tests {
     use super::*;
 

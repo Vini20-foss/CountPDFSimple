@@ -30,7 +30,12 @@ use windows_sys::Win32::System::Memory::{
     MEMORY_MAPPED_VIEW_ADDRESS, MapViewOfFile, PAGE_READWRITE, UnmapViewOfFile, VirtualQuery,
 };
 use windows_sys::Win32::System::Pipes::CreatePipe;
-use windows_sys::Win32::System::Threading::GetCurrentProcess;
+use windows_sys::Win32::System::Threading::{GetCurrentProcess, TerminateProcess};
+
+/// Acesso com que a GUI entrega o PDF ao renderizador: leitura, nada mais.
+pub use windows_sys::Win32::Storage::FileSystem::FILE_GENERIC_READ as ACESSO_LEITURA_ARQUIVO;
+/// Acesso com que o renderizador entrega uma seção à GUI: só mapear para leitura.
+pub use windows_sys::Win32::System::Memory::FILE_MAP_READ as ACESSO_LEITURA_SECAO;
 
 /// Cabeçalho do quadro: tamanho do corpo (`u32`) + anexo (`u64`, 0 = nenhum).
 pub const CABECALHO_QUADRO: usize = 12;
@@ -89,6 +94,22 @@ impl Canal {
                 escrita: OwnedHandle::from_raw_handle(escrita),
             }
         }
+    }
+
+    /// Ponta do renderizador: lê pedidos do stdin e escreve respostas no stdout, que a GUI
+    /// ligou aos pipes ao criar o processo. Nada mais no renderizador escreve no stdout; se
+    /// algo escrevesse, o quadro sairia inválido e a GUI encerraria o canal (falha fechada).
+    pub fn de_stdio() -> io::Result<Self> {
+        use std::os::windows::io::AsHandle;
+        Ok(Canal {
+            leitura: io::stdin().as_handle().try_clone_to_owned()?,
+            escrita: io::stdout().as_handle().try_clone_to_owned()?,
+        })
+    }
+
+    /// Separa as duas pontas (a GUI passa as do renderizador como stdin/stdout dele).
+    pub fn em_handles(self) -> (OwnedHandle, OwnedHandle) {
+        (self.leitura, self.escrita)
     }
 
     /// Handles crus das duas pontas (para a lista de herança na criação do processo).
@@ -279,10 +300,22 @@ impl Secao {
                 "dados maiores que a seção",
             ));
         }
-        let vista = Vista::mapear(&self.handle, FILE_MAP_WRITE)?;
-        // SAFETY: a vista cobre ao menos `self.tamanho` bytes graváveis; regiões não se sobrepõem.
-        unsafe { ptr::copy_nonoverlapping(dados.as_ptr(), vista.base.cast::<u8>(), dados.len()) };
+        let mut vista = self.mapear_para_escrita()?;
+        vista.as_mut()[..dados.len()].copy_from_slice(dados);
         Ok(())
+    }
+
+    /// Vista gravável dos `tamanho` bytes da seção, independente do handle (o cairo desenha
+    /// nela e a solta antes de a resposta sair).
+    pub fn mapear_para_escrita(&self) -> io::Result<MapeamentoSecao> {
+        let vista = Vista::mapear(&self.handle, FILE_MAP_WRITE)?;
+        if vista.tamanho()? < self.tamanho {
+            return Err(io::Error::other("vista menor que a seção"));
+        }
+        Ok(MapeamentoSecao {
+            vista,
+            tamanho: self.tamanho,
+        })
     }
 
     /// Entrega o handle (para o renderizador mandar o número à GUI, que o puxa).
@@ -290,6 +323,24 @@ impl Secao {
         self.handle
     }
 }
+
+/// Vista gravável de uma seção; desmapeia no `Drop`.
+pub struct MapeamentoSecao {
+    vista: Vista,
+    tamanho: usize,
+}
+
+impl AsMut<[u8]> for MapeamentoSecao {
+    fn as_mut(&mut self) -> &mut [u8] {
+        // SAFETY: a vista tem ao menos `tamanho` bytes graváveis (conferido em
+        // `mapear_para_escrita`) e vive enquanto `self`; `&mut self` garante acesso único.
+        unsafe { std::slice::from_raw_parts_mut(self.vista.base.cast::<u8>(), self.tamanho) }
+    }
+}
+
+// SAFETY: a vista é memória do processo, sem afinidade de thread; o acesso é exclusivo via
+// `&mut`. O cairo pode mover o dono para outra thread.
+unsafe impl Send for MapeamentoSecao {}
 
 /// Mapeia `secao` só para leitura, confere `declarado` contra o tamanho real da vista e contra
 /// `maximo`, e devolve uma **cópia** dos `declarado` primeiros bytes.
@@ -360,6 +411,15 @@ impl Drop for Vista {
     }
 }
 
+/// Encerra o processo (o vigia de timeout da GUI usa contra um renderizador travado).
+pub fn encerrar_processo(processo: BorrowedHandle<'_>) -> io::Result<()> {
+    // SAFETY: handle de processo válido emprestado, com PROCESS_TERMINATE.
+    if unsafe { TerminateProcess(processo.as_raw_handle() as HANDLE, 1) } == 0 {
+        return Err(io::Error::last_os_error());
+    }
+    Ok(())
+}
+
 /// O processo atual, para testes e para o renderizador usar como origem.
 pub fn processo_atual() -> BorrowedHandle<'static> {
     // SAFETY: GetCurrentProcess devolve um pseudo-handle sempre válido, que não precisa fechar.
@@ -370,7 +430,6 @@ pub fn processo_atual() -> BorrowedHandle<'static> {
 mod tests {
     use super::*;
     use std::os::windows::io::AsHandle;
-    use windows_sys::Win32::Storage::FileSystem::FILE_GENERIC_READ;
     use windows_sys::Win32::System::Threading::CreateEventW;
 
     #[test]
@@ -481,6 +540,29 @@ mod tests {
         let leitura = unsafe { OwnedHandle::from_raw_handle(valor as usize as RawHandle) };
         assert!(Vista::mapear(&leitura, FILE_MAP_READ).is_ok());
         assert!(Vista::mapear(&leitura, FILE_MAP_WRITE).is_err());
-        let _ = FILE_GENERIC_READ; // usado pela GUI ao duplicar o PDF (etapa 2b)
+    }
+
+    #[test]
+    fn mapeamento_de_escrita_cobre_a_secao_e_some_no_drop() {
+        let secao = Secao::criar(100).expect("criar");
+        {
+            let mut m = secao.mapear_para_escrita().expect("mapear");
+            assert_eq!(m.as_mut().len(), 100);
+            m.as_mut()[99] = 7;
+        }
+        let copia = copiar_secao(secao.handle(), 100, 100).expect("copiar");
+        assert_eq!(copia[99], 7);
+    }
+
+    #[test]
+    fn encerrar_processo_derruba_o_filho() {
+        let mut filho = std::process::Command::new("ping")
+            .args(["-n", "30", "127.0.0.1"])
+            .stdout(std::process::Stdio::null())
+            .spawn()
+            .expect("iniciar ping");
+        encerrar_processo(filho.as_handle()).expect("encerrar");
+        let estado = filho.wait().expect("esperar");
+        assert_eq!(estado.code(), Some(1));
     }
 }

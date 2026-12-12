@@ -283,12 +283,16 @@ jobs:
           cargo --version
           pkgconf --modversion poppler-glib cairo gtk4 libadwaita-1
 
-      - name: Testes portáveis (protocolo, telemetria, render --lib)
-        run: cargo test --locked -p protocolo -p telemetria -p render --lib
+      - name: Testes portáveis e transporte Windows (pipes, handles, seções)
+        run: cargo test --locked -p protocolo -p telemetria -p transporte
 
-      - name: Transporte Windows (pipes, handles, seções)
+      - name: Sem a feature de desenvolvimento, o renderizador recusa servir (falha fechada)
         if: ${{ !cancelled() }}
-        run: cargo test --locked -p transporte --lib
+        run: cargo test --locked -p render --test protocolo_windows
+
+      - name: GUI e renderizador entre dois processos reais (pipes, PDF por handle, vigia)
+        if: ${{ !cancelled() }}
+        run: cargo test --locked -p render -p gui --features render/windows-sem-sandbox
 
       - name: Confinamento (só Linux) compila vazio
         if: ${{ !cancelled() }}

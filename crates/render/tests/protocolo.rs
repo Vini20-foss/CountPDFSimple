@@ -1,6 +1,8 @@
 //! Integração do modo protocolo: sobe o binário, entrega o PDF por SCM_RIGHTS,
 //! renderiza uma página e confere o memfd selado.
 
+#![cfg(target_os = "linux")]
+
 use std::os::fd::{AsFd, AsRawFd, FromRawFd, IntoRawFd, OwnedFd};
 use std::os::unix::process::CommandExt;
 use std::path::PathBuf;

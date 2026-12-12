@@ -2,15 +2,16 @@
 //!
 //! Dois modos:
 //! - `--png <pagina> <arquivo.pdf>` — fase 1, renderiza para um arquivo (depuração).
-//! - `--socket <fd>` — fase 2, serve um documento pelo socket herdado (fd do PDF por SCM_RIGHTS).
-//!
-//! Ainda **sem confinamento**: Landlock/seccomp entram na fase 3, antes de qualquer PDF externo.
+//! - `--socket <fd>` — Linux: serve um documento pelo socket herdado (fd do PDF por
+//!   SCM_RIGHTS), já confinado (Landlock + seccomp).
+//! - `--stdio` — Windows: serve pelos pipes ligados ao stdin/stdout (PDF por handle duplicado).
+//! - `--sonda <caso>` — Linux: tenta uma fuga depois do confinamento (testes).
 
 mod geometria;
+mod plataforma;
 mod servidor;
+#[cfg(target_os = "linux")]
 mod sonda;
-
-use std::os::fd::IntoRawFd;
 
 use geometria::dimensoes;
 use protocolo::{MAX_BITMAP_BYTES, MAX_LADO_PX};
@@ -26,6 +27,7 @@ enum Args {
     Socket {
         fd: i32,
     },
+    Stdio,
     Sonda {
         caso: String,
     },
@@ -39,6 +41,12 @@ fn parse_args(entrada: impl Iterator<Item = String>) -> Result<Args, String> {
             return Err("argumentos demais para --sonda".into());
         }
         return Ok(Args::Sonda { caso });
+    }
+    if itens.first().is_some_and(|a| a == "--stdio") {
+        if itens.len() > 1 {
+            return Err("argumentos demais para --stdio".into());
+        }
+        return Ok(Args::Stdio);
     }
     if itens.first().is_some_and(|a| a == "--socket") {
         let fd = itens
@@ -91,6 +99,24 @@ fn parse_args(entrada: impl Iterator<Item = String>) -> Result<Args, String> {
     })
 }
 
+#[cfg(target_os = "linux")]
+fn abrir_documento(arquivo: std::fs::File) -> Result<poppler::Document, glib::Error> {
+    use std::os::fd::IntoRawFd;
+    // O descritor sai do File e passa a pertencer ao documento; não é mais usado nem fechado
+    // por nós (o poppler fecha ao destruir o documento).
+    poppler::Document::from_fd(arquivo.into_raw_fd(), None)
+}
+
+#[cfg(not(target_os = "linux"))]
+fn abrir_documento(mut arquivo: std::fs::File) -> Result<poppler::Document, glib::Error> {
+    use std::io::Read;
+    let mut bytes = Vec::new();
+    arquivo
+        .read_to_end(&mut bytes)
+        .map_err(|e| glib::Error::new(glib::FileError::Failed, &e.to_string()))?;
+    poppler::Document::from_bytes(&glib::Bytes::from_owned(bytes), None)
+}
+
 fn render_png(pagina_indice: i32, pdf: String, escala: f64, saida: String) {
     let arquivo = match std::fs::File::open(&pdf) {
         Ok(f) => f,
@@ -99,13 +125,10 @@ fn render_png(pagina_indice: i32, pdf: String, escala: f64, saida: String) {
             std::process::exit(1);
         }
     };
-    // SAFETY: o descritor sai do File e passa a pertencer ao documento; não é mais usado nem
-    // fechado por nós (o poppler fecha ao destruir o documento).
-    let fd = arquivo.into_raw_fd();
-    let doc = match poppler::Document::from_fd(fd, None) {
+    let doc = match abrir_documento(arquivo) {
         Ok(d) => d,
         Err(e) => {
-            eprintln!("abrir PDF por fd: {e}");
+            eprintln!("abrir PDF: {e}");
             std::process::exit(1);
         }
     };
@@ -184,26 +207,65 @@ fn main() {
             eprintln!(
                 "uso: cps-render --png <pagina> <arquivo.pdf> [--escala N] [--saida arquivo.png]"
             );
-            eprintln!("     cps-render --socket <fd>");
+            eprintln!("     cps-render --socket <fd>   (Linux)");
+            eprintln!("     cps-render --stdio         (Windows)");
             std::process::exit(2);
         }
     };
 
     match args {
-        Args::Socket { fd } => {
-            if let Err(e) = servidor::servir(fd) {
-                eprintln!("servidor: {e}");
-                std::process::exit(1);
-            }
-        }
+        Args::Socket { fd } => servir(modo_socket(fd)),
+        Args::Stdio => servir(modo_stdio()),
         Args::Png {
             pagina,
             pdf,
             escala,
             saida,
         } => render_png(pagina, pdf, escala, saida),
-        Args::Sonda { caso } => std::process::exit(sonda::executar(&caso)),
+        Args::Sonda { caso } => std::process::exit(sonda(&caso)),
     }
+}
+
+fn servir(canal: std::io::Result<plataforma::Canal>) {
+    if let Err(e) = canal.and_then(servidor::servir) {
+        eprintln!("servidor: {e}");
+        std::process::exit(1);
+    }
+}
+
+#[cfg(target_os = "linux")]
+fn modo_socket(fd: i32) -> std::io::Result<plataforma::Canal> {
+    plataforma::iniciar(fd)
+}
+
+#[cfg(target_os = "linux")]
+fn modo_stdio() -> std::io::Result<plataforma::Canal> {
+    Err(std::io::Error::other(
+        "--stdio é o modo Windows; no Linux use --socket",
+    ))
+}
+
+#[cfg(target_os = "linux")]
+fn sonda(caso: &str) -> i32 {
+    sonda::executar(caso)
+}
+
+#[cfg(windows)]
+fn modo_socket(_fd: i32) -> std::io::Result<plataforma::Canal> {
+    Err(std::io::Error::other(
+        "--socket é o modo Linux; no Windows use --stdio",
+    ))
+}
+
+#[cfg(windows)]
+fn modo_stdio() -> std::io::Result<plataforma::Canal> {
+    plataforma::iniciar()
+}
+
+#[cfg(windows)]
+fn sonda(_caso: &str) -> i32 {
+    eprintln!("sondas de fuga ainda só no Linux (Windows: etapa 3)");
+    2
 }
 
 #[cfg(test)]
@@ -257,6 +319,12 @@ mod tests {
         assert!(parse_args(argv(&["--socket"])).is_err());
         assert!(parse_args(argv(&["--socket", "x"])).is_err());
         assert!(parse_args(argv(&["--socket", "3", "extra"])).is_err());
+    }
+
+    #[test]
+    fn cli_modo_stdio() {
+        assert_eq!(parse_args(argv(&["--stdio"])).unwrap(), Args::Stdio);
+        assert!(parse_args(argv(&["--stdio", "3"])).is_err());
     }
 
     #[test]

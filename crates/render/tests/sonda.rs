@@ -3,6 +3,8 @@
 //! Casos não letais precisam sair 0 (operação negada). Casos na lista de morte do
 //! seccomp precisam morrer por SIGSYS (sinal 31).
 
+#![cfg(target_os = "linux")]
+
 use std::os::unix::process::ExitStatusExt;
 use std::process::Command;
 

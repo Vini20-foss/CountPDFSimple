@@ -1,0 +1,145 @@
+//! Integração do modo protocolo no Windows real: sobe o `cps-render.exe`, liga os pipes ao
+//! stdin/stdout dele, entrega o PDF por handle duplicado só com leitura, renderiza uma página e
+//! confere os pixels da seção puxada com `DUPLICATE_CLOSE_SOURCE` e copiada.
+
+#![cfg(windows)]
+
+use std::os::windows::io::AsHandle;
+use std::path::PathBuf;
+use std::process::{Child, Command, Stdio};
+
+use protocolo::{Pedido, Resposta};
+
+const BIN: &str = env!("CARGO_BIN_EXE_cps-render");
+
+/// Página 200x100 pt com um quadrado preto de 50 pt em (10, 10) a partir do canto inferior.
+fn pdf() -> Vec<u8> {
+    let conteudo = b"0 0 0 rg 10 10 50 50 re f\n";
+    let mut pdf = Vec::new();
+    pdf.extend_from_slice(b"%PDF-1.4\n");
+    pdf.extend_from_slice(b"1 0 obj<</Type/Catalog/Pages 2 0 R>>endobj\n");
+    pdf.extend_from_slice(b"2 0 obj<</Type/Pages/Kids[3 0 R]/Count 1>>endobj\n");
+    pdf.extend_from_slice(
+        b"3 0 obj<</Type/Page/Parent 2 0 R/MediaBox[0 0 200 100]/Contents 4 0 R>>endobj\n",
+    );
+    pdf.extend_from_slice(format!("4 0 obj<</Length {}>>stream\n", conteudo.len()).as_bytes());
+    pdf.extend_from_slice(conteudo);
+    pdf.extend_from_slice(b"endstream\nendobj\n");
+    pdf.extend_from_slice(b"trailer<</Root 1 0 R/Size 5>>\n%%EOF\n");
+    pdf
+}
+
+fn iniciar() -> (transporte::Canal, Child) {
+    let (gui, render) = transporte::par().expect("pipes");
+    let (leitura, escrita) = render.em_handles();
+    let filho = Command::new(BIN)
+        .arg("--stdio")
+        .stdin(Stdio::from(leitura))
+        .stdout(Stdio::from(escrita))
+        .stderr(Stdio::piped())
+        .spawn()
+        .expect("iniciar cps-render");
+    (gui, filho)
+}
+
+fn trocar(
+    canal: &transporte::Canal,
+    filho: &Child,
+    id: u32,
+    pedido: &Pedido,
+    anexo: Option<u64>,
+) -> (Resposta, Option<std::os::windows::io::OwnedHandle>) {
+    let quadro = protocolo::codificar_pedido(id, pedido).expect("codificar");
+    canal.enviar(&quadro, anexo).expect("enviar");
+    let mut buf = vec![0u8; protocolo::CABECALHO_LEN + protocolo::MAX_MENSAGEM];
+    let (n, numero) = canal.receber(&mut buf).expect("receber");
+    let secao = numero.map(|v| transporte::puxar_de(filho.as_handle(), v).expect("puxar seção"));
+    let (id_resposta, resposta) = protocolo::decodificar_resposta(&buf[..n]).expect("decodificar");
+    assert_eq!(id_resposta, id);
+    (resposta, secao)
+}
+
+fn arquivo_pdf(nome: &str) -> std::fs::File {
+    let dir = PathBuf::from(env!("CARGO_TARGET_TMPDIR"));
+    std::fs::create_dir_all(&dir).expect("criar target/tmp");
+    let caminho = dir.join(nome);
+    std::fs::write(&caminho, pdf()).expect("gravar PDF");
+    std::fs::File::open(&caminho).expect("abrir PDF")
+}
+
+#[cfg(feature = "windows-sem-sandbox")]
+#[test]
+fn serve_documento_por_pipes_com_handle_e_secao_copiada() {
+    let (canal, mut filho) = iniciar();
+    let arquivo = arquivo_pdf("protocolo-windows.pdf");
+    let numero = transporte::duplicar_para(
+        filho.as_handle(),
+        arquivo.as_handle(),
+        transporte::ACESSO_LEITURA_ARQUIVO,
+    )
+    .expect("entregar PDF");
+    drop(arquivo);
+
+    let (aberto, _) = trocar(
+        &canal,
+        &filho,
+        1,
+        &Pedido::Abrir { senha: None },
+        Some(numero),
+    );
+    assert!(
+        matches!(
+            aberto,
+            Resposta::Aberto {
+                paginas: 1,
+                javascript: false,
+                ..
+            }
+        ),
+        "{aberto:?}"
+    );
+
+    let (pagina, secao) = trocar(
+        &canal,
+        &filho,
+        2,
+        &Pedido::Renderizar {
+            pagina: 0,
+            escala: 1.0,
+        },
+        None,
+    );
+    let Resposta::Pagina {
+        largura,
+        altura,
+        stride,
+        ..
+    } = pagina
+    else {
+        panic!("esperava Pagina, veio {pagina:?}");
+    };
+    assert_eq!((largura, altura, stride), (200, 100, 800));
+    let secao = secao.expect("a página vem com seção anexada");
+    let bytes = transporte::copiar_secao(&secao, 80_000, protocolo::MAX_BITMAP_BYTES as usize)
+        .expect("copiar seção");
+    let pixel = |x: usize, y: usize| &bytes[y * 800 + x * 4..y * 800 + x * 4 + 4];
+    // BGRA: dentro do quadrado (y de cima = 100 - 35) preto; fora, branco.
+    assert_eq!(pixel(30, 65), [0, 0, 0, 255], "dentro do quadrado");
+    assert_eq!(pixel(150, 20), [255, 255, 255, 255], "fora do quadrado");
+
+    let quadro = protocolo::codificar_pedido(3, &Pedido::Encerrar).expect("codificar");
+    canal.enviar(&quadro, None).expect("enviar Encerrar");
+    let estado = filho.wait().expect("esperar");
+    assert!(estado.success(), "o renderizador saiu com {estado:?}");
+}
+
+#[cfg(not(feature = "windows-sem-sandbox"))]
+#[test]
+fn sem_sandbox_o_renderizador_recusa_servir() {
+    let (canal, filho) = iniciar();
+    drop(canal);
+    let saida = filho.wait_with_output().expect("esperar");
+    assert_eq!(saida.status.code(), Some(1));
+    let erro = String::from_utf8_lossy(&saida.stderr);
+    assert!(erro.contains("sem sandbox"), "stderr: {erro}");
+}

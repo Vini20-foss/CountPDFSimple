@@ -13,7 +13,9 @@ path = "src/main.rs"
 protocolo = { path = "../protocolo" }
 transporte = { path = "../transporte" }
 telemetria = { path = "../telemetria" }
-libc = "0.2"
 async-channel = "2"
 gtk4 = { version = "0.11", features = ["v4_12"] }
 libadwaita = { version = "0.9", features = ["v1_5", "gtk_v4_10"] }
+
+[target.'cfg(target_os = "linux")'.dependencies]
+libc = "0.2"
