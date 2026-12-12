@@ -13,6 +13,9 @@
 set -eu
 
 versoes_candidatas=${CPS_GNOME_VERSOES:-"51 50 49 48"}
+poppler_versao=${CPS_POPPLER_VERSAO:-26.11.0}
+prefixo="$PWD/flatpak-prefixo"
+extra_env=""
 
 echo "== flatpak e bwrap do executor"
 flatpak --version
@@ -45,16 +48,36 @@ dentro() {
         --env=CARGO_TARGET_DIR="$PWD/target-flatpak" \
         --env=CPS_JOB="flatpak (GNOME $versao)" \
         --env=GITHUB_STEP_SUMMARY="${GITHUB_STEP_SUMMARY:-}" \
+        $extra_env \
         --command=sh "$sdk" -c "cd '$PWD' && $1"
 }
 
 echo "== bibliotecas no SDK"
 dentro "pkg-config --modversion gtk4 libadwaita-1 cairo fontconfig"
-if ! dentro "pkg-config --exists poppler-glib"; then
-    echo "ACHADO: o GNOME SDK $versao não traz poppler-glib; o manifesto terá de compilar o poppler." >&2
-    exit 1
+if dentro "pkg-config --exists poppler-glib"; then
+    dentro "pkg-config --modversion poppler-glib"
+else
+    # Achado do 1º run (GNOME SDK 51): sem poppler-glib. O manifesto terá de compilar o poppler;
+    # aqui ele é compilado DENTRO do SDK, como faria o flatpak-builder, num prefixo próprio.
+    # Exploratório: o tarball vem por HTTPS e a soma é registrada no log (para fixar depois
+    # no manifesto); não é artefato distribuído.
+    echo "ACHADO: o GNOME SDK $versao não traz poppler-glib; compilando poppler $poppler_versao"
+    curl --proto '=https' --tlsv1.2 -sSfL -o poppler.tar.xz \
+        "https://poppler.freedesktop.org/poppler-$poppler_versao.tar.xz"
+    sha256sum poppler.tar.xz
+    rm -rf poppler-src && mkdir poppler-src
+    tar -xJf poppler.tar.xz -C poppler-src --strip-components=1
+    dentro "cmake -S poppler-src -B poppler-build -G Ninja \
+        -DCMAKE_BUILD_TYPE=Release -DCMAKE_INSTALL_PREFIX='$prefixo' -DCMAKE_INSTALL_LIBDIR=lib \
+        -DENABLE_GLIB=ON -DENABLE_UTILS=OFF -DENABLE_CPP=OFF -DENABLE_QT5=OFF -DENABLE_QT6=OFF \
+        -DENABLE_BOOST=OFF -DENABLE_NSS3=OFF -DENABLE_GPGME=OFF -DENABLE_LIBCURL=OFF \
+        -DENABLE_LIBOPENJPEG=none -DENABLE_LIBTIFF=OFF -DENABLE_GOBJECT_INTROSPECTION=OFF \
+        -DBUILD_GTK_TESTS=OFF -DBUILD_QT5_TESTS=OFF -DBUILD_QT6_TESTS=OFF -DBUILD_CPP_TESTS=OFF \
+        -DBUILD_MANUAL_TESTS=OFF -DENABLE_GTK_DOC=OFF \
+        && ninja -C poppler-build install"
+    extra_env="--env=PKG_CONFIG_PATH=$prefixo/lib/pkgconfig --env=LD_LIBRARY_PATH=$prefixo/lib"
+    dentro "pkg-config --modversion poppler-glib"
 fi
-dentro "pkg-config --modversion poppler-glib"
 
 echo "== ambiente dentro do sandbox"
 dentro "sh scripts/ci-ambiente.sh"
