@@ -160,6 +160,7 @@ name = "confinamento"
 version = "0.1.0"
 dependencies = [
  "libc",
+ "windows-sys",
 ]
 
 [[package]]
@@ -577,6 +578,7 @@ name = "gui"
 version = "0.1.0"
 dependencies = [
  "async-channel",
+ "confinamento",
  "gtk4",
  "libadwaita",
  "libc",
@@ -885,6 +887,7 @@ dependencies = [
  "poppler-rs",
  "protocolo",
  "transporte",
+ "windows-sys",
 ]
 
 [[package]]
