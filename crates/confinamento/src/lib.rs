@@ -4,7 +4,11 @@
 //! obrigatório falhar, o renderizador não deve abrir documento nenhum.
 //!
 //! `unsafe` só na FFI, com `// SAFETY:`.
+//!
+//! Só Linux por enquanto: fora dele o crate fica vazio, e quem depende dele não tem como abrir
+//! documento (falha fechada). A versão Windows segue `docs/opencode/windows-plano.md`.
 
+#![cfg(target_os = "linux")]
 #![deny(unsafe_op_in_unsafe_fn)]
 
 use std::ffi::c_void;

@@ -2,7 +2,11 @@
 //! e `memfd` selado para os pixels.
 //!
 //! `unsafe` só onde a syscall exige; cada bloco tem `// SAFETY:`.
+//!
+//! Só Linux por enquanto: fora dele o crate fica vazio, e quem depende dele não tem como abrir
+//! documento (falha fechada). A versão Windows segue `docs/opencode/windows-plano.md`.
 
+#![cfg(target_os = "linux")]
 #![deny(unsafe_op_in_unsafe_fn)]
 
 use std::ffi::{CStr, c_void};

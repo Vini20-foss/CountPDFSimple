@@ -12,8 +12,9 @@
 #![forbid(unsafe_code)]
 
 use serde::Serialize;
-use std::fs::{File, Permissions};
+use std::fs::File;
 use std::io::Write as _;
+#[cfg(unix)]
 use std::os::unix::fs::PermissionsExt;
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicBool, Ordering};
@@ -273,7 +274,7 @@ fn diretorio_estado() -> Option<PathBuf> {
     let base = base_estado_de(std::env::var_os("XDG_STATE_HOME"), std::env::var_os("HOME"))?;
     let diretorio = base.join("CountPDFSimple");
     std::fs::create_dir_all(&diretorio).ok()?;
-    let _ = std::fs::set_permissions(&diretorio, Permissions::from_mode(0o700));
+    let _ = restringir(&diretorio, 0o700);
     Some(diretorio)
 }
 
@@ -282,12 +283,24 @@ fn abrir_arquivo(caminho: &Path) -> std::io::Result<(File, bool)> {
     let criado = !caminho.exists();
     let arquivo = OpenOptions::new().create(true).append(true).open(caminho)?;
     if criado {
-        std::fs::set_permissions(caminho, Permissions::from_mode(0o600))?;
+        restringir(caminho, 0o600)?;
     } else {
         // Garante a permissão mesmo se o arquivo veio de uma sessão antiga.
-        let _ = std::fs::set_permissions(caminho, Permissions::from_mode(0o600));
+        let _ = restringir(caminho, 0o600);
     }
     Ok((arquivo, criado))
+}
+
+/// Permissão só do dono. No Windows não faz nada: a pasta de dados do perfil já herda uma ACL
+/// que só dá acesso ao próprio usuário, ao SYSTEM e aos administradores.
+#[cfg(unix)]
+fn restringir(caminho: &Path, modo: u32) -> std::io::Result<()> {
+    std::fs::set_permissions(caminho, std::fs::Permissions::from_mode(modo))
+}
+
+#[cfg(not(unix))]
+fn restringir(_caminho: &Path, _modo: u32) -> std::io::Result<()> {
+    Ok(())
 }
 
 #[cfg(test)]
@@ -371,11 +384,14 @@ mod tests {
             conteudo.ends_with("}\n"),
             "cada evento é uma linha JSONL: {conteudo}"
         );
-        let modo = std::fs::metadata(&caminho)
-            .expect("metadata")
-            .permissions()
-            .mode();
-        assert_eq!(modo & 0o777, 0o600, "arquivo precisa ser 0600");
+        #[cfg(unix)]
+        {
+            let modo = std::fs::metadata(&caminho)
+                .expect("metadata")
+                .permissions()
+                .mode();
+            assert_eq!(modo & 0o777, 0o600, "arquivo precisa ser 0600");
+        }
     }
 
     #[test]
