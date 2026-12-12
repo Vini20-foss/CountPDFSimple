@@ -25,7 +25,9 @@ xdg-mime default org.countpdfsimple.CPS.desktop application/pdf
 
 Isso cria `~/.local/bin/cps`, `~/.local/libexec/countpdfsimple/cps-render`,
 `~/.local/share/applications/org.countpdfsimple.CPS.desktop` e o ícone. O `cps` procura o
-renderizador ao lado de si, em `~/.local/libexec` e em `/usr/local/libexec`.
+renderizador ao lado de si, no libexec gravado na compilação (`CPS_LIBEXECDIR`; o `make install` usa
+`$(PREFIX)/libexec/countpdfsimple`, e pacotes usam `/usr/libexec/countpdfsimple` ou, no Flatpak,
+`/app/libexec/countpdfsimple`), em `~/.local/libexec` e em `/usr/local/libexec`, nessa ordem.
 
 - Abrir do gerenciador de arquivos ou `xdg-open arquivo.pdf` usa o PDF padrão.
 - `~/.local/bin` pode não estar no `PATH` do terminal; use o caminho completo ou chame pelo menu.

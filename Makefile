@@ -1,4 +1,7 @@
 PREFIX ?= $(HOME)/.local
+# Onde o cps-render é instalado; fixado no binário do cps (CPS_LIBEXECDIR) para que pacotes
+# (/usr/libexec, /app/libexec no Flatpak) sejam achados. DESTDIR não entra: é só a raiz de montagem.
+LIBEXECDIR ?= $(PREFIX)/libexec/countpdfsimple
 CARGO ?= cargo
 DENY ?= $(HOME)/.cargo/bin/cargo-deny
 AUDIT ?= $(HOME)/.cargo/bin/cargo-audit
@@ -41,9 +44,9 @@ no-poppler:
 	fi
 
 install:
-	$(CARGO) build --release
+	CPS_LIBEXECDIR=$(LIBEXECDIR) $(CARGO) build --release
 	install -Dm755 target/release/cps $(DESTDIR)$(PREFIX)/bin/cps
-	install -Dm755 target/release/cps-render $(DESTDIR)$(PREFIX)/libexec/countpdfsimple/cps-render
+	install -Dm755 target/release/cps-render $(DESTDIR)$(LIBEXECDIR)/cps-render
 	install -d $(DESTDIR)$(PREFIX)/share/applications
 	sed -e 's|^Exec=cps|Exec=$(PREFIX)/bin/cps|' -e 's|^TryExec=cps|TryExec=$(PREFIX)/bin/cps|' dados/org.countpdfsimple.CPS.desktop > $(DESTDIR)$(PREFIX)/share/applications/org.countpdfsimple.CPS.desktop
 	chmod 644 $(DESTDIR)$(PREFIX)/share/applications/org.countpdfsimple.CPS.desktop
@@ -60,7 +63,7 @@ install:
 
 uninstall:
 	rm -f $(DESTDIR)$(PREFIX)/bin/cps
-	rm -f $(DESTDIR)$(PREFIX)/libexec/countpdfsimple/cps-render
+	rm -f $(DESTDIR)$(LIBEXECDIR)/cps-render
 	rm -f $(DESTDIR)$(PREFIX)/share/applications/org.countpdfsimple.CPS.desktop
 	rm -f $(DESTDIR)$(PREFIX)/share/icons/hicolor/scalable/apps/$(ICONE).svg
 	for t in $(ICONE_TAMANHOS); do rm -f $(DESTDIR)$(PREFIX)/share/icons/hicolor/$${t}x$${t}/apps/$(ICONE).png; done

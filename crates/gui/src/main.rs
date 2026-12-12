@@ -344,17 +344,36 @@ struct Tela {
     proximo_id: Cell<u32>,
 }
 
-/// Ordem de busca do renderizador: ao lado do `cps` (build de desenvolvimento), depois
-/// `~/.local/libexec` (instalação de usuário) e `/usr/local/libexec` (instalação do sistema).
-fn candidatos_renderizador(exe: &Path, home: Option<&Path>) -> Vec<PathBuf> {
+/// Diretório de libexec fixado na compilação (`CPS_LIBEXECDIR`), usado por pacotes: Debian/Arch
+/// instalam em `/usr/libexec/countpdfsimple` e Flatpak em `/app/libexec/countpdfsimple`, onde a
+/// busca por `~/.local` e `/usr/local` não chegaria. Só vale caminho absoluto.
+const LIBEXEC_COMPILADO: Option<&str> = option_env!("CPS_LIBEXECDIR");
+
+/// Ordem de busca do renderizador: ao lado do `cps` (build de desenvolvimento), depois o libexec
+/// fixado na compilação (pacote), `~/.local/libexec` (instalação de usuário) e `/usr/local/libexec`
+/// (instalação do sistema). O libexec do pacote vem antes do de usuário para que um `cps` de pacote
+/// não pegue um `cps-render` antigo esquecido em `~/.local` (protocolo de outra versão).
+fn candidatos_renderizador(
+    exe: &Path,
+    libexec: Option<&Path>,
+    home: Option<&Path>,
+) -> Vec<PathBuf> {
     let mut candidatos = Vec::new();
+    let mut incluir = |caminho: PathBuf| {
+        if !candidatos.contains(&caminho) {
+            candidatos.push(caminho);
+        }
+    };
     if let Some(dir) = exe.parent() {
-        candidatos.push(dir.join("cps-render"));
+        incluir(dir.join("cps-render"));
+    }
+    if let Some(dir) = libexec.filter(|d| d.is_absolute()) {
+        incluir(dir.join("cps-render"));
     }
     if let Some(home) = home {
-        candidatos.push(home.join(".local/libexec/countpdfsimple/cps-render"));
+        incluir(home.join(".local/libexec/countpdfsimple/cps-render"));
     }
-    candidatos.push(PathBuf::from(
+    incluir(PathBuf::from(
         "/usr/local/libexec/countpdfsimple/cps-render",
     ));
     candidatos
@@ -363,7 +382,8 @@ fn candidatos_renderizador(exe: &Path, home: Option<&Path>) -> Vec<PathBuf> {
 fn caminho_renderizador() -> Result<PathBuf, String> {
     let exe = std::env::current_exe().map_err(|e| format!("localizar cps: {e}"))?;
     let home = std::env::var_os("HOME").map(PathBuf::from);
-    let candidatos = candidatos_renderizador(&exe, home.as_deref());
+    let libexec = LIBEXEC_COMPILADO.map(Path::new);
+    let candidatos = candidatos_renderizador(&exe, libexec, home.as_deref());
     candidatos
         .iter()
         .find(|caminho| caminho.is_file())
@@ -2417,23 +2437,75 @@ mod tests {
     fn candidatos_do_renderizador_em_ordem() {
         let exe = Path::new("/usr/bin/cps");
         let home = Path::new("/home/err");
-        let lista = candidatos_renderizador(exe, Some(home));
-        assert_eq!(lista[0], PathBuf::from("/usr/bin/cps-render"));
+        let lista = candidatos_renderizador(exe, None, Some(home));
         assert_eq!(
-            lista[1],
-            PathBuf::from("/home/err/.local/libexec/countpdfsimple/cps-render")
-        );
-        assert_eq!(
-            lista[2],
-            PathBuf::from("/usr/local/libexec/countpdfsimple/cps-render")
+            lista,
+            [
+                PathBuf::from("/usr/bin/cps-render"),
+                PathBuf::from("/home/err/.local/libexec/countpdfsimple/cps-render"),
+                PathBuf::from("/usr/local/libexec/countpdfsimple/cps-render"),
+            ]
         );
 
         // Sem HOME, o candidato de usuário desaparece, mas o do sistema fica.
-        let sem_home = candidatos_renderizador(exe, None);
-        assert_eq!(sem_home.len(), 2);
+        let sem_home = candidatos_renderizador(exe, None, None);
         assert_eq!(
-            sem_home[1],
-            PathBuf::from("/usr/local/libexec/countpdfsimple/cps-render")
+            sem_home,
+            [
+                PathBuf::from("/usr/bin/cps-render"),
+                PathBuf::from("/usr/local/libexec/countpdfsimple/cps-render"),
+            ]
+        );
+    }
+
+    #[test]
+    fn libexec_de_pacote_vem_antes_do_usuario() {
+        let home = Path::new("/home/err");
+        let lista = candidatos_renderizador(
+            Path::new("/usr/bin/cps"),
+            Some(Path::new("/usr/libexec/countpdfsimple")),
+            Some(home),
+        );
+        assert_eq!(
+            lista,
+            [
+                PathBuf::from("/usr/bin/cps-render"),
+                PathBuf::from("/usr/libexec/countpdfsimple/cps-render"),
+                PathBuf::from("/home/err/.local/libexec/countpdfsimple/cps-render"),
+                PathBuf::from("/usr/local/libexec/countpdfsimple/cps-render"),
+            ]
+        );
+
+        // Flatpak: prefixo /app.
+        let flatpak = candidatos_renderizador(
+            Path::new("/app/bin/cps"),
+            Some(Path::new("/app/libexec/countpdfsimple")),
+            None,
+        );
+        assert_eq!(
+            flatpak[1],
+            PathBuf::from("/app/libexec/countpdfsimple/cps-render")
+        );
+    }
+
+    #[test]
+    fn libexec_relativo_ou_repetido_e_ignorado() {
+        let exe = Path::new("/usr/bin/cps");
+        // Relativo dependeria do diretório corrente: descartado.
+        let relativo = candidatos_renderizador(exe, Some(Path::new("libexec")), None);
+        assert_eq!(relativo.len(), 2);
+        // Igual a um candidato fixo: não aparece duas vezes.
+        let repetido = candidatos_renderizador(
+            exe,
+            Some(Path::new("/usr/local/libexec/countpdfsimple")),
+            None,
+        );
+        assert_eq!(
+            repetido,
+            [
+                PathBuf::from("/usr/bin/cps-render"),
+                PathBuf::from("/usr/local/libexec/countpdfsimple/cps-render"),
+            ]
         );
     }
 
