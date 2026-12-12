@@ -11,3 +11,4 @@ fuzz/corpus
 /poppler-src
 /poppler-build
 /poppler.tar.xz
+/dist
