@@ -114,6 +114,85 @@ GUI, o *broker*, quem move handles, como no sandbox do Chromium:
   `OwnedHandle` no Windows). O Linux continua com socket SEQPACKET e memfd selado, sem mudança de
   comportamento. Os testes de protocolo rodam nas duas plataformas.
 
+## Interface no Windows: bonita sem abrir mão da segurança
+
+Pedido do mantenedor (12/12): o público do Windows espera uma interface no estilo do Windows 11,
+com sombras, resposta visual e dicas de uso ao parar o mouse sobre cada parte da tela.
+
+**Decisão:** a interface continua em GTK 4 + libadwaita, com o **tema Fluent** (`tema.rs` +
+`fluent.css`) e as **dicas de uso** (`dicas.rs`). Alternativas descartadas:
+- **WinUI 3:** o suporte em Rust é imaturo e exigiria uma segunda interface inteira para auditar.
+- **WebView2/HTML:** colocaria um motor de navegador no processo que recebe dados do renderizador.
+
+Com o GTK, a GUI auditada é a mesma nos dois sistemas.
+
+- **Tema Fluent:**
+  - paleta clara e escura com os valores públicos dos tokens do Windows 11 (fundo Mica sólido
+    `#F3F3F3`/`#202020`, preenchimentos e bordas semitransparentes);
+  - cantos de 4 px nos controles e 8 px em menus e cartões, com sombra;
+  - botões "sutis" na barra superior, linha de destaque na caixa de texto com foco e barras de
+    rolagem finas;
+  - destaque e modo escuro seguem o sistema, via libadwaita.
+
+  O CSS é embutido no executável e montado só de constantes: nada lido do disco (testado). Uma
+  pasta de tema gravável seria um caminho para malware sem privilégio mexer na interface.
+- **Dicas em duas camadas:**
+  1. rótulo rápido com nome e atalho;
+  2. com o mouse **parado por 1,5 s**, um cartão com o que o controle faz e como usar.
+
+  Regras:
+  - nas regiões grandes (página, miniaturas), o cartão aparece uma vez por sessão e só depois de
+    movimento real do mouse;
+  - fecha ao mexer o mouse, clicar, rolar ou após 10 s;
+  - texto puro, constante, sem markup, e nada vem do PDF;
+  - redação revisada (skill de UX copy) com regras testadas: frases curtas que não repetem o
+    título e atalhos que existem de verdade no app;
+  - descrição acessível para leitores de tela;
+  - um item no menu liga e desliga as dicas (padrão: ligadas no Windows).
+- **Conferido em Xvfb** (claro e escuro, com xdotool movendo o mouse de verdade). Esse teste achou
+  três bugs, todos corrigidos antes do commit:
+  - laço infinito: o cartão anexado à lista de miniaturas gerou 2,7 milhões de avisos;
+  - cartão de região disparado ao abrir a janela, sem o usuário pedir;
+  - cartão fechando sozinho por um evento "saiu" falso do sistema de janelas.
+- **A conferir no Windows real**, com captura de tela no CI:
+  - sombra e transparência dos cartões (no Xvfb, sem compositor, a margem da sombra sai preta);
+  - fonte Segoe UI Variable;
+  - destaque e modo escuro do sistema;
+  - escala de 125/150%.
+
+## Impressão: pelo sistema de impressão do próprio Windows
+
+Pedido do mantenedor (12/12): imprimir pelo que todo Windows tem e deixar a segurança da impressão
+com ele. O leitor só precisa garantir que funciona em qualquer Windows.
+
+- **Caminho:** o `GtkPrintOperation`, que no Windows abre o **diálogo nativo de impressão** e
+  desenha pelo GDI no spooler e nos drivers instalados. Funciona com qualquer impressora que o
+  Windows conheça, inclusive a "Microsoft Print to PDF" que vem no sistema.
+- **O PDF nunca chega ao spooler nem aos drivers:** é a mesma regra do Linux ("o PDF nunca vai ao
+  CUPS", CI-HANDOFF). O renderizador confinado rasteriza cada página na resolução da impressora,
+  com os limites do protocolo. A GUI recebe esses bitmaps validados e copiados e os desenha no
+  contexto de impressão. Drivers de impressora são código de terceiros, muitas vezes frágil; eles
+  recebem só imagens, nunca o arquivo hostil.
+- **Teste no Windows real (CI):**
+  - criar, por PowerShell, uma impressora com o driver "Microsoft Print To PDF" e uma porta que
+    grava num arquivo (`Add-PrinterPort` + `Add-Printer`);
+  - imprimir sem diálogo pelo leitor;
+  - conferir o número de páginas e o tamanho do arquivo gerado;
+  - comparar cada página rasterizada com a referência (PSNR, como no Wayland).
+- Depende das etapas 2 e 3: sem transporte e confinamento no Windows, não há página para imprimir.
+
+## Rigor dos testes no Windows real
+
+- **Matriz:** `windows-2022` (base do Windows 10 21H2) e `windows-2025` (base do Windows 11
+  24H2). O `windows-11-arm` entra se o runner estiver liberado para repositório privado.
+- **Em Windows de verdade, nunca em simulação:**
+  - sondas do confinamento;
+  - comparação de bitmap confinado × não confinado;
+  - impressão em arquivo;
+  - captura de tela da interface real na sessão de desktop do runner, com o tema e uma dica
+    aberta, guardada como artefato do CI;
+  - instalação e desinstalação silenciosas do instalador, conferindo as ACLs da pasta.
+
 ## Build e CI
 
 - Toolchain: MSYS2 UCRT64 (`msys2/setup-msys2`, fixada por SHA) com `gtk4`, `libadwaita` e

@@ -16,6 +16,10 @@ O formato segue o [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/), e
   e, de forma exploratória, Flatpak (GNOME 51); `cargo audit` e `cargo deny`; compilação e
   verificação de links do manual.
 - Zoom por pinça no touchpad (Wayland) e na tela de toque.
+- Dicas de uso ao passar o mouse: nome e atalho de cada controle e, com o mouse parado, um
+  cartão explicando o que ele faz e como usar. Ligadas por padrão no Windows; no Linux, pelo item
+  "Dicas ao passar o mouse" do menu.
+- Tema no estilo do Windows 11 (claro e escuro), usado na versão para Windows.
 - Testes em Wayland real (sway headless) no CI: nitidez por escala e renderizador do GTK, troca
   de escala com o app aberto, rolagem, app_id e teclado (`scripts/wayland/`).
 - Teste que compara a página renderizada com e sem confinamento e exige igualdade byte a byte,
