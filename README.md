@@ -63,6 +63,17 @@ Detalhes em [Modelo de segurança](docs/manual/src/seguranca/modelo.md).
 
 ## Início rápido
 
+**Binários prontos** (x86_64 e aarch64) ficam em **Releases**: `.deb` para Ubuntu 24.04+ e
+Debian 13, e `.tar.gz` com `install.sh` para as demais distros. Confira o `SHA256SUMS` e siga o
+capítulo [Instalação](docs/manual/src/usuario/instalacao.md).
+
+```bash
+sudo apt install ./countpdfsimple_*_amd64.deb                  # Debian/Ubuntu
+tar xzf countpdfsimple-*-linux-x86_64.tar.gz && cd countpdfsimple-*/ && ./install.sh --usuario
+```
+
+**A partir do código-fonte:**
+
 ```bash
 # Debian 13 / Ubuntu 24.04+
 sudo apt install build-essential pkg-config libgtk-4-dev libadwaita-1-dev \

@@ -27,6 +27,19 @@ Cada job Linux:
    renderizador gravado no `cps` e o `desktop-file-validate`;
 4. se falhar, guarda os bitmaps divergentes como artefato.
 
+## Release
+
+O workflow `release.yml` roda quando uma tag `vX.Y.Z` é enviada (a versão tem de bater com a do
+`Cargo.toml`). Ele compila no Ubuntu 24.04 nativo, em x86_64 e aarch64, roda **todos** os testes,
+inclusive sondas e comparação confinado x livre, e chama `scripts/empacotar.sh`, que gera o
+tarball realocável com `install.sh` e `MANIFESTO` e o `.deb` com dependências tiradas do
+`dpkg-shlibdeps`. Depois junta tudo, gera o `SHA256SUMS` e cria o release como **rascunho**.
+Ninguém publica sem revisar. Só o job `publicar` tem permissão de escrita, e nenhum segredo é usado.
+A atestação de proveniência (Sigstore) só roda em repositório público.
+
+O CI comum também roda `scripts/empacotar.sh` em cada job Linux e guarda os pacotes como
+artefato por 14 dias, para testar antes de uma tag.
+
 ## Regras do workflow
 
 - Permissões só de leitura; nenhum segredo; ações fixadas por SHA; checkout sem credenciais
