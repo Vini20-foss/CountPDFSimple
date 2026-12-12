@@ -245,7 +245,7 @@ mod windows {
         iniciar_processo(bin, &["--stdio"], timeout)
     }
 
-    fn iniciar_processo(
+    pub(super) fn iniciar_processo(
         bin: &Path,
         argumentos: &[&str],
         timeout: Duration,
@@ -404,7 +404,7 @@ mod tests_windows {
         // hora, por opção inválida, e o teste não provaria o vigia.)
         let raiz = std::env::var_os("SystemRoot").expect("SystemRoot");
         let findstr = PathBuf::from(raiz).join("System32").join("findstr.exe");
-        let (conexao, mut filho) = super::iniciar_processo(
+        let (conexao, mut filho) = super::windows::iniciar_processo(
             &findstr,
             &["texto-que-nunca-aparece"],
             Duration::from_millis(500),
