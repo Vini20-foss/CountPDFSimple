@@ -18,6 +18,17 @@ use gtk::glib;
 use gtk::prelude::*;
 use gtk4 as gtk;
 
+/// Rastro de eventos das dicas no stderr, só com `CPS_DEPURAR_DICAS=1` (nomes de evento, id da
+/// dica e coordenadas; nada do documento). Serve para diagnosticar backends (Win32, X11) no CI.
+fn depurar(evento: &str, dica: &Dica, detalhe: std::fmt::Arguments<'_>) {
+    thread_local! {
+        static LIGADO: bool = std::env::var_os("CPS_DEPURAR_DICAS").is_some_and(|v| v == "1");
+    }
+    if LIGADO.with(|l| *l) {
+        eprintln!("dicas: {evento} {} {detalhe}", dica.id);
+    }
+}
+
 /// Mouse parado por este tempo mostra o cartão ("alguns segundos", sem ser lento).
 pub const ATRASO: Duration = Duration::from_millis(1500);
 
@@ -264,8 +275,14 @@ pub fn anexar(widget: &impl IsA<gtk::Widget>, dica: &'static Dica, dicas: &Rc<Di
             let id = glib::timeout_add_local_once(ATRASO, move || {
                 t.borrow_mut().take();
                 if !dicas.deve_mostrar(dica) || !widget.is_mapped() {
+                    depurar(
+                        "prazo-ignorado",
+                        dica,
+                        format_args!("mapeado={}", widget.is_mapped()),
+                    );
                     return;
                 }
+                depurar("mostrar", dica, format_args!("x={x:.0} y={y:.0}"));
                 dicas.marcar_mostrada(dica);
                 // Regiões grandes: o cartão aponta para onde o mouse está, não para o meio, mas
                 // com folga. Se nascesse sob o ponteiro, a janela do cartão geraria um "saiu" na
@@ -294,6 +311,7 @@ pub fn anexar(widget: &impl IsA<gtk::Widget>, dica: &'static Dica, dicas: &Rc<Di
         move || {
             cancelar();
             if cartao.is_visible() {
+                depurar("esconder", dica, format_args!(""));
                 cartao.popdown();
             }
             if !dica.regiao {
@@ -307,6 +325,7 @@ pub fn anexar(widget: &impl IsA<gtk::Widget>, dica: &'static Dica, dicas: &Rc<Di
     // Regiões só contam com movimento real: o "enter" sintético de quando a janela abre já com o
     // ponteiro em cima gastaria a única exibição da sessão sem o usuário ter pedido nada.
     movimento.connect_enter(move |_, x, y| {
+        depurar("entrou", dica, format_args!("x={x:.0} y={y:.0}"));
         if !dica.regiao {
             r(x, y);
         }
@@ -318,8 +337,10 @@ pub fn anexar(widget: &impl IsA<gtk::Widget>, dica: &'static Dica, dicas: &Rc<Di
         // Mouse andando: recomeça a contagem. Se o cartão já está aberto, um movimento maior que
         // alguns pixels o fecha, como no Windows.
         let (ux, uy) = ultima.replace((x, y));
+        depurar("moveu", dica, format_args!("x={x:.0} y={y:.0}"));
         if cartao_mov.is_visible() {
             if (x - ux).abs() + (y - uy).abs() > 12.0 {
+                depurar("fechar-por-movimento", dica, format_args!(""));
                 cartao_mov.popdown();
             }
             return;
@@ -332,7 +353,13 @@ pub fn anexar(widget: &impl IsA<gtk::Widget>, dica: &'static Dica, dicas: &Rc<Di
     movimento.connect_leave(move |_| {
         // O cartão é uma janela à parte: ao aparecer, alguns sistemas (X11) mandam um "saiu" à
         // janela principal sem o ponteiro ter se mexido. Só fecha se ele saiu de verdade.
-        if c.is_visible() && ponteiro_dentro(&w) {
+        let dentro = ponteiro_dentro(&w);
+        depurar(
+            "saiu",
+            dica,
+            format_args!("cartao_visivel={} ponteiro_dentro={dentro}", c.is_visible()),
+        );
+        if c.is_visible() && dentro {
             return;
         }
         e()

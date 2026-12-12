@@ -16,7 +16,7 @@ powershell="$(cygpath -u "$SYSTEMROOT")/System32/WindowsPowerShell/v1.0/powershe
 captura() { "$powershell" -NoProfile -ExecutionPolicy Bypass -File "$(cygpath -w "$raiz/scripts/windows/captura.ps1")" -Saida "$(cygpath -w "$saida/$1")" "${@:2}"; }
 
 abrir() {
-    "$cps" "$pdf" > "$saida/cps-$1.log" 2>&1 &
+    CPS_DEPURAR_DICAS=1 "$cps" "$pdf" > "$saida/cps-$1.log" 2>&1 &
     sleep 12
 }
 fechar() {
@@ -39,6 +39,11 @@ captura 5-escuro-dica-zoom.png -CursorX 797 -CursorY 52 -Espera 2500
 fechar
 
 ls -l "$saida"
+for log in "$saida"/cps-*.log; do
+    echo "::group::$(basename "$log")"
+    cat "$log"
+    echo "::endgroup::"
+done
 
 # O artefato fica no armazenamento do GitHub; a cópia em base64 no log deixa as imagens
 # legíveis por quem só tem acesso à API de logs.
