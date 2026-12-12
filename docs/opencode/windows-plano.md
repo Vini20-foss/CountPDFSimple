@@ -12,6 +12,64 @@ byte do PDF, com falha fechada. Mudam os mecanismos. Cada linha abaixo diz o que
 como o teste prova que funciona. Isto é o mesmo critério do CI-HANDOFF: teste de confinamento que
 falha é achado, nunca motivo para afrouxar.
 
+## Modelo de ameaça: o Windows do usuário não é confiável
+
+Pedido do mantenedor (12/12): partir do princípio de que o sistema onde o leitor é instalado pode
+ter malware, que pode atacar o instalador e o próprio aplicativo. São três níveis de atacante:
+
+| Atacante | O que dá para garantir |
+|---|---|
+| **PDF hostil** (o de sempre) | Tudo o que o Linux garante: renderizador confinado, falha fechada |
+| **Malware sem privilégio de administrador**, no mesmo usuário ou em outro | Ele não consegue trocar binários nem DLLs do leitor, não injeta módulos pelo ambiente nem por diretório de busca de DLL e não sequestra o instalador pela pasta Downloads. Se a instalação estiver adulterada, o leitor detecta e avisa |
+| **Malware com administrador, ou que já injeta código em processos do usuário** | **Nada garante.** Ele é dono da máquina: troca qualquer arquivo e lê qualquer memória. É a primeira das "10 leis imutáveis da segurança" da Microsoft. A defesa aqui é o antivírus e o Windows atualizado; o leitor só não facilita |
+
+Medidas, cada uma com teste no CI quando der:
+
+1. **Instalação por máquina em `C:\Program Files\CountPDFSimple`**, que exige administrador uma
+   vez. Nessa pasta, só administradores e o TrustedInstaller escrevem. Isso troca o plano
+   anterior (instalar por usuário em `%LOCALAPPDATA%` sem administrador): nessa pasta qualquer
+   processo do usuário, inclusive malware sem privilégio, poderia substituir o `cps.exe` ou uma
+   DLL do GTK. *Teste:* depois de instalar, um processo comum tenta gravar na pasta e falha.
+2. **Autoverificação ao iniciar.** O `cps.exe` confere, pela ACL efetiva, se a própria pasta
+   **e** a do renderizador são graváveis pelo usuário atual sem elevação. Se forem (instalação
+   copiada para um lugar inseguro, ou ACL adulterada), mostra um aviso permanente e registra o
+   fato no log de diagnóstico. *Teste:* executar a partir de uma pasta gravável e conferir o aviso.
+3. **DLLs só de lugares confiáveis.** A primeira coisa nos dois executáveis é
+   `SetDefaultDllDirectories(LOAD_LIBRARY_SEARCH_SYSTEM32 | LOAD_LIBRARY_SEARCH_APPLICATION_DIR)`,
+   além de `SetDllDirectoryW("")`: nada vem do diretório atual nem do `PATH`. As DLLs do GTK
+   ficam na pasta do executável (protegida pela medida 1). *Teste:* uma DLL plantada no diretório
+   atual e no `PATH` não é carregada.
+4. **Ambiente saneado.** Malware sem privilégio pode definir variáveis de ambiente do usuário que
+   o GTK, o GLib e o fontconfig leem, como `GIO_EXTRA_MODULES`, `GDK_PIXBUF_MODULE_FILE`,
+   `GTK_EXE_PREFIX`, `FONTCONFIG_FILE`, `XDG_DATA_DIRS` e `GSETTINGS_SCHEMA_DIR`, e assim fazer o
+   app carregar módulos do atacante. O `cps.exe` apaga ou fixa essas variáveis para a própria
+   instalação **antes** de inicializar o GTK. O renderizador é criado com um bloco de ambiente
+   montado do zero, sem herdar nada. *Teste:* `GIO_EXTRA_MODULES` apontando para uma DLL de prova
+   não a carrega.
+5. **Renderizador por caminho absoluto**, derivado da pasta do `cps.exe` (protegida), nunca do
+   `PATH` nem do diretório atual. A linha de comando vai com aspas (o caso clássico de caminho sem
+   aspas com espaço em `Program Files`).
+6. **Instalador.**
+   - Inno Setup em versão fixa, baixado no CI com o hash conferido. Ele já carrega DLLs de
+     sistema só do System32, contra plantio de DLL na pasta Downloads.
+   - O instalador não executa nada da pasta de onde foi aberto e não usa `%TEMP%` gravável por
+     outros.
+   - Grava só em `Program Files`, no menu Iniciar e na chave de desinstalação, e define as ACLs
+     padrão da pasta, sem afrouxá-las.
+7. **Processo da GUI menos exposto** (a avaliar). Uma DACL no próprio processo, com uma ACE
+   `OWNER RIGHTS`, nega a outros processos do mesmo usuário escrever na memória ou criar threads
+   nele depois de aberto. Isso não impede o malware de abrir a **própria** cópia do leitor já
+   adulterada na memória: só protege a instância que o usuário abriu. Entra só se não quebrar
+   acessibilidade (leitores de tela) nem o GTK.
+8. **Download íntegro sem certificado.** O release publica `SHA256SUMS`, e o manual ensina a
+   conferir com `Get-FileHash` no PowerShell. Sem assinatura de código, essa é a única forma de o
+   usuário saber que o instalador não foi trocado no caminho. Quando houver certificado, a
+   assinatura entra também nas DLLs e no renderizador.
+
+Limite que fica, sem esconder: em máquina já comprometida por administrador, o leitor não
+garante nada. O log de diagnóstico registra o que a autoverificação viu, para o mantenedor
+diferenciar um bug de uma instalação adulterada.
+
 ## Mapeamento por camada
 
 | Linux (hoje) | Windows (proposto) | Prova no CI |
@@ -47,10 +105,11 @@ exceção silenciosa.
 
 ## Instalador
 
-- **Inno Setup**: assistente comum do Windows (avançar, avançar, concluir), instala por usuário em
-  `%LOCALAPPDATA%\Programs\CountPDFSimple` **sem pedir administrador**, atalho no menu Iniciar,
-  associação opcional com `.pdf` e desinstalador em "Aplicativos instalados". Alternativa: um
-  `.zip` portátil.
+- **Inno Setup**: assistente comum do Windows (avançar, avançar, concluir), instala **por
+  máquina** em `C:\Program Files\CountPDFSimple` (pede administrador uma vez; motivo no modelo
+  de ameaça), com atalho no menu Iniciar, associação opcional com `.pdf` e desinstalador em
+  "Aplicativos instalados". Sem versão portátil `.zip`: ela rodaria de uma pasta gravável e
+  dispararia sempre o aviso da autoverificação.
 - **Assinatura de código:** sem certificado, o SmartScreen mostra "O Windows protegeu o
   computador" nos primeiros downloads. Um certificado custa dinheiro e exige identidade
   verificada: **decisão do mantenedor**. Até lá, os arquivos são publicados com `SHA256SUMS`.
@@ -71,6 +130,9 @@ Separado da telemetria de uso (que registra nome de arquivo e fica só local). R
   de `%USERNAME%`, `%COMPUTERNAME%`, `%USERPROFILE%` e de letras de unidade seguidas de caminho.
   Teste de unidade com nomes acentuados e com espaços.
 - **Arquivo local**, com rotação, em `%LOCALAPPDATA%\CountPDFSimple\diagnostico.log`.
+  Essa pasta é gravável pelo usuário, e portanto por malware sem privilégio. O leitor nunca
+  interpreta o log como configuração (só acrescenta linhas), e quem recebe o relatório o trata
+  como dado não confiável: pode ter sido forjado.
 - **Envio só por ação do usuário.** Botão "Relatar problema" (e uma página no fim do instalador
   se a instalação falhar):
   1. mostra o texto **inteiro** que será enviado, para o usuário ler;
