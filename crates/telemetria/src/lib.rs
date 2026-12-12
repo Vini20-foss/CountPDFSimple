@@ -177,6 +177,7 @@ impl Telemetria {
         let (tx, rx) = mpsc::channel::<Mensagem>();
         let estado = Arc::new(AtomicBool::new(true));
         let rodando = estado.clone();
+        let caminho_truncar = caminho.to_path_buf();
         let gravador = std::thread::spawn(move || {
             let mut escritos: u64 = 0;
             while let Ok(mensagem) = rx.recv() {
@@ -200,8 +201,7 @@ impl Telemetria {
                             && arquivo.metadata().is_ok_and(|m| m.len() > limite_bytes)
                         {
                             // Simples e local: trunca a sessão atual.
-                            let _ = arquivo.set_len(0);
-                            let _ = arquivo.sync_all();
+                            truncar(&arquivo, &caminho_truncar);
                         }
                     }
                 }
@@ -289,6 +289,20 @@ fn abrir_arquivo(caminho: &Path) -> std::io::Result<(File, bool)> {
         let _ = restringir(caminho, 0o600);
     }
     Ok((arquivo, criado))
+}
+
+/// Zera o arquivo de telemetria. No Windows o handle aberto em modo append tem só
+/// `FILE_APPEND_DATA` e `SetEndOfFile` falha (encontrado no CI Windows: o arquivo nunca era
+/// truncado); nesse caso trunca por um segundo handle só de escrita. O handle de append continua
+/// gravando no novo fim do arquivo.
+fn truncar(arquivo: &File, caminho: &Path) {
+    if arquivo.set_len(0).is_err() {
+        let _ = OpenOptions::new()
+            .write(true)
+            .open(caminho)
+            .and_then(|f| f.set_len(0));
+    }
+    let _ = arquivo.sync_all();
 }
 
 /// Permissão só do dono. No Windows não faz nada: a pasta de dados do perfil já herda uma ACL
@@ -455,6 +469,21 @@ mod tests {
         assert!(desligada_por_ambiente(Some(OsString::from("0"))));
         assert!(!desligada_por_ambiente(Some(OsString::from("1"))));
         assert!(!desligada_por_ambiente(None));
+    }
+
+    #[test]
+    fn truncar_usa_segundo_handle_quando_o_primeiro_nao_pode() {
+        // Handle só de leitura: `set_len` falha em qualquer sistema, como o de append no Windows.
+        let dir = diretorio_teste("truncar-fallback");
+        let caminho = dir.join("telemetria.jsonl");
+        std::fs::write(&caminho, b"0123456789").expect("escrever");
+        let leitura = File::open(&caminho).expect("abrir só leitura");
+        assert!(
+            leitura.set_len(0).is_err(),
+            "o caso precisa forçar o fallback"
+        );
+        truncar(&leitura, &caminho);
+        assert_eq!(std::fs::metadata(&caminho).expect("metadata").len(), 0);
     }
 
     #[test]
