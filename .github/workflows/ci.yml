@@ -127,6 +127,29 @@ jobs:
           if-no-files-found: ignore
           retention-days: 14
 
+  # Exploratório (CI-HANDOFF, objetivo 4): Landlock + seccomp do renderizador dentro do
+  # sandbox do Flatpak. Roda no executor (VM), não em container, para não precisar de
+  # --privileged. Falha aqui é achado a registrar, não motivo para variante menos segura.
+  flatpak:
+    name: flatpak (exploratório)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    env:
+      CPS_JOB: flatpak
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Flatpak e Rust no executor
+        run: |
+          sudo apt-get update -q
+          sudo apt-get install -y -q --no-install-recommends flatpak
+          rustup toolchain install "$RUSTUP_TOOLCHAIN" --profile minimal
+      - name: Ambiente do executor (fora do sandbox)
+        run: sh scripts/ci-ambiente.sh
+      - name: Testes de confinamento dentro do sandbox do Flatpak
+        run: sh scripts/ci-flatpak-explorar.sh
+
   # Portões de cadeia de suprimentos (precisam de rede): uma vez só, no x86.
   auditoria:
     name: audit + deny
