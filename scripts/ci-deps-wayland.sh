@@ -20,8 +20,16 @@ case "$distro" in
         ;;
     arch)
         pacman -S --noconfirm --needed \
-            sway grim wtype jq dbus mesa \
+            sway grim wtype jq dbus mesa libcap \
             python-numpy python-pillow python-gobject python-cairo pango
+        # O pacote do sway traz a file capability cap_sys_nice (prioridade de tempo real). Ela
+        # fica fora do conjunto-limite do Docker, e o execve falha com EPERM ("Operation not
+        # permitted"). Só neste container de teste: o compositor não precisa dela. Não toca no
+        # confinamento do leitor.
+        sway_bin=$(command -v sway)
+        if getcap "$sway_bin" | grep -q .; then
+            setcap -r "$sway_bin"
+        fi
         ;;
     *)
         echo "distro desconhecida: $distro" >&2
