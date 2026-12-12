@@ -4,6 +4,8 @@
 //! bitmaps e textos recebidos por `memfd` selado antes de exibir ou copiar.
 
 mod alinhado;
+mod dicas;
+mod tema;
 mod validacao;
 
 use std::cell::{Cell, RefCell};
@@ -1848,21 +1850,14 @@ impl Tela {
 
 fn montar(app: &adw::Application, sombra: telemetria::Telemetria) -> Rc<Tela> {
     let abrir = gtk::Button::with_label("Abrir");
-    abrir.set_tooltip_text(Some("Abrir um PDF"));
 
     let anterior = gtk::Button::from_icon_name("go-previous-symbolic");
-    anterior.set_tooltip_text(Some("Página anterior"));
     let proxima = gtk::Button::from_icon_name("go-next-symbolic");
-    proxima.set_tooltip_text(Some("Próxima página"));
 
     let modo_arrastar = gtk::ToggleButton::new();
     modo_arrastar.set_icon_name("input-mouse-symbolic");
-    modo_arrastar.set_tooltip_text(Some(
-        "Modo mão: ative para arrastar a página com o botão esquerdo (desativado = selecionar texto)",
-    ));
 
     let copiar_botao = gtk::Button::from_icon_name("edit-copy-symbolic");
-    copiar_botao.set_tooltip_text(Some("Copiar texto selecionado (Ctrl+C)"));
 
     let pagina_rotulo = gtk::Label::new(None);
 
@@ -1884,28 +1879,23 @@ fn montar(app: &adw::Application, sombra: telemetria::Telemetria) -> Rc<Tela> {
     pagina_entrada.set_width_chars(4);
     pagina_entrada.set_max_width_chars(6);
     pagina_entrada.set_placeholder_text(Some("pág."));
-    pagina_entrada.set_tooltip_text(Some("Digite a página e pressione Enter"));
     pagina_entrada.set_input_purpose(gtk::InputPurpose::Digits);
     pagina_entrada.update_property(&[gtk::accessible::Property::Label("Página")]);
 
     let zoom_menos = gtk::Button::from_icon_name("zoom-out-symbolic");
-    zoom_menos.set_tooltip_text(Some("Diminuir zoom"));
     let zoom_mais = gtk::Button::from_icon_name("zoom-in-symbolic");
-    zoom_mais.set_tooltip_text(Some("Aumentar zoom"));
     let zoom_rotulo = gtk::Label::new(Some("100%"));
     let ajustar = gtk::Button::from_icon_name("zoom-fit-best-symbolic");
-    ajustar.set_tooltip_text(Some("Ajustar à largura"));
 
     let painel_botao = gtk::Button::from_icon_name("sidebar-show-symbolic");
-    painel_botao.set_tooltip_text(Some("Painel lateral e busca (Ctrl+B / Ctrl+F)"));
 
     let menu = gtk::gio::Menu::new();
     menu.append(Some("Copiar seleção (Ctrl+C)"), Some("app.copiar"));
     menu.append(Some("Atalhos"), Some("app.atalhos"));
     menu.append(Some("Sobre"), Some("app.sobre"));
+    menu.append(Some("Dicas ao passar o mouse"), Some("app.dicas"));
     let menu_botao = gtk::MenuButton::new();
     menu_botao.set_icon_name("open-menu-symbolic");
-    menu_botao.set_tooltip_text(Some("Opções"));
     menu_botao.set_menu_model(Some(&menu));
 
     let cabecalho = adw::HeaderBar::new();
@@ -1942,12 +1932,9 @@ fn montar(app: &adw::Application, sombra: telemetria::Telemetria) -> Rc<Tela> {
     busca_entrada.set_placeholder_text(Some("Buscar no PDF…"));
     busca_entrada.set_primary_icon_name(Some("system-search-symbolic"));
     busca_entrada.set_secondary_icon_name(Some("edit-clear-symbolic"));
-    busca_entrada.set_tooltip_text(Some(
-        "Digite uma palavra ou frase e pressione Enter para destacar as páginas",
-    ));
     busca_entrada.update_property(&[gtk::accessible::Property::Label("Buscar no documento")]);
 
-    let busca_resumo = gtk::Label::new(Some("Digite e pressione Enter"));
+    let busca_resumo = gtk::Label::new(Some("Digite para buscar"));
     busca_resumo.set_xalign(0.0);
     busca_resumo.add_css_class("caption");
     busca_resumo.add_css_class("dim-label");
@@ -1968,6 +1955,32 @@ fn montar(app: &adw::Application, sombra: telemetria::Telemetria) -> Rc<Tela> {
     painel_rolagem.set_child(Some(&lista));
     painel_rolagem.set_vexpand(true);
     painel_rolagem.set_size_request(210, -1);
+
+    // Dicas de uso ao passar o mouse (rótulo rápido + cartão com o mouse parado). Ligadas por
+    // padrão no Windows, onde o público espera esse tipo de ajuda; no Linux, pelo menu ou
+    // `CPS_DICAS=1`.
+    let dicas =
+        dicas::Dicas::new(cfg!(windows) || std::env::var_os("CPS_DICAS").is_some_and(|v| v == "1"));
+    for (widget, dica) in [
+        (abrir.upcast_ref::<gtk::Widget>(), &dicas::ABRIR),
+        (anterior.upcast_ref(), &dicas::ANTERIOR),
+        (proxima.upcast_ref(), &dicas::PROXIMA),
+        (modo_arrastar.upcast_ref(), &dicas::MODO_MAO),
+        (copiar_botao.upcast_ref(), &dicas::COPIAR),
+        (pagina_entrada.upcast_ref(), &dicas::PAGINA),
+        (zoom_menos.upcast_ref(), &dicas::ZOOM_MENOS),
+        (zoom_mais.upcast_ref(), &dicas::ZOOM_MAIS),
+        (ajustar.upcast_ref(), &dicas::AJUSTAR),
+        (painel_botao.upcast_ref(), &dicas::PAINEL),
+        (menu_botao.upcast_ref(), &dicas::MENU),
+        (busca_entrada.upcast_ref(), &dicas::BUSCA),
+        (rolagem.upcast_ref(), &dicas::AREA_PAGINA),
+        // Na rolagem, não na ListBox: o app percorre e remove os filhos da lista, e o cartão
+        // (um filho a mais) travaria a limpeza num laço infinito.
+        (painel_rolagem.upcast_ref(), &dicas::MINIATURAS),
+    ] {
+        dicas::anexar(widget, dica, &dicas);
+    }
 
     let painel_caixa = gtk::Box::new(gtk::Orientation::Vertical, 0);
     painel_caixa.append(&caixa_busca);
@@ -2062,7 +2075,11 @@ fn montar(app: &adw::Application, sombra: telemetria::Telemetria) -> Rc<Tela> {
          row.pagina-achado { background: rgba(245, 194, 17, 0.22); box-shadow: inset 0 0 0 2px #f5c211; border-radius: 6px; }\n\
          row.pagina-atual.pagina-achado { background: rgba(245, 194, 17, 0.26); box-shadow: inset 5px 0 0 #3584e4, inset 0 0 0 2px #f5c211; border-radius: 6px; }\n\
          box.menu-contexto { padding: 6px; border-radius: 8px; border: 1px solid rgba(255,255,255,0.18); }\n\
-         box.selecao-texto { background: rgba(54,132,228,0.26); border: 1px solid rgba(54,132,228,0.90); border-radius: 1px; }",
+         box.selecao-texto { background: rgba(54,132,228,0.26); border: 1px solid rgba(54,132,228,0.90); border-radius: 1px; }\n\
+         popover.dica > contents { padding: 10px 12px; }\n\
+         .dica-titulo { font-weight: bold; }\n\
+         .dica-como { opacity: 0.75; font-size: smaller; }\n\
+         .dica-atalho { font-size: smaller; padding: 0 6px; border-radius: 4px; border: 1px solid alpha(currentColor, 0.3); }",
     );
     if let Some(display) = gtk::gdk::Display::default() {
         gtk::style_context_add_provider_for_display(
@@ -2070,6 +2087,7 @@ fn montar(app: &adw::Application, sombra: telemetria::Telemetria) -> Rc<Tela> {
             &css,
             gtk::STYLE_PROVIDER_PRIORITY_APPLICATION,
         );
+        tema::aplicar(&display);
     }
 
     let janela = adw::ApplicationWindow::builder()
@@ -2418,6 +2436,17 @@ fn montar(app: &adw::Application, sombra: telemetria::Telemetria) -> Rc<Tela> {
     let t = tela.clone();
     acao_copiar.connect_activate(move |_, _| t.copiar_selecao("menu"));
     app.add_action(&acao_copiar);
+
+    let acao_dicas =
+        gtk::gio::SimpleAction::new_stateful("dicas", None, &dicas.ativas().to_variant());
+    let d = dicas.clone();
+    acao_dicas.connect_change_state(move |acao, estado| {
+        if let Some(ativas) = estado.and_then(|v| v.get::<bool>()) {
+            d.definir_ativas(ativas);
+            acao.set_state(&ativas.to_variant());
+        }
+    });
+    app.add_action(&acao_dicas);
 
     let acao_limpar = gtk::gio::SimpleAction::new("limpar_selecao", None);
     let t = tela.clone();
