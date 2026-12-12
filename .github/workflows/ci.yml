@@ -130,6 +130,71 @@ jobs:
   # Exploratório (CI-HANDOFF, objetivo 4): Landlock + seccomp do renderizador dentro do
   # sandbox do Flatpak. Roda no executor (VM), não em container, para não precisar de
   # --privileged. Falha aqui é achado a registrar, não motivo para variante menos segura.
+  # Wayland real (sway headless, sem Xwayland): nitidez em HiDPI/escala fracionária medida
+  # contra a referência do cps-render, troca de escala com o app aberto, rolagem fracionária,
+  # app_id e teclado. Ubuntu = GTK 4.14 (renderizador gl, buffer de escala inteira); Arch = GTK
+  # mais recente (buffer fracionário). Detalhes: scripts/wayland/ e manual, cap. "CI".
+  wayland:
+    name: wayland-${{ matrix.job }}
+    runs-on: ubuntu-24.04
+    container: ${{ matrix.container }}
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - job: ubuntu
+            distro: ubuntu
+          - job: arch
+            distro: arch
+            container: archlinux:latest
+    env:
+      # Mesa por software: o ngl precisa de GL, e o executor não tem GPU.
+      LIBGL_ALWAYS_SOFTWARE: "1"
+      GSK_RENDERERS: padrao cairo ngl
+    steps:
+      - name: Preparar container (git para o checkout)
+        if: matrix.container == 'archlinux:latest'
+        run: pacman -Sy --noconfirm --needed git
+
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Dependências de compilação
+        run: sh scripts/ci-deps.sh ${{ matrix.distro }}
+
+      - name: Compositor e ferramentas Wayland
+        run: sh scripts/ci-deps-wayland.sh ${{ matrix.distro }}
+
+      - name: Compilar
+        run: cargo build --workspace --locked
+
+      - name: Versões (GTK, sway, Mesa)
+        run: |
+          pkg-config --modversion gtk4 libadwaita-1
+          sway --version
+          echo "### Wayland (${{ matrix.job }}): GTK $(pkg-config --modversion gtk4), $(sway --version)" >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Funcional (xdg_shell, app_id, teclado)
+        run: scripts/wayland/funcional.sh
+
+      - name: Nitidez em 1; 1,25; 1,5; 1,75; 2 (início, troca dinâmica, rolagem)
+        if: ${{ !cancelled() }}
+        run: scripts/wayland/medir.sh
+
+      - name: Guardar capturas
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: wayland-${{ matrix.job }}
+          path: |
+            target/wayland/*.png
+            target/wayland/*.log
+            target/wayland/resumo.md
+            target/wayland-funcional/*.log
+          retention-days: 14
+
   flatpak:
     name: flatpak (exploratório)
     runs-on: ubuntu-24.04
