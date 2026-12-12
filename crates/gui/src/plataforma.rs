@@ -242,6 +242,14 @@ mod windows {
     }
 
     pub fn iniciar_renderizador(bin: &Path, timeout: Duration) -> Result<(Conexao, Child), String> {
+        iniciar_processo(bin, &["--stdio"], timeout)
+    }
+
+    fn iniciar_processo(
+        bin: &Path,
+        argumentos: &[&str],
+        timeout: Duration,
+    ) -> Result<(Conexao, Child), String> {
         let (nosso, dele) = transporte::par().map_err(|e| format!("pipes: {e}"))?;
         let (leitura, escrita) = dele.em_handles();
         let diretorio = bin.parent().unwrap_or(Path::new("."));
@@ -249,7 +257,7 @@ mod windows {
         // herdável). A etapa 3 troca por CreateProcess com PROC_THREAD_ATTRIBUTE_HANDLE_LIST e
         // AppContainer.
         let filho = Command::new(bin)
-            .arg("--stdio")
+            .args(argumentos)
             .env_clear()
             .envs(ambiente_renderizador(std::env::vars_os()))
             .current_dir(diretorio)
@@ -391,15 +399,27 @@ mod tests_windows {
 
     #[test]
     fn renderizador_mudo_e_derrubado_pelo_vigia() {
-        // `findstr --stdio` lê o stdin para sempre e não escreve nada que não contenha
-        // "--stdio": faz o papel de um renderizador travado.
+        // `findstr` com um texto que nunca aparece no quadro lê o stdin para sempre e não
+        // escreve nada: faz o papel de um renderizador travado. (Com `--stdio` ele sairia na
+        // hora, por opção inválida, e o teste não provaria o vigia.)
         let raiz = std::env::var_os("SystemRoot").expect("SystemRoot");
         let findstr = PathBuf::from(raiz).join("System32").join("findstr.exe");
-        let (conexao, mut filho) =
-            super::iniciar_renderizador(&findstr, Duration::from_millis(500)).expect("iniciar");
+        let (conexao, mut filho) = super::iniciar_processo(
+            &findstr,
+            &["texto-que-nunca-aparece"],
+            Duration::from_millis(500),
+        )
+        .expect("iniciar");
         let inicio = Instant::now();
         let resultado = conexao.trocar(1, &Pedido::Encerrar, None);
         assert!(resultado.is_err(), "sem resposta tem de virar erro");
+        // Não pode ter sido rápido demais: o erro tem de vir do vigia, não de o processo ter
+        // morrido sozinho.
+        assert!(
+            inicio.elapsed() >= Duration::from_millis(400),
+            "erro antes do prazo: {:?}",
+            inicio.elapsed()
+        );
         assert!(
             inicio.elapsed() < Duration::from_secs(10),
             "o vigia demorou {:?}",
