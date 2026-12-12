@@ -225,3 +225,19 @@ reconhecer: fração de pixels de borda na captura bem acima da referência (0,0
 eventos: sem dispositivo, o assento não anuncia ponteiro (`wl_seat.capabilities(0)` no
 `WAYLAND_DEBUG`). Sem D-Bus de sessão, o app_id vira o prgname (corrigido no app). Testes de
 arrastar ficam para cliente `zwlr_virtual_pointer` próprio ou máquina real (R-29).
+
+## EP-CPS-31 detector de JavaScript quadrático em entrada hostil — CORRIGIDO (12/12)
+`dicionario_antes` voltava até 64 KiB a cada `stream`: 15 MiB de `stream\n` levavam 130 s (release),
+e 512 MiB travariam o renderizador até o `RLIMIT_CPU`. Encontrado na auditoria
+(`docs/opencode/auditoria-2026-12-12.md`, A-1) com `crates/render/examples/js_estresse.rs`.
+Correção: orçamentos de volta (16 KiB por stream, 64 MiB no total), de streams (1 milhão) e de
+object streams (4096). **Orçamento esgotado conta como JavaScript**: senão o lixo gastaria o
+orçamento e esconderia o script depois dele. Medido: 30 ms (15 MiB); pior caso 2,9 s em 256 MiB.
+Sintoma para reconhecer: o tempo cresce com o quadrado do tamanho num arquivo de padrão repetido;
+nesse caso, meça com `js_estresse` em 16 e 256 MiB e compare.
+
+## EP-CPS-32 verificador de links leu HTML velho — CORRIGIDO (12/12)
+Local `verificar_links_manual.py` deu 0 problemas e o job `manual` do CI falhou: a âncora
+`#limitação-conhecida-ubuntu-2404` sumiu com o fechamento do R-36, mas `target/manual` não tinha
+sido recompilado. Regra: verificar sempre por `make manual` (compila e depois confere).
+

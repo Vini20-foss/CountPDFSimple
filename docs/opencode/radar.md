@@ -57,6 +57,16 @@ headless não tem ponteiro; exige cliente próprio do `zwlr_virtual_pointer` ou 
 diário em compositores GNOME/KDE, ordem de foco com teclado real, leitor de tela e contraste
 medido nos temas claro/escuro.
 
+## R-40 detecção de JavaScript: limites aceitos (P3 · aceito 12/12)
+Dois efeitos conhecidos da detecção própria (auditoria de 12/12, A-5 e camada 6):
+1. **Falso positivo por orçamento.** PDF legítimo com mais de 4096 object streams ou mais de
+   64 MiB descomprimidos de ObjStm recebe o aviso. A escolha é intencional: o orçamento esgotado
+   avisa, para que lixo não esconda o script. O aviso não bloqueia a leitura.
+2. **Janela entre checagem e uso.** O fd é o do arquivo real. Um processo do mesmo usuário que o
+   reescreva entre o detector e o poppler pode suprimir o aviso; `truncate` concorrente dá SIGBUS
+   e o renderizador morre (falha fechada). Não há fronteira de privilégio, e o JavaScript nunca é
+   executado. Se um dia houver cópia selada do PDF (memfd) por outro motivo, o problema some junto.
+
 ## R-39 distribuição pública dos binários (P2 · decidido: adiar)
 Decisão do mantenedor (12/12): tudo fica neste repositório privado por enquanto; ele será
 tornado público no futuro. Até lá, o workflow de release gera o rascunho com `.tar.gz`, `.deb` e
@@ -100,7 +110,8 @@ Decisão do mantenedor: detecção própria. `render::javascript` procura os nom
 poppler; o resultado é combinado (OU) com o do poppler. Erra para o lado do aviso. Limite que
 fica: em PDF criptografado os object streams estão cifrados e vale só o poppler. Teste original
 passa sem alteração no poppler 24.02; testes de unidade, mutação aleatória e alvo de fuzz
-`javascript`.
+`javascript`. A auditoria de 12/12 achou custo quadrático em entrada hostil (EP-CPS-31), já
+corrigido com orçamentos; limites aceitos no R-40.
 
 ## R-37 fontes do host no Flatpak fora do Landlock (P2 · a testar)
 O Flatpak monta as fontes do sistema em `/run/host/fonts` (e as do usuário em

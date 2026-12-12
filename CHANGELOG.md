@@ -20,6 +20,10 @@ O formato segue o [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/), e
   de escala com o app aberto, rolagem, app_id e teclado (`scripts/wayland/`).
 - Teste que compara a página renderizada com e sem confinamento e exige igualdade byte a byte,
   para pegar degradação silenciosa causada pelo confinamento.
+- Binários prontos para Linux x86_64 e aarch64: tarball com prefixo realocável e `install.sh`
+  (instala em `/usr/local` ou `~/.local`, remove e verifica bibliotecas) e `.deb`. Os pacotes são
+  reprodutíveis (`SOURCE_DATE_EPOCH`), e o instalador só aceita caminhos dentro do próprio prefixo.
+  O workflow `release.yml` gera um rascunho de release com `SHA256SUMS` a cada tag `v*`.
 - Caminho do renderizador definido na compilação (`CPS_LIBEXECDIR`), para pacotes que o instalam
   em `/usr/libexec/countpdfsimple` ou `/app/libexec/countpdfsimple`. O `make install` aceita
   `LIBEXECDIR`.
@@ -29,6 +33,8 @@ O formato segue o [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/), e
 - O aviso de JavaScript não aparecia no Ubuntu 24.04 (poppler 24.02) quando o script estava na ação
   de abertura do documento. O renderizador agora tem detecção própria, independente da versão do
   poppler. Ela também enxerga nomes ofuscados (`/J#53`) e catálogos comprimidos em object streams.
+  Tem limites de trabalho contra arquivos feitos para travá-la; um arquivo que os esgota recebe o
+  aviso e abre normalmente.
   Nada mudou na execução: o leitor nunca executa JavaScript.
 - Página borrada em monitores HiDPI e com escala fracionária no Wayland (1,25; 1,5; 1,75; 2): os
   tiles agora são renderizados em pixels físicos e alinhados à grade do monitor, inclusive depois de
@@ -41,6 +47,8 @@ O formato segue o [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/), e
 
 ### Problemas conhecidos
 
+- PDFs muito grandes (mais de 4096 object streams) podem mostrar o aviso de JavaScript sem ter
+  script; o documento abre normalmente (R-40).
 - No Flatpak, fontes do host em `/run/host/fonts` ficam fora das regras do Landlock (R-37, a
   testar).
 
