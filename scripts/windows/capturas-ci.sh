@@ -11,7 +11,9 @@ mkdir -p "$saida"
 
 cps="$raiz/target/debug/cps.exe"
 pdf="$(cygpath -w "$saida/exemplo.pdf")"
-captura() { pwsh -NoProfile -File "$(cygpath -w "$raiz/scripts/windows/captura.ps1")" -Saida "$(cygpath -w "$saida/$1")" "${@:2}"; }
+# Windows PowerShell 5.1 vem em todo Windows; o pwsh 7 não está no PATH do MSYS2.
+powershell="$(cygpath -u "$SYSTEMROOT")/System32/WindowsPowerShell/v1.0/powershell.exe"
+captura() { "$powershell" -NoProfile -ExecutionPolicy Bypass -File "$(cygpath -w "$raiz/scripts/windows/captura.ps1")" -Saida "$(cygpath -w "$saida/$1")" "${@:2}"; }
 
 abrir() {
     "$cps" "$pdf" > "$saida/cps-$1.log" 2>&1 &
@@ -34,3 +36,14 @@ captura 3-escuro.png
 fechar
 
 ls -l "$saida"
+
+# O artefato fica no armazenamento do GitHub; a cópia em base64 no log deixa as imagens
+# legíveis por quem só tem acesso à API de logs.
+for png in "$saida"/*.png; do
+    echo "::group::base64 $(basename "$png")"
+    echo "=== INICIO $(basename "$png") ==="
+    base64 -w 0 "$png"
+    echo
+    echo "=== FIM $(basename "$png") ==="
+    echo "::endgroup::"
+done
