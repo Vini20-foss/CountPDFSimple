@@ -52,11 +52,20 @@ escala_saida() {
     swaymsg -q output HEADLESS-1 resolution "$res" scale "$s"
 }
 
+# Telemetria local do próprio app: a medição espera os tiles pelos eventos `tile_chegou`, não por
+# um tempo fixo (um `sleep 2` capturou meia página no primeiro uso do ngl num runner lento).
+estado="$saida/estado"
+telemetria="$estado/CountPDFSimple/telemetria.jsonl"
+mkdir -p "$estado"
+
+linhas_telemetria() { if [ -f "$telemetria" ]; then wc -l <"$telemetria"; else echo 0; fi; }
+
 abrir_cps() {
+    marca=$(linhas_telemetria)
     if [ "$rend" = padrao ]; then
-        "$bin/cps" "$pdf" >"$saida/cps-$rend-$1.log" 2>&1 &
+        XDG_STATE_HOME="$estado" "$bin/cps" "$pdf" >"$saida/cps-$rend-$1.log" 2>&1 &
     else
-        GSK_RENDERER="$rend" "$bin/cps" "$pdf" >"$saida/cps-$rend-$1.log" 2>&1 &
+        XDG_STATE_HOME="$estado" GSK_RENDERER="$rend" "$bin/cps" "$pdf" >"$saida/cps-$rend-$1.log" 2>&1 &
     fi
     cps_pid=$!
     sway_esperar_janela "$app_id"
@@ -68,9 +77,30 @@ fechar_cps() {
     wait "$cps_pid" || [ $? -eq 143 ]
 }
 
+# Espera ao menos um `tile_chegou` desde a abertura e a telemetria parada por 1 s (todos os tiles
+# visíveis chegaram), depois meio segundo para o quadro ser apresentado. Teto de 30 s.
+esperar_tiles() {
+    local _ antes agora
+    for _ in $(seq 300); do
+        if tail -n +"$((marca + 1))" "$telemetria" 2>/dev/null | grep -q '"tile_chegou"'; then
+            break
+        fi
+        sleep 0.1
+    done
+    tail -n +"$((marca + 1))" "$telemetria" 2>/dev/null | grep -q '"tile_chegou"' || return 1
+    antes=$(linhas_telemetria)
+    for _ in $(seq 30); do
+        sleep 1
+        agora=$(linhas_telemetria)
+        [ "$agora" = "$antes" ] && { sleep 0.5; return 0; }
+        antes=$agora
+    done
+    return 1
+}
+
 medir() {
     local cenario="$1" s="$2" linha nome="$rend-$1-$2"
-    sleep 2 # tiles chegam de forma assíncrona
+    esperar_tiles || { echo "$nome: tiles não chegaram em 30 s"; falhas=$((falhas + 1)); return; }
     grim "$saida/tela-$nome.png"
     [ -f "$saida/ref-$s.png" ] ||
         "$bin/cps-render" --png 0 --escala "$s" --saida "$saida/ref-$s.png" "$pdf" >/dev/null

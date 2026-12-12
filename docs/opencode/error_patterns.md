@@ -225,6 +225,9 @@ reconhecer: fração de pixels de borda na captura bem acima da referência (0,0
 eventos: sem dispositivo, o assento não anuncia ponteiro (`wl_seat.capabilities(0)` no
 `WAYLAND_DEBUG`). Sem D-Bus de sessão, o app_id vira o prgname (corrigido no app). Testes de
 arrastar ficam para cliente `zwlr_virtual_pointer` próprio ou máquina real (R-29).
+Tempo fixo também é oráculo frágil: o `sleep 2` antes do `grim` capturou meia página (12,5 dB) no
+primeiro uso do ngl num runner lento (run 48976828559). Agora `medir.sh` espera os `tile_chegou` da
+telemetria local e 1 s sem eventos novos.
 
 ## EP-CPS-31 detector de JavaScript quadrático em entrada hostil — CORRIGIDO (12/12)
 `dicionario_antes` voltava até 64 KiB a cada `stream`: 15 MiB de `stream\n` levavam 130 s (release),
