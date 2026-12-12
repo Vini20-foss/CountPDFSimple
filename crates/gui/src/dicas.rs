@@ -1,9 +1,11 @@
 //! Dicas de uso ao passar o mouse, em duas camadas:
 //!
-//! 1. **Rótulo rápido** (tooltip do sistema, ~0,5 s): nome do controle e atalho.
-//! 2. **Cartão** depois de `ATRASO` com o mouse **parado** sobre o controle: o que ele faz e como
-//!    usar. Em regiões grandes (área da página, miniaturas) o cartão aparece **uma vez por sessão**,
-//!    para não atrapalhar a leitura.
+//! 1. **Cartão** depois de `ATRASO` com o mouse **parado** sobre o controle: nome, atalho, o que
+//!    ele faz e como usar. Em regiões grandes (área da página, miniaturas) o cartão aparece **uma
+//!    vez por sessão**, para não atrapalhar a leitura.
+//! 2. **Rótulo rápido** (tooltip do sistema: nome e atalho) só com as dicas **desligadas**. Com
+//!    as duas ligadas, o tooltip ficava atrás do cartão no Windows (o backend Win32 não o esconde
+//!    ao desligar `has_tooltip`), e o cartão já diz tudo o que ele diria.
 //!
 //! Segurança: todo texto é constante do próprio programa, exibido como texto puro (sem markup).
 //! Nada vindo do PDF ou do renderizador passa por aqui. O cartão não recebe foco nem cliques
@@ -195,6 +197,8 @@ pub const TODAS: &[&Dica] = &[
 #[derive(Debug, Default)]
 pub struct Dicas {
     ativas: Cell<bool>,
+    /// Controles e seus rótulos rápidos, para ligar/desligar o tooltip junto com as dicas.
+    rotulos: RefCell<Vec<(glib::WeakRef<gtk::Widget>, String)>>,
     regioes_vistas: RefCell<HashSet<&'static str>>,
 }
 
@@ -202,6 +206,7 @@ impl Dicas {
     pub fn new(ativas: bool) -> Rc<Self> {
         Rc::new(Dicas {
             ativas: Cell::new(ativas),
+            rotulos: RefCell::default(),
             regioes_vistas: RefCell::default(),
         })
     }
@@ -212,6 +217,11 @@ impl Dicas {
 
     pub fn definir_ativas(&self, ativas: bool) {
         self.ativas.set(ativas);
+        for (widget, rotulo) in self.rotulos.borrow().iter() {
+            if let Some(w) = widget.upgrade() {
+                aplicar_rotulo(&w, rotulo, ativas);
+            }
+        }
     }
 
     /// Decide se o cartão deve aparecer agora (puro, testável).
@@ -226,6 +236,11 @@ impl Dicas {
     }
 }
 
+/// Tooltip do sistema só quando as dicas estão desligadas (ver o topo do módulo).
+fn aplicar_rotulo(widget: &gtk::Widget, rotulo: &str, dicas_ativas: bool) {
+    widget.set_tooltip_text((!dicas_ativas).then_some(rotulo));
+}
+
 /// Liga a dica a um widget: rótulo rápido, descrição acessível e cartão após `ATRASO` parado.
 ///
 /// O cartão vira **filho** de `widget`. Nunca anexe a um contêiner cujos filhos o app percorre ou
@@ -234,9 +249,13 @@ impl Dicas {
 /// "Tried to remove non-child" em segundos.
 pub fn anexar(widget: &impl IsA<gtk::Widget>, dica: &'static Dica, dicas: &Rc<Dicas>) {
     let widget = widget.as_ref().clone();
-    let rotulo = dica.rotulo();
     if !dica.regiao {
-        widget.set_tooltip_text(Some(&rotulo));
+        let rotulo = dica.rotulo();
+        aplicar_rotulo(&widget, &rotulo, dicas.ativas());
+        dicas
+            .rotulos
+            .borrow_mut()
+            .push((widget.downgrade(), rotulo));
     }
     widget.update_property(&[gtk::accessible::Property::Description(&format!(
         "{} {}",
@@ -291,8 +310,6 @@ pub fn anexar(widget: &impl IsA<gtk::Widget>, dica: &'static Dica, dicas: &Rc<Di
                     let ponto = gtk::gdk::Rectangle::new(x as i32 - 1, y as i32 - 14, 2, 28);
                     cartao.set_pointing_to(Some(&ponto));
                 }
-                // O rótulo rápido some enquanto o cartão estiver aberto (sem sobreposição).
-                widget.set_has_tooltip(false);
                 cartao.popup();
                 let cartao = cartao.clone();
                 glib::timeout_add_local_once(DURACAO, move || {
@@ -307,15 +324,11 @@ pub fn anexar(widget: &impl IsA<gtk::Widget>, dica: &'static Dica, dicas: &Rc<Di
     let esconder = {
         let cancelar = cancelar.clone();
         let cartao = cartao.clone();
-        let widget = widget.clone();
         move || {
             cancelar();
             if cartao.is_visible() {
                 depurar("esconder", dica, format_args!(""));
                 cartao.popdown();
-            }
-            if !dica.regiao {
-                widget.set_has_tooltip(true);
             }
         }
     };
@@ -343,6 +356,12 @@ pub fn anexar(widget: &impl IsA<gtk::Widget>, dica: &'static Dica, dicas: &Rc<Di
                 depurar("fechar-por-movimento", dica, format_args!(""));
                 cartao_mov.popdown();
             }
+            return;
+        }
+        // Regiões: só deslocamento real conta. O Win32 manda "movimento" sem o mouse ter se
+        // mexido quando a janela aparece sob o ponteiro, e isso gastava a única exibição da
+        // sessão antes de o usuário fazer qualquer coisa (visto no CI com Windows 11).
+        if dica.regiao && !deslocamento_real((ux, uy), (x, y)) {
             return;
         }
         r(x, y);
@@ -382,6 +401,14 @@ pub fn anexar(widget: &impl IsA<gtk::Widget>, dica: &'static Dica, dicas: &Rc<Di
         glib::Propagation::Proceed
     });
     widget.add_controller(rolagem);
+}
+
+/// Houve deslocamento de verdade desde o último evento? A primeira posição (`NaN`) só é
+/// registrada; repetições na mesma posição não contam.
+fn deslocamento_real(anterior: (f64, f64), atual: (f64, f64)) -> bool {
+    let (ax, ay) = anterior;
+    let (x, y) = atual;
+    ax.is_finite() && ay.is_finite() && (x - ax).abs() + (y - ay).abs() >= 2.0
 }
 
 /// O ponteiro está, de fato, sobre `widget`? (consulta a posição real, não o último evento)
@@ -499,6 +526,23 @@ mod tests {
         assert!(TODAS.iter().all(|d| !dicas.deve_mostrar(d)));
         dicas.definir_ativas(true);
         assert!(dicas.deve_mostrar(&ABRIR));
+    }
+
+    #[test]
+    fn so_deslocamento_real_conta_em_regioes() {
+        assert!(
+            !deslocamento_real((f64::NAN, f64::NAN), (10.0, 10.0)),
+            "primeiro evento"
+        );
+        assert!(
+            !deslocamento_real((10.0, 10.0), (10.0, 10.0)),
+            "movimento sintético"
+        );
+        assert!(
+            !deslocamento_real((10.0, 10.0), (11.0, 10.0)),
+            "tremor de 1 px"
+        );
+        assert!(deslocamento_real((10.0, 10.0), (13.0, 12.0)));
     }
 
     #[test]

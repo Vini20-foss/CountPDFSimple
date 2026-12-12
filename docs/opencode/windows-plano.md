@@ -136,9 +136,12 @@ Com o GTK, a GUI auditada é a mesma nos dois sistemas.
 
   O CSS é embutido no executável e montado só de constantes: nada lido do disco (testado). Uma
   pasta de tema gravável seria um caminho para malware sem privilégio mexer na interface.
-- **Dicas em duas camadas:**
-  1. rótulo rápido com nome e atalho;
-  2. com o mouse **parado por 1,5 s**, um cartão com o que o controle faz e como usar.
+- **Dicas:**
+  1. com o mouse **parado por 1,5 s**, um cartão com nome, atalho, o que o controle faz e como
+     usar;
+  2. o rótulo rápido do sistema (nome e atalho) só aparece com as dicas desligadas. No Windows
+     real os dois juntos se sobrepunham: o backend Win32 não esconde o tooltip já aberto quando
+     o cartão aparece.
 
   Regras:
   - nas regiões grandes (página, miniaturas), o cartão aparece uma vez por sessão e só depois de
@@ -154,11 +157,18 @@ Com o GTK, a GUI auditada é a mesma nos dois sistemas.
   - laço infinito: o cartão anexado à lista de miniaturas gerou 2,7 milhões de avisos;
   - cartão de região disparado ao abrir a janela, sem o usuário pedir;
   - cartão fechando sozinho por um evento "saiu" falso do sistema de janelas.
-- **A conferir no Windows real**, com captura de tela no CI:
-  - sombra e transparência dos cartões (no Xvfb, sem compositor, a margem da sombra sai preta);
-  - fonte Segoe UI Variable;
-  - destaque e modo escuro do sistema;
-  - escala de 125/150%.
+- **Conferido no Windows real** (Windows Server 2022 e Windows 11 24H2 no CI, capturas como
+  artefato `capturas-<runner>` e em base64 no log do job), com o PDF renderizado pelo processo
+  isolado através do transporte Windows:
+  - cartões com sombra e cantos arredondados sobre a janela, nos temas claro e escuro; janela
+    com cantos e sombra do próprio Windows 11;
+  - o mouse é movido com `mouse_event` (entrada real): só reposicionar o cursor não chega ao GTK
+    como movimento;
+  - achados, corrigidos: o tooltip nativo ficava atrás do cartão (acima); e o Win32 manda um
+    "movimento" sem deslocamento quando a janela aparece sob o ponteiro, o que gastava a dica
+    de região da sessão. Regiões agora exigem deslocamento real (≥ 2 px). O rastro
+    `CPS_DEPURAR_DICAS=1` (nomes de evento e coordenadas) mostrou as duas causas.
+- **A conferir ainda:** escala de 125/150% e o destaque de cor do sistema.
 
 ## Impressão: pelo sistema de impressão do próprio Windows
 
