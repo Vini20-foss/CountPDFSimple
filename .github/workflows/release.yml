@@ -1,0 +1,132 @@
+# Publicação de binários prontos: ao enviar uma tag vX.Y.Z, compila em Ubuntu 24.04 (x86_64 e
+# aarch64 nativos), roda TODOS os testes — inclusive sondas de fuga e comparação confinado x
+# livre — e só então empacota. O release é criado como RASCUNHO: um humano revisa e publica.
+#
+# Segurança da cadeia de distribuição:
+# - sem segredos: o único token é o GITHUB_TOKEN efêmero, com escrita só no job `publicar`;
+# - ações fixadas por SHA;
+# - SHA256SUMS + atestação de proveniência Sigstore (sem chave guardada): qualquer pessoa confere
+#   que o arquivo saiu deste workflow, neste commit, com `gh attestation verify`.
+#
+# Baseline Ubuntu 24.04 (glibc 2.39, GTK 4.14): roda em Ubuntu 24.04+, Debian 13, Fedora 40+,
+# Arch e derivados. O binário é dinâmico; o .deb declara as dependências reais (dpkg-shlibdeps).
+name: release
+
+on:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
+env:
+  RUSTUP_TOOLCHAIN: "1.99"
+  CARGO_TERM_COLOR: always
+  CARGO_INCREMENTAL: 0
+
+jobs:
+  construir:
+    name: construir-${{ matrix.arq }}
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 60
+    strategy:
+      fail-fast: true
+      matrix:
+        include:
+          - arq: x86_64
+            runner: ubuntu-24.04
+          - arq: aarch64
+            runner: ubuntu-24.04-arm
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Versão da tag = versão do Cargo.toml
+        run: |
+          tag="${GITHUB_REF_NAME#v}"
+          cargo_v="$(sed -n 's/^version = "\(.*\)"/\1/p' Cargo.toml | head -1)"
+          echo "tag $tag, Cargo.toml $cargo_v"
+          test "$tag" = "$cargo_v"
+
+      - name: Dependências
+        run: sh scripts/ci-deps.sh ubuntu
+
+      - name: Testes (todos, sem exceção)
+        run: cargo test --workspace --locked
+
+      - name: Sondas de fuga e confinamento
+        run: |
+          cargo test -p render --test sonda --locked -- --nocapture
+          cargo test -p confinamento --locked -- --nocapture
+          cargo test -p render --test comparacao --locked -- --nocapture
+          make no-poppler
+
+      - name: Empacotar
+        run: SOURCE_DATE_EPOCH="$(git log -1 --format=%ct)" scripts/empacotar.sh "${GITHUB_REF_NAME#v}"
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: dist-${{ matrix.arq }}
+          path: dist/*
+          if-no-files-found: error
+          retention-days: 7
+
+  publicar:
+    needs: construir
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions:
+      contents: write      # criar o release (rascunho)
+      id-token: write      # assinatura Sigstore sem chave, para a atestação
+      attestations: write
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          pattern: dist-*
+          path: dist
+          merge-multiple: true
+
+      - name: SHA256SUMS
+        working-directory: dist
+        run: |
+          sha256sum -- * > SHA256SUMS
+          cat SHA256SUMS
+
+      # Atestações do GitHub em repositório privado exigem o plano Enterprise Cloud; num
+      # repositório público são gratuitas. Enquanto o repositório for privado, fica só o SHA256SUMS.
+      - name: Atestação de proveniência
+        if: ${{ !github.event.repository.private }}
+        uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
+        with:
+          subject-path: |
+            dist/*.tar.gz
+            dist/*.deb
+
+      - name: Criar release (rascunho)
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.ref_name }}
+        run: |
+          gh release create "$TAG" dist/* \
+            --repo "$GITHUB_REPOSITORY" \
+            --draft \
+            --title "CountPDFSimple ${TAG#v}" \
+            --notes-file - <<'NOTAS'
+          Binários para Linux (x86_64 e aarch64). Instalação: veja o capítulo "Instalação" do manual.
+
+          | Arquivo | Para |
+          |---|---|
+          | `countpdfsimple-*-linux-x86_64.tar.gz` / `-aarch64.tar.gz` | qualquer distro com glibc 2.39+ (Ubuntu 24.04+, Debian 13, Fedora 40+, Arch): `sudo ./install.sh` ou `./install.sh --usuario` |
+          | `countpdfsimple_*_amd64.deb` / `_arm64.deb` | Ubuntu 24.04+ e Debian 13: `sudo apt install ./countpdfsimple_*.deb` |
+
+          Conferir antes de instalar:
+          ```
+          sha256sum -c SHA256SUMS --ignore-missing
+          gh attestation verify <arquivo> --repo Vini20-foss/CountPDFSimple
+          ```
+          NOTAS

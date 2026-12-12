@@ -118,6 +118,28 @@ jobs:
           grep -q /usr/libexec/countpdfsimple destdir/usr/bin/cps
           desktop-file-validate destdir/usr/share/applications/org.countpdfsimple.CPS.desktop
 
+      - name: Pacotes binários (tar.gz realocável e .deb)
+        if: ${{ !cancelled() }}
+        run: |
+          scripts/empacotar.sh
+          # O tarball tem de ser realocável e não levar cache de ícones (CI-HANDOFF).
+          tar tzf dist/*.tar.gz | grep -q '/libexec/countpdfsimple/cps-render$'
+          # `! cmd` não dispara o `sh -e`; por isso o if explícito.
+          if tar tzf dist/*.tar.gz | grep -q icon-theme.cache; then echo "cache de ícones no tarball"; exit 1; fi
+          if ls dist/*.deb >/dev/null 2>&1; then
+            dpkg-deb -f dist/*.deb Depends
+            if dpkg-deb -c dist/*.deb | grep -q icon-theme.cache; then echo "cache de ícones no .deb"; exit 1; fi
+          fi
+
+      - name: Guardar pacotes de teste
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: pacotes-${{ matrix.job }}
+          path: dist/*
+          if-no-files-found: ignore
+          retention-days: 14
+
       - name: Guardar bitmaps divergentes
         if: failure()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
