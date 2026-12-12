@@ -1,3 +1,4 @@
+# shellcheck shell=bash
 # Funções para subir um compositor Wayland real (sway) sem GPU nem monitor.
 # Uso: source este arquivo; sway_iniciar DIR; ...; sway_parar.
 # Exporta WAYLAND_DISPLAY, XDG_RUNTIME_DIR e SWAYSOCK, e remove DISPLAY para que o GTK
@@ -17,9 +18,9 @@ EOF
     WLR_BACKENDS=headless WLR_LIBINPUT_NO_DEVICES=1 WLR_RENDERER=pixman \
         sway -c "$dir/sway.conf" >"$dir/sway.log" 2>&1 &
     SWAY_PID=$!
-    local i
-    for i in $(seq 100); do
-        SWAYSOCK="$(ls "$XDG_RUNTIME_DIR"/sway-ipc.*.sock 2>/dev/null | head -1 || true)"
+    local _
+    for _ in $(seq 100); do
+        SWAYSOCK="$(find "$XDG_RUNTIME_DIR" -maxdepth 1 -name 'sway-ipc.*.sock' | head -1)"
         if [ -n "$SWAYSOCK" ] && swaymsg -s "$SWAYSOCK" -t get_version >/dev/null 2>&1; then
             break
         fi
@@ -27,7 +28,7 @@ EOF
     done
     [ -n "$SWAYSOCK" ] || { echo "sway não subiu:"; cat "$dir/sway.log"; return 1; }
     export SWAYSOCK
-    WAYLAND_DISPLAY="$(cd "$XDG_RUNTIME_DIR" && ls wayland-* | grep -v lock | head -1)"
+    WAYLAND_DISPLAY="$(find "$XDG_RUNTIME_DIR" -maxdepth 1 -name 'wayland-*' ! -name '*.lock' -printf '%f\n' | head -1)"
     export WAYLAND_DISPLAY
     export GDK_BACKEND=wayland
 }
@@ -39,8 +40,8 @@ sway_parar() {
 
 # Espera uma janela com o app_id dado aparecer e ficar focada.
 sway_esperar_janela() {
-    local app_id="$1" i
-    for i in $(seq 150); do
+    local app_id="$1" _
+    for _ in $(seq 150); do
         if swaymsg -t get_tree | jq -e --arg a "$app_id" \
             '.. | objects | select(.app_id? == $a and .focused == true)' >/dev/null; then
             return 0

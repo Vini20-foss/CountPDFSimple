@@ -37,7 +37,7 @@ mkdir -p "$saida"
 pdf="$saida/exemplo.pdf"
 (cd "$saida" && "$python_pdf" "$raiz/scripts/capturas_pdf.py")
 
-# shellcheck source=sway-headless.sh
+# shellcheck source=scripts/wayland/sway-headless.sh
 source "$raiz/scripts/wayland/sway-headless.sh"
 sway_iniciar "$saida"
 trap sway_parar EXIT
