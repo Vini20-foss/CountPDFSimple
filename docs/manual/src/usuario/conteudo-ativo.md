@@ -20,6 +20,11 @@ O renderizador confere o documento de duas formas: pela biblioteca poppler e por
 próprio, que procura as marcas de JavaScript também nos trechos comprimidos e com nomes
 disfarçados. Por isso o aviso aparece da mesma forma em qualquer distribuição, inclusive no Ubuntu
 24.04. O detector erra para o lado do aviso: em casos raros pode avisar sem haver script de fato.
+Um desses casos é intencional. Se o arquivo exigir trabalho demais para ser analisado, por exemplo
+milhões de trechos comprimidos ou dados que descomprimem para dezenas de megabytes, a análise para
+no limite e o documento é tratado como se tivesse script. Sem isso, um arquivo hostil poderia
+esgotar o limite com lixo e esconder o script depois dele. O aviso não bloqueia a leitura: o
+documento abre normalmente.
 
 Quando os links forem implementados, só serão seguidos links internos e `http(s)`/`mailto`, depois
 de uma confirmação que mostra o endereço completo. Mais detalhes em

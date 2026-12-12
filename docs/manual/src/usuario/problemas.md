@@ -11,7 +11,7 @@
 | área em branco durante o zoom | ladrilho ainda a caminho | aguarde ou role um pouco |
 | `Ctrl+C` diz "sem seleção" | nada selecionado | arraste com o botão esquerdo sobre o texto (modo mão desligado) |
 | a busca não destaca nada | termo acima de 256 bytes ou sem ocorrências | confira o resumo abaixo do campo de busca |
-| aviso de JavaScript não aparece no Ubuntu 24.04 | limitação do poppler 24.02 | veja [Conteúdo ativo](conteudo-ativo.md#limitação-conhecida-ubuntu-2404) |
+| aviso de JavaScript num PDF sem script | detecção conservadora: erra para o lado do aviso | o documento abre normalmente; veja [Conteúdo ativo](conteudo-ativo.md#como-o-javascript-é-detectado) |
 | fonte da interface monoespaçada | configuração global do GTK (`gtk-font-name`) | não é do leitor |
 | ícone não aparece no menu do KDE Plasma | o Plasma só relê pastas de ícones ao iniciar | saia e entre na sessão |
 

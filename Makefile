@@ -13,7 +13,7 @@ RSVG ?= rsvg-convert
 ICONE_TAMANHOS := 16 22 24 32 48 64 128 256 512
 ICONE := org.countpdfsimple.CPS
 
-.PHONY: check fmt clippy test audit deny mutants no-poppler install uninstall security unsafe-audit miri fuzz
+.PHONY: check fmt clippy test audit deny mutants no-poppler install uninstall security unsafe-audit miri fuzz manual
 
 check: fmt clippy test audit deny no-poppler
 
@@ -72,6 +72,11 @@ security: audit deny
 
 # Inventário, não portão: o geiger sai com código 2 quando há crates com unsafe (esperado:
 # libc/syscalls/FFI). Leia o relatório; `security` cobre audit + deny.
+# Compila o manual e só então confere links e âncoras (ler HTML velho dá PASS falso, EP-CPS-32).
+manual:
+	mdbook build docs/manual
+	python3 scripts/verificar_links_manual.py
+
 unsafe-audit:
 	$(GEIGER) --manifest-path $(CURDIR)/crates/render/Cargo.toml || test $$? -eq 2
 
