@@ -246,3 +246,11 @@ Local `verificar_links_manual.py` deu 0 problemas e o job `manual` do CI falhou:
 `#limitação-conhecida-ubuntu-2404` sumiu com o fechamento do R-36, mas `target/manual` não tinha
 sido recompilado. Regra: verificar sempre por `make manual` (compila e depois confere).
 
+
+## EP-CPS-33 handle "fechado" que continua válido no mesmo processo — CORRIGIDO (12/12)
+No Windows real, `DuplicateHandle(..., DUPLICATE_CLOSE_SOURCE)` com origem e destino no mesmo
+processo devolveu o mesmo número de handle: o teste "o número antigo não vale mais" falhou porque o
+número passou a ser o handle novo. Não era defeito do transporte. Regra: provar transferência de
+handle entre **dois processos** (como no uso real; no CI, um `ping` filho); nunca concluir algo
+a partir de números de handle reaproveitados no próprio processo, que os testes paralelos também
+alocam.
