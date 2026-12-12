@@ -227,7 +227,9 @@ eventos: sem dispositivo, o assento não anuncia ponteiro (`wl_seat.capabilities
 arrastar ficam para cliente `zwlr_virtual_pointer` próprio ou máquina real (R-29).
 Tempo fixo também é oráculo frágil: o `sleep 2` antes do `grim` capturou meia página (12,5 dB) no
 primeiro uso do ngl num runner lento (run 48976828559). Agora `medir.sh` espera os `tile_chegou` da
-telemetria local e 1 s sem eventos novos.
+telemetria local e 1 s sem eventos novos. Não bastou: `tile_chegou` marca a chegada dos dados,
+não o quadro na tela, e o ngl em llvmpipe falhou de novo (12,6 dB, run 48998240072). O oráculo
+final mede o que importa: capturas repetidas até duas seguidas saírem idênticas.
 
 ## EP-CPS-31 detector de JavaScript quadrático em entrada hostil — CORRIGIDO (12/12)
 `dicionario_antes` voltava até 64 KiB a cada `stream`: 15 MiB de `stream\n` levavam 130 s (release),

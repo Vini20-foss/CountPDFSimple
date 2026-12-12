@@ -98,10 +98,29 @@ esperar_tiles() {
     return 1
 }
 
+# Tile chegado não é tile na tela: com o ngl em llvmpipe o primeiro quadro (e o ajuste de tamanho
+# da janela) demora, e a captura pegava meia página (12,6 dB em ngl-inicio-1.25, run 48998240072).
+# Captura até duas seguidas, com 0,5 s entre elas, saírem idênticas. Teto de 20 s.
+capturar_estavel() {
+    local destino="$1" _ anterior="$saida/estavel-a.png" atual="$saida/estavel-b.png"
+    grim "$anterior"
+    for _ in $(seq 40); do
+        sleep 0.5
+        grim "$atual"
+        if cmp -s "$anterior" "$atual"; then
+            mv "$atual" "$destino"
+            return 0
+        fi
+        mv "$atual" "$anterior"
+    done
+    return 1
+}
+
 medir() {
     local cenario="$1" s="$2" linha nome="$rend-$1-$2"
     esperar_tiles || { echo "$nome: tiles não chegaram em 30 s"; falhas=$((falhas + 1)); return; }
-    grim "$saida/tela-$nome.png"
+    capturar_estavel "$saida/tela-$nome.png" ||
+        { echo "$nome: tela não estabilizou em 20 s"; falhas=$((falhas + 1)); return; }
     [ -f "$saida/ref-$s.png" ] ||
         "$bin/cps-render" --png 0 --escala "$s" --saida "$saida/ref-$s.png" "$pdf" >/dev/null
     if linha="$("$python" "$raiz/scripts/wayland/nitidez.py" --limite-psnr "$limite" \
