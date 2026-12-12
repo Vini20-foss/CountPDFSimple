@@ -645,7 +645,11 @@ mod tests {
         );
         #[cfg(target_arch = "x86_64")]
         assert_eq!(O_PATH_CLOEXEC_DIR, 0o10000000 | 0o2000000 | 0o200000);
-        assert_eq!(AUDIT_ARCH_ATUAL, 0xc000_003e);
+        // AUDIT_ARCH = EM_* | __AUDIT_ARCH_64BIT (0x8000_0000) | __AUDIT_ARCH_LE (0x4000_0000).
+        #[cfg(target_arch = "x86_64")]
+        assert_eq!(AUDIT_ARCH_ATUAL, 0xc000_0000 | 62); // EM_X86_64
+        #[cfg(target_arch = "aarch64")]
+        assert_eq!(AUDIT_ARCH_ATUAL, 0xc000_0000 | 183); // EM_AARCH64
         assert_eq!(RET_KILL_PROCESS, 0x8000_0000);
         assert_eq!(RET_ALLOW, 0x7fff_0000);
         assert_eq!(RET_ERRNO & 0xffff, 0);
