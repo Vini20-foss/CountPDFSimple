@@ -3,7 +3,7 @@
 # Passagem: CI no GitHub Actions e empacotamento
 
 Documento para quem vai continuar o projeto no GitHub (por exemplo, Claude no claude.ai). Ler antes
-de tudo: `README.md`, `docs/ARQUITETURA.md`, `docs/opencode/radar.md` (R-35) e
+de tudo: `README.md`, `docs/manual/src/desenvolvimento/arquitetura.md`, `docs/opencode/radar.md` (R-35) e
 `docs/opencode/error_patterns.md`. O código veio de `git archive` do commit indicado no nome do zip
 (sem histórico).
 
@@ -85,7 +85,7 @@ exercita ABIs ≤ a do kernel). Os testes da GUI não precisam de display.
 - Ícones: PNG 16..512 + SVG em hicolor (spec freedesktop §7). No pacote, **não** incluir o
   `icon-theme.cache` que o `make install` gera; quem atualiza é o gerenciador de pacotes (EP-CPS-23).
 - O PDF nunca deve ir ao CUPS na impressão futura (filtros interpretariam o arquivo fora do
-  confinamento) — `docs/PROCESSO.md` §8.
+  confinamento) — `docs/manual/src/apendices/processo.md` §8.
 
 ## Saída esperada
 

@@ -1,5 +1,5 @@
-<!-- @v:1.0 @h:cps1 @t:dominio @s:ativo @c:docs/PROCESSO.md fixes: - deps: docs/GUIA.md, docs/ARQUITETURA.md, docs/seguranca-pdf.md -->
-# CountPDFSimple — processo criativo, decisões, problemas e diferencial
+<!-- @v:1.0 @h:cps1 @t:dominio @s:ativo @c:docs/manual/src/apendices/processo.md fixes: - deps: docs/manual/src/desenvolvimento/arquitetura.md, docs/manual/src/seguranca/vetores.md -->
+# Processo, decisões e problemas
 
 ## 1. De onde veio
 

@@ -1,4 +1,4 @@
-<!-- @v:1.0 @h:cps1 @t:dominio @s:ativo @c:docs/opencode/ux-brief.md fixes: - deps: docs/GUIA.md -->
+<!-- @v:1.0 @h:cps1 @t:dominio @s:ativo @c:docs/opencode/ux-brief.md fixes: - deps: docs/manual/src/SUMMARY.md -->
 # UX Brief — leitor CountPDFSimple
 
 ## Produto

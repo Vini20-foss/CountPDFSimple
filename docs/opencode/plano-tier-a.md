@@ -1,4 +1,4 @@
-<!-- @v:1.0 @h:cps1 @t:dominio @s:ativo @c:docs/opencode/plano-tier-a.md fixes: - deps: docs/plano.md, docs/GUIA.md -->
+<!-- @v:1.0 @h:cps1 @t:dominio @s:ativo @c:docs/opencode/plano-tier-a.md fixes: - deps: docs/plano.md, docs/manual/src/SUMMARY.md -->
 # Plano — tier A “uso diário seguro”
 
 **Objetivo:** trocar o zathura pelo CountPDFSimple sem ressalvas de segurança.

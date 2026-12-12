@@ -4,7 +4,7 @@
 # Plano — leitor de PDF próprio com renderizador isolado (Rust + GTK4 + poppler)
 
 Estado: **EM EXECUÇÃO** (iniciado em 22/11/2026). Este é o plano original, mantido como registro histórico;
-o estado atual está em `docs/opencode/session_state.md` e as mudanças de desenho em `docs/PROCESSO.md` §4.
+o estado atual está em `docs/opencode/session_state.md` e as mudanças de desenho em `docs/manual/src/apendices/processo.md` §4.
 Desvios principais: seccomp com BPF próprio (não `seccompiler`), FSIZE 512 MiB (não 0), Landlock com
 direitos por ABI (mínimo 4), alvos x86_64 e aarch64, nome CountPDFSimple (`cps`/`cps-render`).
 Contexto: Okular e toda a pilha VLC/Phonon removidos (EP-094); hoje o leitor é o `zathura-sandbox` (EP-095).

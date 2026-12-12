@@ -1,5 +1,5 @@
-<!-- @v:0.1 @h:cps1 @t:dominio @s:ativo @c:docs/seguranca-pdf.md fixes: - deps: docs/plano.md -->
-# Segurança de conteúdo PDF — vetores e mitigações
+<!-- @v:0.1 @h:cps1 @t:dominio @s:ativo @c:docs/manual/src/seguranca/vetores.md fixes: - deps: docs/plano.md -->
+# Vetores de ataque em PDF
 
 Este documento mapeia o que um PDF pode tentar fazer **fora da renderização** e como o
 CountPDFSimple neutraliza cada classe. Regra central: **não reescrevemos o PDF**. "Sanitizar" os

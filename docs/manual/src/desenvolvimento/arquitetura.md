@@ -1,5 +1,5 @@
-<!-- @v:1.0 @h:cps1 @t:dominio @s:ativo @c:docs/ARQUITETURA.md fixes: - deps: docs/GUIA.md, docs/seguranca-pdf.md -->
-# CountPDFSimple — arquitetura
+<!-- @v:1.0 @h:cps1 @t:dominio @s:ativo @c:docs/manual/src/desenvolvimento/arquitetura.md fixes: - deps: docs/manual/src/seguranca/vetores.md -->
+# Arquitetura
 
 ## 1. Princípio
 
@@ -109,7 +109,7 @@ Sondas de fuga (processo próprio por caso): `passwd`, `home`, `tmp`, `fontes`, 
 
 O pipeline não tem motor JavaScript. `has_javascript()` e `n_attachments()` são reportados e a GUI
 mostra banner; nada é executado ou aberto. `Launch`, `GoToR`, `SubmitForm`, RichMedia/Flash, 3D e
-mídia não têm caminho de execução. Mapa completo em `docs/seguranca-pdf.md`.
+mídia não têm caminho de execução. Mapa completo em [Vetores de ataque em PDF](../seguranca/vetores.md).
 
 **Não reescrevemos o PDF**: sanitizar bytes não é fronteira de segurança e um reescritor novo seria
 mais superfície. A fronteira é semântica neutralizada + parser isolado + dados validados + limites.
@@ -129,6 +129,9 @@ crates/transporte     socketpair, SCM_RIGHTS, memfd selado, mapeamento
 crates/confinamento   Landlock, seccomp, higiene, rlimits
 crates/render         cps-render: poppler + cairo + servidor de protocolo
 crates/gui            cps: GTK4/libadwaita, canvas de tiles, cache, validação
-docs/                 GUIA, ARQUITETURA, PROCESSO, seguranca-pdf, fase0, plano
+docs/manual           este manual (mdBook)
+docs/opencode         notas de engenharia: radar, padrões de erro, relatório do CI
+docs/fase0            verificação experimental e protótipos
+scripts/              CI, capturas de tela, executor de testes pesados
 Makefile              fmt, clippy -D warnings, test, audit, deny, no-poppler, mutants
 ```

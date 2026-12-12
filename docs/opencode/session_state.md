@@ -38,7 +38,7 @@ Objetivo: leitor de PDF GTK4 com renderizador poppler em processo separado (Land
 
 - Fase 4 **em andamento** pela camada de segurança: `Aberto` carrega `javascript`/`anexos`; o
   renderizador detecta (`has_javascript`, `n_attachments`), a GUI mostra banner e nada é executado.
-  Mapa completo de vetores em `docs/seguranca-pdf.md` (JS, Launch/GoToR, URI, anexos, RichMedia, XFA,
+  Mapa completo de vetores em `docs/manual/src/seguranca/vetores.md` (JS, Launch/GoToR, URI, anexos, RichMedia, XFA,
   external streams, bombas em imagem/fonte, texto/metadados, assinaturas).
 - Decisão registrada: **não reescrever o PDF**. A fronteira é semântica neutralizada + parser isolado;
   "sanitizar bytes" aumentaria a superfície sem eliminar o risco do parser.
@@ -107,7 +107,7 @@ Objetivo: leitor de PDF GTK4 com renderizador poppler em processo separado (Land
   mínimos GTK 4.12/libadwaita 1.5 (EP-CPS-22). Só compilação/simulação: execução real pendente (R-35).
 - Roteiro definido pelo usuário (11/12): binários Debian e Arch; talvez fork Flatpak; motor interno
   primeiro; impressão básica pela impressora do sistema; sanitização seletiva; mídia (GIF/vídeo) como
-  extra. Posição técnica registrada em `docs/PROCESSO.md` §8.
+  extra. Posição técnica registrada em `docs/manual/src/apendices/processo.md` §8.
 
 ## Próximo passo
 
