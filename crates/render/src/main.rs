@@ -5,13 +5,15 @@
 //! - `--socket <fd>` — Linux: serve um documento pelo socket herdado (fd do PDF por
 //!   SCM_RIGHTS), já confinado (Landlock + seccomp).
 //! - `--stdio` — Windows: serve pelos pipes ligados ao stdin/stdout (PDF por handle duplicado).
-//! - `--sonda <caso>` — Linux: tenta uma fuga depois do confinamento (testes).
+//! - `--sonda <caso>` — tenta uma fuga de dentro do confinamento (testes).
 
 mod geometria;
 mod plataforma;
 mod servidor;
 #[cfg(target_os = "linux")]
 mod sonda;
+#[cfg(windows)]
+mod sonda_windows;
 
 use geometria::dimensoes;
 use protocolo::{MAX_BITMAP_BYTES, MAX_LADO_PX};
@@ -263,9 +265,8 @@ fn modo_stdio() -> std::io::Result<plataforma::Canal> {
 }
 
 #[cfg(windows)]
-fn sonda(_caso: &str) -> i32 {
-    eprintln!("sondas de fuga ainda só no Linux (Windows: etapa 3)");
-    2
+fn sonda(caso: &str) -> i32 {
+    sonda_windows::executar(caso)
 }
 
 #[cfg(test)]

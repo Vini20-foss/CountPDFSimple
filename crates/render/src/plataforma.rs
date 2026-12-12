@@ -127,16 +127,12 @@ mod windows {
     /// Número de um handle **deste** processo, posto aqui pela GUI.
     pub type Recebido = u64;
 
-    /// O canal chega por stdin/stdout. Ainda **sem sandbox** (AppContainer + job object são a
-    /// etapa 3): só builds com a feature `windows-sem-sandbox`, usada no CI e em
-    /// desenvolvimento, aceitam rodar assim. Build sem ela recusa servir (falha fechada), e
-    /// nenhum binário Windows é publicado antes da etapa 3.
+    /// O canal chega por stdin/stdout. O confinamento (AppContainer, job object, mitigações,
+    /// sem processos filhos) foi aplicado por quem criou o processo; aqui só se confere, e sem
+    /// ele o renderizador recusa servir (falha fechada).
     pub fn iniciar() -> io::Result<Canal> {
-        if !cfg!(feature = "windows-sem-sandbox") {
-            return Err(io::Error::other(
-                "renderizador sem sandbox no Windows: recusado (etapa 3 do port)",
-            ));
-        }
+        confinamento::windows::verificar()
+            .map_err(|e| io::Error::other(format!("renderizador sem sandbox: {e}")))?;
         transporte::Canal::de_stdio()
     }
 

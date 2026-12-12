@@ -13,7 +13,6 @@ use std::cell::{Cell, RefCell};
 use std::collections::{HashMap, HashSet, VecDeque};
 
 use std::path::{Path, PathBuf};
-use std::process::Child;
 use std::rc::Rc;
 use std::sync::Arc;
 use std::sync::atomic::{AtomicU32, Ordering};
@@ -92,7 +91,7 @@ struct Documento {
     bytes: u64,
     comandos: Sender<Comando>,
     ultima_busca: Arc<AtomicU32>,
-    filho: Child,
+    filho: plataforma::Processo,
 }
 
 impl Drop for Documento {
@@ -619,7 +618,7 @@ fn iniciar(
     ))
 }
 
-fn encerrar(filho: &mut Child) {
+fn encerrar(filho: &mut plataforma::Processo) {
     let _ = filho.kill();
     let _ = filho.wait();
 }

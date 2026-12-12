@@ -17,11 +17,14 @@ cairo-rs = { version = "0.22", features = ["png"] }
 glib = "0.22"
 miniz_oxide = "0.8"
 
-[target.'cfg(target_os = "linux")'.dependencies]
 confinamento = { path = "../confinamento" }
+
+[target.'cfg(target_os = "linux")'.dependencies]
 libc = "0.2"
 
-[features]
-# Só CI e desenvolvimento: deixa o renderizador Windows servir sem sandbox até a etapa 3
-# (AppContainer + job object). Build sem ela recusa servir no Windows.
-windows-sem-sandbox = []
+[target.'cfg(windows)'.dependencies]
+windows-sys = { version = "0.61", features = [
+    "Win32_Foundation",
+    "Win32_System_Memory",
+    "Win32_System_Threading",
+] }

@@ -285,25 +285,29 @@ jobs:
           cargo --version
           pkgconf --modversion poppler-glib cairo gtk4 libadwaita-1
 
-      - name: Testes portáveis e transporte Windows (pipes, handles, seções)
-        run: cargo test --locked -p protocolo -p telemetria -p transporte
+      - name: Leitura para o AppContainer só onde o programa e suas DLLs moram
+        # Instalado, o programa fica em Program Files, que já concede leitura a "ALL APPLICATION
+        # PACKAGES" (S-1-15-2-1). No CI as DLLs estão no MSYS2 e o binário em target/: só estas
+        # duas recebem leitura+execução. O perfil e o TEMP do usuário continuam fechados (as
+        # sondas provam).
+        env:
+          MSYS2_ARG_CONV_EXCL: '*'
+        run: |
+          mkdir -p target
+          icacls "$(cygpath -w /ucrt64)" /grant '*S-1-15-2-1:(OI)(CI)RX' /T /C /Q > /dev/null
+          icacls "$(cygpath -w "$PWD/target")" /grant '*S-1-15-2-1:(OI)(CI)RX'
 
-      - name: Sem a feature de desenvolvimento, o renderizador recusa servir (falha fechada)
-        if: ${{ !cancelled() }}
-        run: cargo test --locked -p render --test protocolo_windows
+      - name: Testes portáveis, transporte e confinamento Windows
+        run: cargo test --locked -p protocolo -p telemetria -p transporte -p confinamento
 
-      - name: GUI e renderizador entre dois processos reais (pipes, PDF por handle, vigia)
+      - name: Renderizador confinado, sondas de fuga e GUI (processos reais)
         if: ${{ !cancelled() }}
-        run: cargo test --locked --no-fail-fast -p render -p gui --features render/windows-sem-sandbox
-
-      - name: Confinamento (só Linux) compila vazio
-        if: ${{ !cancelled() }}
-        run: cargo check --locked -p confinamento
+        run: cargo test --locked --no-fail-fast -p render -p gui
 
       - name: Interface no Windows real (capturas para revisão)
         if: ${{ !cancelled() }}
         run: |
-          cargo build --locked -p gui -p render --features render/windows-sem-sandbox
+          cargo build --locked -p gui -p render
           bash scripts/windows/capturas-ci.sh
 
       - name: Publicar capturas
