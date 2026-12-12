@@ -16,10 +16,16 @@
 //! Falso positivo custa uma faixa de aviso; falso negativo esconde do usuário um documento ativo.
 //! O leitor nunca executa JavaScript de qualquer forma — isto só alimenta o aviso.
 //!
-//! Limites contra entrada hostil: descompressão total limitada a `ORCAMENTO_DESCOMPRIMIDO`
-//! (bomba de compressão) e no máximo `MAX_OBJSTM` streams. Documentos criptografados têm os
+//! Limites contra entrada hostil (auditoria de 12/12: antes deles, 15 MiB de `stream\n` repetido
+//! levavam 130 s): descompressão total limitada a `ORCAMENTO_DESCOMPRIMIDO` (bomba de compressão),
+//! no máximo `MAX_OBJSTM` object streams e `MAX_STREAMS` palavras `stream`, e volta de no máximo
+//! `JANELA_DICIONARIO` bytes por stream com `ORCAMENTO_VOLTA` bytes no total. **Orçamento esgotado
+//! conta como JavaScript**: senão bastaria encher o arquivo de lixo para gastar o orçamento e
+//! esconder o object stream com o script depois dele. Documentos criptografados têm os
 //! object streams cifrados; aí vale só o que estiver em claro (e o resultado do poppler, que o
 //! chamador combina com este).
+
+#![forbid(unsafe_code)]
 
 use miniz_oxide::inflate::decompress_to_vec_zlib_with_limit;
 
@@ -27,6 +33,12 @@ use miniz_oxide::inflate::decompress_to_vec_zlib_with_limit;
 pub const ORCAMENTO_DESCOMPRIMIDO: usize = 64 * 1024 * 1024;
 /// Número máximo de object streams examinados.
 pub const MAX_OBJSTM: usize = 4096;
+/// Número máximo de palavras `stream` examinadas (PDFs reais têm milhares, não milhões).
+pub const MAX_STREAMS: usize = 1_000_000;
+/// Quanto voltar, no máximo, de `stream` até o início do dicionário.
+const JANELA_DICIONARIO: usize = 16 * 1024;
+/// Soma máxima de bytes percorridos para trás procurando dicionários.
+pub const ORCAMENTO_VOLTA: usize = 64 * 1024 * 1024;
 
 /// `true` se o PDF contém os nomes `/JS` ou `/JavaScript` em claro ou em object streams.
 pub fn contem_javascript(pdf: &[u8]) -> bool {
@@ -34,11 +46,17 @@ pub fn contem_javascript(pdf: &[u8]) -> bool {
         return true;
     }
     let mut orcamento = ORCAMENTO_DESCOMPRIMIDO;
+    let mut volta = ORCAMENTO_VOLTA;
     let mut vistos = 0usize;
+    let mut streams = 0usize;
     let mut busca = 0usize;
     while let Some(rel) = achar(&pdf[busca..], b"stream") {
         let inicio_palavra = busca + rel;
         busca = inicio_palavra + 6;
+        streams += 1;
+        if streams > MAX_STREAMS {
+            return true; // orçamento esgotado: avisa (ver doc do módulo)
+        }
         // `endstream` também contém "stream": ignora.
         if inicio_palavra >= 3 && &pdf[inicio_palavra - 3..inicio_palavra] == b"end" {
             continue;
@@ -55,7 +73,12 @@ pub fn contem_javascript(pdf: &[u8]) -> bool {
             Some(b'\n') => dados += 1,
             _ => continue,
         }
-        let Some(dicionario) = dicionario_antes(pdf, inicio_palavra) else {
+        let (dicionario, percorrido) = dicionario_antes(pdf, inicio_palavra);
+        volta = match volta.checked_sub(percorrido) {
+            Some(v) => v,
+            None => return true,
+        };
+        let Some(dicionario) = dicionario else {
             continue;
         };
         if !eh_objstm_flate(dicionario) {
@@ -63,7 +86,7 @@ pub fn contem_javascript(pdf: &[u8]) -> bool {
         }
         vistos += 1;
         if vistos > MAX_OBJSTM || orcamento == 0 {
-            break;
+            return true;
         }
         let fim = achar(&pdf[dados..], b"endstream").map_or(pdf.len(), |f| dados + f);
         let comprimido = &pdf[dados..fim];
@@ -90,8 +113,9 @@ fn tem_nome_js(dados: &[u8]) -> bool {
         while fim < dados.len() && regular(dados[fim]) {
             fim += 1;
         }
-        // Nomes relevantes são curtos; não decodifica nomes gigantes à toa.
-        if fim - inicio <= 32 {
+        // Nomes relevantes são curtos e começam com `J` ou com um escape `#`: só esses são
+        // decodificados (sem alocar para cada nome do arquivo).
+        if fim - inicio <= 32 && matches!(dados.get(inicio), Some(b'J' | b'#')) {
             let nome = decodificar_nome(&dados[inicio..fim]);
             if nome == b"JS" || nome == b"JavaScript" {
                 return true;
@@ -153,11 +177,15 @@ fn hex(b: u8) -> Option<u8> {
 }
 
 /// O dicionário que precede a palavra `stream`: do `<<` que casa com o último `>>` antes dela.
-/// Volta no máximo 64 KiB (dicionários de stream são pequenos).
-fn dicionario_antes(pdf: &[u8], palavra: usize) -> Option<&[u8]> {
-    let janela_ini = palavra.saturating_sub(64 * 1024);
+/// Devolve também quantos bytes foram percorridos (para o orçamento). Volta no máximo
+/// `JANELA_DICIONARIO` bytes (dicionários de stream são pequenos).
+fn dicionario_antes(pdf: &[u8], palavra: usize) -> (Option<&[u8]>, usize) {
+    let janela_ini = palavra.saturating_sub(JANELA_DICIONARIO);
     let janela = &pdf[janela_ini..palavra];
-    let fim = rachar(janela, b">>")? + 2;
+    let Some(p) = rachar(janela, b">>") else {
+        return (None, janela.len());
+    };
+    let fim = p + 2;
     let mut profundidade = 0i32;
     let mut j = fim;
     while j >= 2 {
@@ -170,13 +198,13 @@ fn dicionario_antes(pdf: &[u8], palavra: usize) -> Option<&[u8]> {
                 profundidade -= 1;
                 j -= 2;
                 if profundidade == 0 {
-                    return Some(&janela[j..fim]);
+                    return (Some(&janela[j..fim]), janela.len() - j);
                 }
             }
             _ => j -= 1,
         }
     }
-    None
+    (None, janela.len())
 }
 
 /// Dicionário de stream com `/Type /ObjStm` e filtro único `/FlateDecode` (nomes decodificados).
@@ -303,10 +331,38 @@ mod tests {
     }
 
     #[test]
-    fn bomba_de_compressao_respeita_o_orcamento() {
-        // 80 MiB de zeros comprimem para ~80 KiB; a descompressão para no orçamento (64 MiB).
+    fn bomba_de_compressao_esgota_o_orcamento_e_avisa() {
+        // 80 MiB de zeros comprimem para ~80 KiB; a descompressão para no orçamento (64 MiB), e
+        // orçamento esgotado conta como JavaScript: senão a bomba esconderia o object stream
+        // com o script que viesse depois dela.
         let zeros = vec![0u8; 80 * 1024 * 1024];
-        let doc = pdf_objstm(&zeros, b"/ObjStm", b"/FlateDecode");
+        let mut doc = pdf_objstm(&zeros, b"/ObjStm", b"/FlateDecode");
+        let objeto = b"1 0 <</Type/Catalog/OpenAction<</S/JavaScript/JS 9 0 R>>>>";
+        doc.extend_from_slice(&pdf_objstm(objeto, b"/ObjStm", b"/FlateDecode"));
+        assert!(contem_javascript(&doc));
+    }
+
+    #[test]
+    fn lixo_que_esgota_a_volta_avisa_em_vez_de_travar() {
+        // Antes do orçamento: 15 MiB disto levavam 130 s. Agora para no orçamento e avisa.
+        let lixo = b"stream\n".repeat(16 * 1024 * 1024 / 7);
+        assert!(contem_javascript(&lixo));
+        let muitas = b"<<>>stream\n".repeat(MAX_STREAMS + 1);
+        assert!(contem_javascript(&muitas));
+    }
+
+    #[test]
+    fn pdf_comum_com_muitos_streams_nao_dispara_o_orcamento() {
+        // 20 mil content streams com dicionário logo antes: custo baixo, sem aviso.
+        let mut doc = CABECALHO.to_vec();
+        for i in 0..20_000 {
+            doc.extend_from_slice(
+                format!(
+                    "{i} 0 obj<</Length 8/Filter/FlateDecode>>stream\nxxxxxxxx\nendstream endobj\n"
+                )
+                .as_bytes(),
+            );
+        }
         assert!(!contem_javascript(&doc));
     }
 
