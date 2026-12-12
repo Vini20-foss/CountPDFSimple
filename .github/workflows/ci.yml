@@ -1,0 +1,147 @@
+# CI de execução real (docs/CI-HANDOFF.md, radar R-35): prova em kernels, arquiteturas e
+# distribuições reais o que até aqui só foi provado por compilação e simulação.
+#
+# Regras do projeto, aplicadas aqui:
+# - sem segredos; permissões só de leitura; ações fixadas por SHA;
+# - nada de continue-on-error nem `|| true` em teste de segurança. Os passos depois da
+#   compilação usam `!cancelled()` só para que TODOS os portões rodem e sejam relatados
+#   mesmo depois de uma falha; qualquer falha continua deixando o job vermelho;
+# - falha de confinamento é achado: registrar em docs/opencode/radar.md e error_patterns.md.
+name: ci
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  RUSTUP_TOOLCHAIN: "1.99"
+  CARGO_TERM_COLOR: always
+  CARGO_INCREMENTAL: "0"
+
+jobs:
+  linux:
+    name: ${{ matrix.job }}
+    runs-on: ${{ matrix.runner }}
+    container: ${{ matrix.container }}
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          # Kernel com Landlock do Ubuntu 24.04; GTK/libadwaita perto dos mínimos (4.12/1.5).
+          - job: ubuntu-x86
+            runner: ubuntu-24.04
+            distro: ubuntu
+          # aarch64 real: seccomp com números da libc ARM (EP-CPS-20/21).
+          - job: ubuntu-arm
+            runner: ubuntu-24.04-arm
+            distro: ubuntu
+          # Userland Debian 13; o kernel é o do executor. Sem `seccomp=unconfined` de
+          # propósito: primeiro registrar se o filtro padrão do Docker atrapalha.
+          - job: debian13
+            runner: ubuntu-24.04
+            distro: debian
+            container: debian:trixie
+          # Bibliotecas mais novas; base do PKGBUILD.
+          - job: arch
+            runner: ubuntu-24.04
+            distro: arch
+            container: archlinux:latest
+    env:
+      CPS_JOB: ${{ matrix.job }}
+    steps:
+      - name: Preparar container (git para o checkout)
+        if: matrix.container == 'debian:trixie'
+        run: apt-get update -q && apt-get install -y -q --no-install-recommends git ca-certificates
+
+      - name: Preparar container (git para o checkout)
+        if: matrix.container == 'archlinux:latest'
+        run: pacman -Sy --noconfirm --needed git
+
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Dependências
+        run: sh scripts/ci-deps.sh ${{ matrix.distro }}
+
+      - name: Ambiente (kernel, LSMs, ABI do Landlock, versões)
+        run: sh scripts/ci-ambiente.sh
+
+      - name: Compilar (testes inclusos)
+        run: cargo test --workspace --no-run --locked
+
+      - name: fmt
+        if: ${{ !cancelled() }}
+        run: make fmt
+
+      - name: clippy
+        if: ${{ !cancelled() }}
+        run: make clippy
+
+      - name: Testes (todos)
+        if: ${{ !cancelled() }}
+        run: cargo test --workspace --no-fail-fast --locked
+
+      - name: Sondas de fuga
+        if: ${{ !cancelled() }}
+        run: cargo test -p render --test sonda --locked -- --nocapture
+
+      - name: Confinamento (ABIs simuladas e teste dourado)
+        if: ${{ !cancelled() }}
+        run: cargo test -p confinamento --locked -- --nocapture
+
+      - name: Comparação de bitmap confinado x livre
+        if: ${{ !cancelled() }}
+        run: cargo test -p render --test comparacao --locked -- --nocapture
+
+      - name: cps não linka poppler
+        if: ${{ !cancelled() }}
+        run: make no-poppler
+
+      - name: Instalação de teste (PREFIX=/usr)
+        if: ${{ !cancelled() }}
+        run: |
+          make install DESTDIR="$PWD/destdir" PREFIX=/usr
+          find destdir -type f | sort
+          test -x destdir/usr/bin/cps
+          test -x destdir/usr/libexec/countpdfsimple/cps-render
+          # Tarefa 1: o cps de pacote tem de procurar em /usr/libexec.
+          grep -q /usr/libexec/countpdfsimple destdir/usr/bin/cps
+          desktop-file-validate destdir/usr/share/applications/org.countpdfsimple.CPS.desktop
+
+      - name: Guardar bitmaps divergentes
+        if: failure()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: comparacao-${{ matrix.job }}
+          path: target/tmp/comparacao/
+          if-no-files-found: ignore
+          retention-days: 14
+
+  # Portões de cadeia de suprimentos (precisam de rede): uma vez só, no x86.
+  auditoria:
+    name: audit + deny
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Instalar cargo-audit e cargo-deny
+        run: |
+          rustup toolchain install "$RUSTUP_TOOLCHAIN" --profile minimal
+          cargo install --locked cargo-audit cargo-deny
+      - name: cargo audit
+        run: make audit
+      - name: cargo deny
+        if: ${{ !cancelled() }}
+        run: make deny
