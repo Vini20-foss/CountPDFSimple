@@ -51,9 +51,9 @@ artefato por 14 dias, para testar antes de uma tag.
 
 ## Estado atual
 
-Os jobs `ubuntu-x86` e `ubuntu-arm` ficam vermelhos de propósito: o teste de detecção de
-JavaScript falha com o poppler 24.02 (EP-CPS-24, R-36), e o teste não foi relaxado. O resultado
-completo, job a job, está no relatório do CI (veja [Documentação de
+Todos os jobs devem ficar verdes. A falha conhecida do Ubuntu 24.04 (detecção de JavaScript com o
+poppler 24.02, EP-CPS-24) foi resolvida com detecção própria no renderizador, sem alterar o teste.
+O resultado completo, job a job, está no relatório do CI (veja [Documentação de
 engenharia](../apendices/engenharia.md#relatórios)).
 
 ## Rodar localmente o que o CI roda

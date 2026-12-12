@@ -92,12 +92,15 @@ Aberto: (b) kernel antigo real. Os executores hospedados rodam kernel 7.0 com La
 (EP-CPS-26); ABIs 4–8 só simuladas. Caminho: VM com kernel 6.8 (qemu-system + KVM no executor).
 Flatpak (job exploratório): confinamento funciona dentro do sandbox (EP-CPS-28); falta manifesto.
 
-## R-36 aviso de JavaScript ausente com poppler < 25.03 (P2 · aberto)
-No Ubuntu 24.04 (poppler 24.02) `has_javascript()` ignora `/OpenAction` do catálogo (EP-CPS-24): o
-banner de conteúdo ativo some no caso mais comum. Nada é executado; perde-se o aviso. Opções: (1)
-detectar a ação de abertura por conta própria no renderizador (sem API no poppler-glib; varrer bytes
-não vê object streams comprimidos); (2) subir o mínimo para poppler ≥ 25.03 e tirar o Ubuntu 24.04
-do suporte; (3) aceitar e documentar. O teste continua falhando no Ubuntu até a decisão.
+## R-36 aviso de JavaScript ausente com poppler < 25.03 (P2 · fechado 12/12)
+No Ubuntu 24.04 (poppler 24.02) `has_javascript()` ignora `/OpenAction` do catálogo (EP-CPS-24).
+Decisão do mantenedor: detecção própria. `render::javascript` procura os nomes `/JS` e
+`/JavaScript` (com escapes `#xx`) no arquivo e dentro de object streams `FlateDecode`
+(descompressão com orçamento de 64 MiB, `miniz_oxide`, sem `unsafe`), já confinado, antes do
+poppler; o resultado é combinado (OU) com o do poppler. Erra para o lado do aviso. Limite que
+fica: em PDF criptografado os object streams estão cifrados e vale só o poppler. Teste original
+passa sem alteração no poppler 24.02; testes de unidade, mutação aleatória e alvo de fuzz
+`javascript`.
 
 ## R-37 fontes do host no Flatpak fora do Landlock (P2 · a testar)
 O Flatpak monta as fontes do sistema em `/run/host/fonts` (e as do usuário em

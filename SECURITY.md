@@ -45,7 +45,9 @@ bem-vindas, mas a correção depende dessas bibliotecas: relate também ao proje
 
 ## Fora do escopo
 
-- Aviso de conteúdo ativo ausente com poppler < 25.03 (limitação conhecida, R-36).
+- Aviso de conteúdo ativo ausente em PDF **criptografado** cujo JavaScript esteja só dentro de
+  object streams cifrados, quando o poppler da distribuição também não o detecta. O aviso é
+  informativo: nada é executado.
 - Ataques que exijam acesso prévio à conta do usuário (o renderizador roda com o mesmo usuário).
 - O modo de depuração `cps-render --png`, que **não** aplica confinamento e não é usado pela
   interface.

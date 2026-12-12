@@ -14,12 +14,12 @@ CountPDFSimple **mostra as páginas e não executa nada**.
 
 O aviso serve para **informar**, não para proteger: mesmo que a detecção falhe, nada é executado.
 
-## Limitação conhecida: Ubuntu 24.04
+## Como o JavaScript é detectado
 
-Com o poppler 24.02 (Ubuntu 24.04), JavaScript colocado na **ação de abertura** do documento
-(`/OpenAction`) não é detectado, e o aviso não aparece nesse caso. O script continua sem ser
-executado. Com poppler 25.03 ou mais novo (Debian 13, Arch) o aviso aparece. Detalhes no radar do
-projeto (R-36).
+O renderizador confere o documento de duas formas: pela biblioteca poppler e por um detector
+próprio, que procura as marcas de JavaScript também nos trechos comprimidos e com nomes
+disfarçados. Por isso o aviso aparece da mesma forma em qualquer distribuição, inclusive no Ubuntu
+24.04. O detector erra para o lado do aviso: em casos raros pode avisar sem haver script de fato.
 
 Quando os links forem implementados, só serão seguidos links internos e `http(s)`/`mailto`, depois
 de uma confirmação que mostra o endereço completo. Mais detalhes em

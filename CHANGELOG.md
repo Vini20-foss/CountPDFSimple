@@ -26,6 +26,10 @@ O formato segue o [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/), e
 
 ### Corrigido
 
+- O aviso de JavaScript não aparecia no Ubuntu 24.04 (poppler 24.02) quando o script estava na ação
+  de abertura do documento. O renderizador agora tem detecção própria, independente da versão do
+  poppler. Ela também enxerga nomes ofuscados (`/J#53`) e catálogos comprimidos em object streams.
+  Nada mudou na execução: o leitor nunca executa JavaScript.
 - Página borrada em monitores HiDPI e com escala fracionária no Wayland (1,25; 1,5; 1,75; 2): os
   tiles agora são renderizados em pixels físicos e alinhados à grade do monitor, inclusive depois de
   rolar e ao mover a janela para um monitor de outra escala. Medido contra a renderização de
@@ -37,8 +41,6 @@ O formato segue o [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/), e
 
 ### Problemas conhecidos
 
-- Com poppler 24.02 (Ubuntu 24.04), JavaScript na ação de abertura (`/OpenAction`) não é
-  detectado e o aviso não aparece. Nada é executado (R-36).
 - No Flatpak, fontes do host em `/run/host/fonts` ficam fora das regras do Landlock (R-37, a
   testar).
 

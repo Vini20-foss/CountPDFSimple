@@ -81,8 +81,8 @@ mdbook build docs/manual && python3 scripts/verificar_links_manual.py
 1. Crie um branch a partir do `main`.
 2. Rode `make check`.
 3. Preencha o modelo de pull request, incluindo como testou.
-4. Espere o CI. Os jobs do Ubuntu 24.04 estão vermelhos por uma falha conhecida (R-36); qualquer
-   outra falha precisa ser resolvida ou explicada.
+4. Espere o CI. Toda falha precisa ser resolvida ou explicada; teste de segurança nunca é
+   relaxado para ficar verde.
 
 Ao contribuir, você concorda em licenciar sua contribuição sob a
 [GPL-3.0-or-later](LICENSE) e em seguir o [Código de Conduta](CODE_OF_CONDUCT.md).

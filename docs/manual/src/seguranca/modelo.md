@@ -92,7 +92,8 @@ Página acima do teto volta como erro de geometria, sem derrubar o renderizador.
   não tem rede para enviar nada (R-31).
 - **Bibliotecas do sistema.** Falhas no poppler, fontconfig ou glib da distribuição são corrigidas
   pela distribuição; o isolamento limita o impacto, não o elimina (R-30).
-- **Detecção de conteúdo ativo** depende da versão do poppler (R-36). A detecção só avisa: não há
-  caminho que execute JavaScript ou abra anexos.
+- **Detecção de conteúdo ativo** combina o poppler com um detector próprio, que funciona em
+  qualquer versão. Em PDF criptografado, a parte comprimida e cifrada só é vista pelo poppler. A
+  detecção só avisa: não há caminho que execute JavaScript ou abra anexos.
 
 Para relatar uma vulnerabilidade, veja o `SECURITY.md` na raiz do repositório.

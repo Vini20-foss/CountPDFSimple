@@ -30,8 +30,8 @@ Testadas em execução real pelo CI (GitHub Actions); a tabela vem do
 
 | Ambiente | GTK / libadwaita / poppler | Resultado |
 |---|---|---|
-| Ubuntu 24.04, x86_64 | 4.14 / 1.5 / 24.02 | funciona; aviso de JavaScript incompleto (R-36) |
-| Ubuntu 24.04, aarch64 | 4.14 / 1.5 / 24.02 | funciona; aviso de JavaScript incompleto (R-36) |
+| Ubuntu 24.04, x86_64 | 4.14 / 1.5 / 24.02 | funciona |
+| Ubuntu 24.04, aarch64 | 4.14 / 1.5 / 24.02 | funciona |
 | Debian 13 (trixie) | 4.18 / 1.7 / 25.03 | funciona |
 | Arch Linux | 4.24 / 1.10 / 26.11 | funciona |
 | Flatpak, GNOME 51 (exploratório) | 4.24 / 1.10 / 26.11 | confinamento funciona dentro do sandbox |

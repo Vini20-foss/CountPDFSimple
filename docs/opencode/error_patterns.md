@@ -178,6 +178,8 @@ script quando ele está em `/Names/JavaScript`. Não é efeito do Landlock/secco
 Consequência: o banner de conteúdo ativo não aparece no Ubuntu 24.04 para o caso mais comum de
 JavaScript (o que roda ao abrir). O script nunca é executado (poppler não tem motor JS); o que se
 perde é o **aviso**. Teste mantido como está: a falha é verdadeira e fica vermelha até decidir (R-36).
+Resolução (12/12): detector próprio no renderizador (`render::javascript`), combinado com o do
+poppler; o mesmo teste, sem alteração, passa no poppler 24.02.
 Regra: detecção que depende da versão da biblioteca do sistema precisa de teste executado na versão
 mínima suportada, não só na da máquina de desenvolvimento.
 
