@@ -1,0 +1,157 @@
+/* Tema "Fluent" (Windows 11) — carregado por tema.rs sobre a libadwaita.
+ * Cores vêm da paleta em tema.rs (nomes fl_...); o destaque (@accent_bg_color) é o do sistema.
+ * Medidas do Windows 11: controles com cantos de 4 px, sobreposições (menus, dicas) com 8 px e
+ * sombra; texto 14 px (10,5 pt) em Segoe UI Variable. */
+
+window, popover, tooltip {
+  font-family: "Segoe UI Variable Text", "Segoe UI", sans-serif;
+  font-size: 10.5pt;
+}
+
+window.csd {
+  border-radius: 8px;
+}
+
+/* Barra superior lisa, da cor do fundo (como a barra de título com Mica). */
+headerbar {
+  background: @fl_fundo;
+  box-shadow: none;
+  border-bottom: 1px solid @fl_borda;
+  min-height: 46px;
+}
+
+/* Botões padrão: preenchimento claro, borda sutil e base um pouco mais escura. */
+button {
+  border-radius: 4px;
+  background: @fl_controle;
+  border: 1px solid @fl_borda;
+  border-bottom-color: @fl_borda_forte;
+  box-shadow: none;
+  min-height: 30px;
+  transition: background-color 120ms ease-out, color 120ms ease-out;
+}
+button:hover {
+  background: @fl_controle_hover;
+}
+button:active {
+  background: @fl_controle_press;
+  color: @fl_texto_sec;
+  border-bottom-color: @fl_borda;
+}
+
+/* Na barra superior, botões "sutis": só aparecem ao passar o mouse, como na barra do Explorador. */
+headerbar button, headerbar menubutton > button, button.flat {
+  background: transparent;
+  border-color: transparent;
+}
+headerbar button:hover, headerbar menubutton > button:hover, button.flat:hover {
+  background: @fl_sutil_hover;
+}
+headerbar button:active, headerbar menubutton > button:active, button.flat:active {
+  background: @fl_sutil_press;
+}
+button:checked, headerbar button:checked {
+  background: @accent_bg_color;
+  color: @accent_fg_color;
+  border-color: transparent;
+}
+
+/* Caixas de texto: linha de destaque embaixo ao receber foco. */
+entry {
+  border-radius: 4px;
+  background: @fl_controle;
+  border: 1px solid @fl_borda;
+  border-bottom-color: @fl_borda_forte;
+  min-height: 32px;
+  box-shadow: none;
+  outline: none;
+}
+entry:focus-within {
+  background: @fl_camada;
+  border-bottom: 2px solid @accent_bg_color;
+}
+
+/* Menus, dicas e cartões flutuantes: cantos de 8 px e sombra. */
+popover > contents {
+  border-radius: 8px;
+  background: @fl_flutuante;
+  border: 1px solid @fl_borda;
+  box-shadow: 0 8px 16px @fl_sombra;
+  color: @fl_texto;
+}
+popover > arrow {
+  background: @fl_flutuante;
+  border: 1px solid @fl_borda;
+}
+popover.menu modelbutton {
+  border-radius: 4px;
+  min-height: 32px;
+}
+popover.menu modelbutton:hover {
+  background: @fl_sutil_hover;
+}
+
+tooltip {
+  border-radius: 4px;
+  background: @fl_flutuante;
+  color: @fl_texto;
+  border: 1px solid @fl_borda;
+  box-shadow: 0 4px 8px @fl_sombra;
+  font-size: 9pt;
+}
+
+/* Lista de miniaturas: realce suave e a "pílula" de destaque à esquerda da página atual. */
+.navigation-sidebar > row {
+  border-radius: 4px;
+  margin: 2px 4px;
+  transition: background-color 120ms ease-out;
+}
+.navigation-sidebar > row:hover {
+  background: @fl_sutil_hover;
+}
+.navigation-sidebar > row:selected {
+  background: @fl_sutil_hover;
+  color: @fl_texto;
+}
+row.pagina-atual {
+  box-shadow: inset 3px 0 0 @accent_bg_color;
+}
+
+/* Barras de rolagem finas que engrossam ao passar o mouse. */
+scrollbar slider {
+  border-radius: 999px;
+  min-width: 3px;
+  min-height: 3px;
+}
+scrollbar:hover slider {
+  min-width: 6px;
+  min-height: 6px;
+}
+
+/* Cartão de dica: entra com um leve deslize e fade, como os do Windows 11. */
+popover.dica > contents {
+  padding: 12px 14px;
+  animation: dica-entrar 160ms ease-out;
+}
+@keyframes dica-entrar {
+  from { opacity: 0; transform: translateY(-4px); }
+  to { opacity: 1; transform: none; }
+}
+.dica-titulo {
+  font-weight: 600;
+}
+.dica-funcao {
+  color: @fl_texto;
+}
+.dica-como {
+  color: @fl_texto_sec;
+  font-size: 9pt;
+}
+.dica-atalho {
+  font-size: 8.5pt;
+  padding: 1px 6px;
+  border-radius: 4px;
+  border: 1px solid @fl_borda_forte;
+  background: @fl_controle;
+  color: @fl_texto_sec;
+}
