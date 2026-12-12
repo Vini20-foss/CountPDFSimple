@@ -286,9 +286,13 @@ jobs:
       - name: Testes portáveis (protocolo, telemetria, render --lib)
         run: cargo test --locked -p protocolo -p telemetria -p render --lib
 
-      - name: Crates só Linux compilam vazios
+      - name: Transporte Windows (pipes, handles, seções)
         if: ${{ !cancelled() }}
-        run: cargo check --locked -p transporte -p confinamento
+        run: cargo test --locked -p transporte --lib
+
+      - name: Confinamento (só Linux) compila vazio
+        if: ${{ !cancelled() }}
+        run: cargo check --locked -p confinamento
 
   manual:
     name: manual
