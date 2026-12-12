@@ -21,9 +21,11 @@ O caminho de `LIBEXECDIR` é gravado no `cps` durante a compilação (variável 
 definida pelo `make install`). A busca é feita nesta ordem, e vence o primeiro arquivo que existe:
 
 1. ao lado do próprio `cps` (compilação de desenvolvimento);
-2. o `LIBEXECDIR` gravado na compilação (pacote);
-3. `~/.local/libexec/countpdfsimple/` (instalação de usuário);
-4. `/usr/local/libexec/countpdfsimple/`.
+2. `../libexec/countpdfsimple/` relativo ao `cps` (prefixo realocável: o pacote binário funciona
+   extraído em qualquer pasta, em `/opt` ou em `~/.local`; links simbólicos são resolvidos antes);
+3. o `LIBEXECDIR` gravado na compilação (pacote);
+4. `~/.local/libexec/countpdfsimple/` (instalação de usuário);
+5. `/usr/local/libexec/countpdfsimple/`.
 
 O caminho do pacote vem **antes** do de usuário para que um `cps` de pacote não use um
 `cps-render` antigo esquecido em `~/.local`, que poderia falar outra versão do protocolo.

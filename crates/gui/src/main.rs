@@ -392,6 +392,13 @@ fn candidatos_renderizador(
     };
     if let Some(dir) = exe.parent() {
         incluir(dir.join("cps-render"));
+        // Layout de prefixo relativo ao próprio executável (<prefixo>/bin/cps →
+        // <prefixo>/libexec/countpdfsimple/cps-render): o pacote binário funciona extraído em
+        // qualquer pasta, em /opt ou em ~/.local sem recompilar. `current_exe` já resolve links
+        // simbólicos (/proc/self/exe), então um link em /usr/local/bin aponta para o prefixo real.
+        if let Some(prefixo) = dir.parent() {
+            incluir(prefixo.join("libexec/countpdfsimple/cps-render"));
+        }
     }
     if let Some(dir) = libexec.filter(|d| d.is_absolute()) {
         incluir(dir.join("cps-render"));
@@ -2628,9 +2635,23 @@ mod tests {
             lista,
             [
                 PathBuf::from("/usr/bin/cps-render"),
+                PathBuf::from("/usr/libexec/countpdfsimple/cps-render"),
                 PathBuf::from("/home/err/.local/libexec/countpdfsimple/cps-render"),
                 PathBuf::from("/usr/local/libexec/countpdfsimple/cps-render"),
             ]
+        );
+
+        // Pacote binário extraído numa pasta qualquer: acha o renderizador no prefixo relativo.
+        let extraido = candidatos_renderizador(
+            Path::new("/home/err/Downloads/countpdfsimple-0.2.0/bin/cps"),
+            Some(Path::new("/usr/local/libexec/countpdfsimple")),
+            None,
+        );
+        assert_eq!(
+            extraido[1],
+            PathBuf::from(
+                "/home/err/Downloads/countpdfsimple-0.2.0/libexec/countpdfsimple/cps-render"
+            )
         );
 
         // Sem HOME, o candidato de usuário desaparece, mas o do sistema fica.
@@ -2639,6 +2660,7 @@ mod tests {
             sem_home,
             [
                 PathBuf::from("/usr/bin/cps-render"),
+                PathBuf::from("/usr/libexec/countpdfsimple/cps-render"),
                 PathBuf::from("/usr/local/libexec/countpdfsimple/cps-render"),
             ]
         );
@@ -2679,7 +2701,7 @@ mod tests {
         let exe = Path::new("/usr/bin/cps");
         // Relativo dependeria do diretório corrente: descartado.
         let relativo = candidatos_renderizador(exe, Some(Path::new("libexec")), None);
-        assert_eq!(relativo.len(), 2);
+        assert_eq!(relativo.len(), 3);
         // Igual a um candidato fixo: não aparece duas vezes.
         let repetido = candidatos_renderizador(
             exe,
@@ -2690,6 +2712,7 @@ mod tests {
             repetido,
             [
                 PathBuf::from("/usr/bin/cps-render"),
+                PathBuf::from("/usr/libexec/countpdfsimple/cps-render"),
                 PathBuf::from("/usr/local/libexec/countpdfsimple/cps-render"),
             ]
         );
