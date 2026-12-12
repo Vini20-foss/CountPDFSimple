@@ -150,6 +150,24 @@ jobs:
       - name: Testes de confinamento dentro do sandbox do Flatpak
         run: sh scripts/ci-flatpak-explorar.sh
 
+  # Manual (mdBook): compila e confere links internos, âncoras e imagens.
+  manual:
+    name: manual
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Instalar mdBook
+        run: |
+          rustup toolchain install "$RUSTUP_TOOLCHAIN" --profile minimal
+          cargo install --locked mdbook --version 0.5.4
+      - name: Compilar o manual
+        run: mdbook build docs/manual
+      - name: Conferir links
+        run: python3 scripts/verificar_links_manual.py
+
   # Portões de cadeia de suprimentos (precisam de rede): uma vez só, no x86.
   auditoria:
     name: audit + deny
