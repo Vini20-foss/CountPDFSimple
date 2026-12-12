@@ -469,6 +469,18 @@ where
     comando
 }
 
+/// Zoom a aplicar durante a pinça: `base` = zoom no início do gesto, `fator` = escala acumulada
+/// do gesto. Durante o gesto só devolve um valor se ele se afastar ≥ 8% do zoom atual (evita
+/// re-renderizar a cada quadro); ao soltar (`fim`), devolve o valor final se mudou algo.
+fn passo_pinca(base: f64, fator: f64, atual: f64, fim: bool) -> Option<f64> {
+    if !(base.is_finite() && fator.is_finite() && atual.is_finite()) || fator <= 0.0 {
+        return None;
+    }
+    let alvo = (base * fator).clamp(0.25, 8.0);
+    let limiar = if fim { 0.005 } else { 0.08 };
+    ((alvo / atual - 1.0).abs() >= limiar).then_some(alvo)
+}
+
 fn milesimos(escala: f64) -> u32 {
     (escala * 1000.0).round().clamp(0.0, f64::from(u32::MAX)) as u32
 }
@@ -2264,6 +2276,29 @@ fn montar(app: &adw::Application, sombra: telemetria::Telemetria) -> Rc<Tela> {
     });
     rolagem.add_controller(roda);
 
+    // Pinça no touchpad/tela de toque. No Linux o GTK 4 só recebe a pinça do touchpad pelo
+    // Wayland (zwp_pointer_gestures_v1); no X11 resta Ctrl+roda. Re-renderizar a cada quadro do
+    // gesto seria caro: o zoom anda em degraus de ~8% e o valor final é aplicado ao soltar.
+    let pinca = gtk::GestureZoom::new();
+    let base = Rc::new(Cell::new(1.0f64));
+    let t = tela.clone();
+    let b = base.clone();
+    pinca.connect_begin(move |_, _| b.set(t.escala_atual()));
+    let t = tela.clone();
+    let b = base.clone();
+    pinca.connect_scale_changed(move |_, fator| {
+        if let Some(nova) = passo_pinca(b.get(), fator, t.escala_atual(), false) {
+            t.definir_escala(nova);
+        }
+    });
+    let t = tela.clone();
+    pinca.connect_end(move |gesto, _| {
+        if let Some(nova) = passo_pinca(base.get(), gesto.scale_delta(), t.escala_atual(), true) {
+            t.definir_escala(nova);
+        }
+    });
+    rolagem.add_controller(pinca);
+
     let t = tela.clone();
     tela.rolagem
         .vadjustment()
@@ -2524,6 +2559,22 @@ fn main() {
 
 #[cfg(test)]
 mod tests {
+    #[test]
+    fn pinca_anda_em_degraus_e_fecha_no_valor_final() {
+        use super::passo_pinca;
+        // Movimento pequeno durante o gesto: não re-renderiza.
+        assert_eq!(passo_pinca(1.0, 1.05, 1.0, false), None);
+        // Passou de 8%: aplica.
+        assert_eq!(passo_pinca(1.0, 1.10, 1.0, false), Some(1.10));
+        // Ao soltar, aplica o valor exato mesmo se a diferença for pequena.
+        assert_eq!(passo_pinca(1.0, 1.13, 1.10, true), Some(1.13));
+        // Limites do zoom e valores inválidos vindos do evento.
+        assert_eq!(passo_pinca(4.0, 10.0, 4.0, false), Some(8.0));
+        assert_eq!(passo_pinca(1.0, 0.0, 1.0, true), None);
+        assert_eq!(passo_pinca(1.0, f64::NAN, 1.0, true), None);
+        assert_eq!(passo_pinca(1.0, 1.0, 1.0, true), None);
+    }
+
     use super::*;
 
     #[test]

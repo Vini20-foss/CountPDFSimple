@@ -31,7 +31,7 @@ O zoom **renderiza de novo** na escala pedida: o texto continua nítido, não é
 
 | Ação | Como |
 |---|---|
-| aproximar / afastar | botões `−`/`+`, `Ctrl++`/`Ctrl+-` ou `Ctrl` + roda do mouse |
+| aproximar / afastar | botões `−`/`+`, `Ctrl++`/`Ctrl+-`, `Ctrl` + roda do mouse ou pinça (touchpad no Wayland, tela de toque) |
 | ajustar à largura da janela | botão de ajuste no topo |
 | faixa | 25% a 800% |
 

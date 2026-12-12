@@ -25,6 +25,7 @@ A mesma lista está no menu de opções da janela, em **Atalhos**.
 |---|---|
 | `Ctrl++` / `Ctrl+-` | aproximar / afastar |
 | `Ctrl` + roda do mouse | aproximar / afastar |
+| pinça no touchpad ou na tela de toque | aproximar / afastar (touchpad: só no Wayland) |
 
 ## Seleção e mouse
 
