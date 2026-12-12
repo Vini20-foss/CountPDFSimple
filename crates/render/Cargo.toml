@@ -12,13 +12,13 @@ path = "src/main.rs"
 [dependencies]
 protocolo = { path = "../protocolo" }
 transporte = { path = "../transporte" }
-confinamento = { path = "../confinamento" }
 poppler-rs = { version = "0.26.0", features = ["v21_12"] }
 cairo-rs = { version = "0.22", features = ["png"] }
 glib = "0.22"
 miniz_oxide = "0.8"
 
 [target.'cfg(target_os = "linux")'.dependencies]
+confinamento = { path = "../confinamento" }
 libc = "0.2"
 
 [features]

@@ -292,7 +292,7 @@ jobs:
 
       - name: GUI e renderizador entre dois processos reais (pipes, PDF por handle, vigia)
         if: ${{ !cancelled() }}
-        run: cargo test --locked -p render -p gui --features render/windows-sem-sandbox
+        run: cargo test --locked --no-fail-fast -p render -p gui --features render/windows-sem-sandbox
 
       - name: Confinamento (só Linux) compila vazio
         if: ${{ !cancelled() }}

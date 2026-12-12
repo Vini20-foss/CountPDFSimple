@@ -3,6 +3,7 @@
 //! confere os pixels da seção puxada com `DUPLICATE_CLOSE_SOURCE` e copiada.
 
 #![cfg(windows)]
+#![cfg_attr(not(feature = "windows-sem-sandbox"), allow(unused_imports))]
 
 use std::os::windows::io::AsHandle;
 use std::path::PathBuf;
@@ -12,6 +13,7 @@ use protocolo::{Pedido, Resposta};
 
 const BIN: &str = env!("CARGO_BIN_EXE_cps-render");
 
+#[cfg(feature = "windows-sem-sandbox")]
 /// Página 200x100 pt com um quadrado preto de 50 pt em (10, 10) a partir do canto inferior.
 fn pdf() -> Vec<u8> {
     let conteudo = b"0 0 0 rg 10 10 50 50 re f\n";
@@ -42,6 +44,7 @@ fn iniciar() -> (transporte::Canal, Child) {
     (gui, filho)
 }
 
+#[cfg(feature = "windows-sem-sandbox")]
 fn trocar(
     canal: &transporte::Canal,
     filho: &Child,
@@ -59,6 +62,7 @@ fn trocar(
     (resposta, secao)
 }
 
+#[cfg(feature = "windows-sem-sandbox")]
 fn arquivo_pdf(nome: &str) -> std::fs::File {
     let dir = PathBuf::from(env!("CARGO_TARGET_TMPDIR"));
     std::fs::create_dir_all(&dir).expect("criar target/tmp");
