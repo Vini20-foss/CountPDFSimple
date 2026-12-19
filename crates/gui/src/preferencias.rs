@@ -23,6 +23,19 @@ pub struct Preferencias {
     pub apresentacao: Apresentacao,
     /// `None` = automático (segue o sistema; sem tradução, inglês).
     pub idioma: Option<Idioma>,
+    /// Linux: a leitura em voz alta como está nas preferências (voz interna, idioma).
+    #[cfg(target_os = "linux")]
+    pub leitura: Leitura,
+}
+
+/// Linux: escolhas da leitura em voz alta. Não existem no Windows (lá a voz é o SAPI).
+#[cfg(target_os = "linux")]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+pub struct Leitura {
+    /// Usar sempre a voz interna, mesmo com o speech-dispatcher presente.
+    pub voz_interna: bool,
+    /// `None` = idioma de cada trecho pela escrita.
+    pub idioma: Option<voz::protocolo::Idioma>,
 }
 
 /// Como a última apresentação foi configurada.
@@ -94,6 +107,20 @@ pub fn de_texto(texto: &str) -> Preferencias {
                     p.apresentacao.repetir = b;
                 }
             }
+            #[cfg(target_os = "linux")]
+            "voz_interna" => {
+                if let Some(b) = sim_nao(valor) {
+                    p.leitura.voz_interna = b;
+                }
+            }
+            #[cfg(target_os = "linux")]
+            "idioma_leitura" => {
+                if valor == "auto" {
+                    p.leitura.idioma = None;
+                } else if let Some(i) = voz::protocolo::Idioma::de_codigo(valor) {
+                    p.leitura.idioma = Some(i);
+                }
+            }
             "apresentacao_intervalo" => {
                 // Só dígitos (sem sinal, sem espaço no meio) e dentro dos limites.
                 if valor.len() <= 4
@@ -113,7 +140,8 @@ pub fn de_texto(texto: &str) -> Preferencias {
 pub fn para_texto(p: &Preferencias) -> String {
     let a = &p.apresentacao;
     let sn = |b: bool| if b { "sim" } else { "nao" };
-    format!(
+    #[allow(unused_mut)]
+    let mut texto = format!(
         "tema={}\nvisao={}\napresentacao_automatico={}\napresentacao_intervalo={}\n\
          apresentacao_repetir={}\nidioma={}\n",
         p.tema.id(),
@@ -122,7 +150,14 @@ pub fn para_texto(p: &Preferencias) -> String {
         a.intervalo_s,
         sn(a.repetir),
         p.idioma.map_or("auto", Idioma::id)
-    )
+    );
+    #[cfg(target_os = "linux")]
+    texto.push_str(&format!(
+        "voz_interna={}\nidioma_leitura={}\n",
+        sn(p.leitura.voz_interna),
+        p.leitura.idioma.map_or("auto", |i| i.codigo())
+    ));
+    texto
 }
 
 /// Pasta de dados do leitor do usuário (preferências, registro de falha).
@@ -189,6 +224,11 @@ mod tests {
                 repetir: true,
             },
             idioma: Some(Idioma::Ko),
+            #[cfg(target_os = "linux")]
+            leitura: Leitura {
+                voz_interna: true,
+                idioma: Some(voz::protocolo::Idioma::Ru),
+            },
         };
         assert_eq!(de_texto(&para_texto(&p)), p);
         let auto = Preferencias::default();
@@ -199,6 +239,17 @@ mod tests {
             None,
             "desconhecido vira automático"
         );
+    }
+
+    #[cfg(target_os = "linux")]
+    #[test]
+    fn leitura_em_voz_alta_vai_e_volta_e_recusa_lixo() {
+        let p = de_texto("voz_interna=sim\nidioma_leitura=ja\n");
+        assert!(p.leitura.voz_interna);
+        assert_eq!(p.leitura.idioma, Some(voz::protocolo::Idioma::Ja));
+        let p = de_texto("voz_interna=talvez\nidioma_leitura=xx\n");
+        assert_eq!(p.leitura, Leitura::default());
+        assert!(para_texto(&Preferencias::default()).contains("idioma_leitura=auto"));
     }
 
     #[test]

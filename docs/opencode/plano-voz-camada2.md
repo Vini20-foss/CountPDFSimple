@@ -1,6 +1,6 @@
 # Plano — voz própria no Linux (camada 2), com idiomas baixados à parte
 
-Estado: **fases 0 e 1 concluídas** (seções 2.1 e 6.1); fases 2 a 5 não implementadas. Escrito em
+Estado: **fases 0, 1 e 2 concluídas** (seções 2.1, 6.1 e 6.2); fases 3 a 5 não implementadas. Escrito em
 2026-12-19, depois da camada 1 (speech-dispatcher, commit `8156734`). Medições feitas num
 Ubuntu 24.04 (kernel 6.18, GTK 4.14.5), primeiro com o espeak-ng 1.51 da distribuição e depois
 com o 1.52.0 compilado por `scripts/voz/construir-espeak.sh`. Para repetir:
@@ -297,6 +297,44 @@ Medido no caminho: dentro do confinamento o `setlocale(LC_CTYPE, "C.UTF-8")` do 
 os arquivos de locale (Landlock), mas o glibc tem `C.UTF-8` embutido e o espeak-ng usa tabelas
 Unicode próprias. Com e sem os arquivos de locale, o mesmo texto em 7 escritas gerou exatamente
 o mesmo número de amostras.
+
+### 6.2 O que a fase 2 entregou
+
+- `crates/voz`: `escrita` (idioma do trecho pela escrita Unicode: qualquer kana → ja; senão a
+  escrita majoritária; latina → idioma da interface se for pt/en/es, senão pt) e
+  `texto::frases` (divisão em frases, para o idioma mudar no meio do texto).
+- `crates/gui/src/voz_interna.rs` (só Linux): `Leitura` divide em frases, escolhe o idioma de
+  cada uma e junta as vizinhas do mesmo idioma até 1 KiB; até 3 trechos sintetizados à frente;
+  `Tocador` na thread principal toca cada WAV de um memfd selado por
+  `GtkMediaFile` (`/proc/self/fd/N`); uma geração (contador atômico) descarta o que ficou de uma
+  leitura parada. Pasta da voz procurada em `<target>/espeak-ng`, `<prefixo>/share/…`,
+  `~/.local/share/…` e `/usr/local/share/…` (só a que tem `phontab`).
+- `voz.rs`: a thread da voz tenta o speech-dispatcher e, sem ele, a voz interna; com "Usar
+  sempre a voz interna" (ou no Flatpak) nem tenta o speech-dispatcher. O módulo do Windows não
+  mudou.
+- Menu → Leitura em voz alta: "Usar sempre a voz interna" (oculto no Flatpak) e "Idioma da voz
+  interna" (Automático ou um dos 9). Preferências `voz_interna=sim|nao` e
+  `idioma_leitura=auto|<código>`, só lidas e gravadas no Linux.
+- Avisos traduzidos nos 9 idiomas: voz interna ausente, idioma que falta (trecho pulado, e o
+  aviso fica no fim junto de "leitura concluída"), processo parado, áudio que não toca.
+
+Teste ponta a ponta (Xvfb + PulseAudio com saída nula, áudio gravado com `parec`, PDF com
+frases em pt, ru e en):
+
+| Caso | Resultado |
+|---|---|
+| sem speech-dispatcher (socket órfão) | lê pela voz interna, ~23 s de áudio, "leitura concluída" |
+| `Esc` no meio | áudio para em menos de 1 s, "leitura interrompida" |
+| fechar a janela no meio | áudio para em menos de 1 s, nenhum `cps-voz` sobra |
+| "Usar sempre a voz interna" com o speech-dispatcher rodando | nenhum `connect` a `speechd.sock`; `cps-voz` com ambiente de 1 variável (`PWD=/`) |
+| idiomas enviados (strace do pedido) | frase 1 → pt, frase 2 → ru, frase 3 (inglês) → pt, pela regra da escrita latina |
+| instalação em `<prefixo>/share/countpdfsimple/voz` sem `ru_dict` | russo pulado com aviso, o resto lido |
+| padrão com o speech-dispatcher rodando | camada 1, `cps-voz` não é iniciado |
+| menu | marca reflete a preferência; escolher English grava `idioma_leitura=en` |
+
+Limite conhecido: a escrita latina não separa pt, en e es; texto em inglês com a interface em
+português é lido com a voz pt até escolher English no menu. Detecção estatística de idioma fica
+fora (mais código no processo da GUI, acerto ruim em frases curtas).
 
 ## 7. Riscos
 

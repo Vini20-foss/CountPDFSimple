@@ -14,6 +14,12 @@ O formato segue o [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/), e
   próprio usuário, e parar ou fechar o leitor cala só a leitura dele. Sem o serviço, o rodapé
   diz como instalar; o manual traz os comandos por distribuição. O `.deb` recomenda
   `speech-dispatcher` e `speech-dispatcher-espeak-ng`.
+- **Voz interna no Linux** (camada 2), para quando não há speech-dispatcher: o motor espeak-ng
+  roda num processo à parte (`cps-voz`) confinado como o renderizador (sem rede, sem `exec`,
+  só leitura da pasta da voz) e devolve o áudio por memória selada; o leitor toca pelo GTK.
+  O idioma é escolhido por frase pela escrita do texto, ou fixado no menu Leitura em voz alta,
+  que também tem "Usar sempre a voz interna" (desligado por padrão). Idioma que falta é pulado
+  com aviso. Por enquanto só em compilação a partir do código; os pacotes de idioma vêm depois.
 - A primeira abertura depois de instalar ou atualizar, que leva alguns segundos enquanto o Windows
   verifica os arquivos novos, agora é explicada na barra de status e no manual; aberto sem
   documento, o leitor já prepara o renderizador isolado em segundo plano.

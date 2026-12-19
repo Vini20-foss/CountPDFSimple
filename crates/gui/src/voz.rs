@@ -68,6 +68,9 @@ enum Pedido {
     /// e seguiria lendo o documento depois que o leitor fecha (o SAPI morre com o processo).
     #[cfg(target_os = "linux")]
     Encerrar(std::sync::mpsc::Sender<()>),
+    /// Linux: como escolher entre a voz do sistema e a interna ([`crate::voz_interna`]).
+    #[cfg(target_os = "linux")]
+    Configurar(crate::voz_interna::Config),
 }
 
 /// Leitor em voz alta: a voz é criada na primeira leitura.
@@ -75,9 +78,36 @@ pub struct Voz {
     pedidos: std::sync::mpsc::Sender<Pedido>,
     /// Recebe `true` quando a leitura termina sozinha e `false` se a voz não pôde ser criada.
     pub terminou: async_channel::Receiver<bool>,
+    /// Linux: avisos da voz interna (falta de idioma, processo parado, sem som).
+    #[cfg(target_os = "linux")]
+    pub falhas: async_channel::Receiver<crate::voz_interna::Falha>,
+    #[cfg(target_os = "linux")]
+    interna: Interna,
+}
+
+/// Linux: a parte da voz interna que vive na thread da interface.
+#[cfg(target_os = "linux")]
+struct Interna {
+    comp: crate::voz_interna::Compartilhado,
+    tocador: std::rc::Rc<crate::voz_interna::Tocador>,
+}
+
+#[cfg(target_os = "linux")]
+impl Interna {
+    /// Nova geração: a leitura anterior (na thread e no tocador) é descartada.
+    fn nova_geracao(&self) -> u64 {
+        let g = self
+            .comp
+            .geracao
+            .fetch_add(1, std::sync::atomic::Ordering::SeqCst)
+            + 1;
+        self.tocador.reiniciar(g);
+        g
+    }
 }
 
 impl Voz {
+    #[cfg(not(target_os = "linux"))]
     pub fn nova() -> Self {
         let (pedidos, fila) = std::sync::mpsc::channel();
         let (avisar, terminou) = async_channel::unbounded();
@@ -88,19 +118,54 @@ impl Voz {
         Voz { pedidos, terminou }
     }
 
+    /// Linux: a thread da voz tenta o speech-dispatcher e cai na voz interna; o tocador da voz
+    /// interna fica nesta thread (a da interface).
+    #[cfg(target_os = "linux")]
+    pub fn nova() -> Self {
+        use crate::voz_interna::{Compartilhado, Tocador};
+        let (pedidos, fila) = std::sync::mpsc::channel();
+        let (avisar, terminou) = async_channel::unbounded();
+        let (som_tx, som_rx) = async_channel::unbounded();
+        let (falhas_tx, falhas) = async_channel::unbounded();
+        let comp = Compartilhado::default();
+        let tocador = Tocador::novo(comp.clone(), som_rx, avisar.clone(), falhas_tx);
+        let comp_thread = comp.clone();
+        std::thread::Builder::new()
+            .name("voz".into())
+            .spawn(move || sapi::servir(fila, avisar, som_tx, comp_thread))
+            .expect("thread da voz");
+        Voz {
+            pedidos,
+            terminou,
+            falhas,
+            interna: Interna { comp, tocador },
+        }
+    }
+
     /// Lê o texto (já passado por [`texto_para_voz`]), interrompendo a leitura anterior.
     pub fn falar(&self, texto: &str) {
+        #[cfg(target_os = "linux")]
+        self.interna.nova_geracao();
         let largo: Vec<u16> = texto.encode_utf16().chain(std::iter::once(0)).collect();
         let _ = self.pedidos.send(Pedido::Falar(largo));
     }
 
     pub fn parar(&self) {
+        #[cfg(target_os = "linux")]
+        self.interna.nova_geracao();
         let _ = self.pedidos.send(Pedido::Parar);
+    }
+
+    /// Linux: como escolher a voz (preferências, Flatpak, onde está o `cps-voz`).
+    #[cfg(target_os = "linux")]
+    pub fn configurar(&self, cfg: crate::voz_interna::Config) {
+        let _ = self.pedidos.send(Pedido::Configurar(cfg));
     }
 
     /// Para a leitura e espera a confirmação (no máximo 1 s). Chamar quando o leitor fecha.
     #[cfg(target_os = "linux")]
     pub fn encerrar(&self) {
+        self.interna.nova_geracao();
         let (feito, confirmado) = std::sync::mpsc::channel();
         if self.pedidos.send(Pedido::Encerrar(feito)).is_ok() {
             let _ = confirmado.recv_timeout(std::time::Duration::from_secs(1));
@@ -302,17 +367,32 @@ mod sapi {
 mod sapi {
     use super::Pedido;
     use crate::ssip::{Cliente, Evento};
+    use crate::voz_interna::{self as interna, Compartilhado, Config, Leitura, Som};
+    use std::sync::atomic::Ordering;
     use std::sync::mpsc::{Receiver, RecvTimeoutError};
     use std::time::Duration;
 
     /// Mesmo contrato da versão Windows: `true` quando a leitura acaba sozinha, `false` quando
     /// não há voz; uma leitura nova interrompe a anterior; fechar a janela para a fala.
-    pub(super) fn servir(fila: Receiver<Pedido>, avisar: async_channel::Sender<bool>) {
+    ///
+    /// Primeiro o speech-dispatcher (camada 1); se ele não responder, ou se a configuração
+    /// mandar (preferência, Flatpak), a voz interna (camada 2), um trecho por vez.
+    pub(super) fn servir(
+        fila: Receiver<Pedido>,
+        avisar: async_channel::Sender<bool>,
+        som: async_channel::Sender<Som>,
+        comp: Compartilhado,
+    ) {
+        let mut cfg: Option<Config> = None;
         let mut cliente: Option<Cliente> = None;
         // Número da mensagem em leitura, no serviço.
         let mut atual: Option<u64> = None;
+        let mut leitura: Option<Leitura> = None;
+        let mut voz_interna: Option<voz::cliente::Cliente> = None;
         loop {
-            match fila.recv_timeout(Duration::from_millis(100)) {
+            // Com leitura interna andando, volta logo para sintetizar o próximo trecho.
+            let espera = if leitura.is_some() { 20 } else { 100 };
+            match fila.recv_timeout(Duration::from_millis(espera)) {
                 Ok(Pedido::Falar(largo)) => {
                     let fim = largo.iter().position(|&u| u == 0).unwrap_or(largo.len());
                     let texto = String::from_utf16_lossy(&largo[..fim]);
@@ -320,24 +400,50 @@ mod sapi {
                     if atual.take().is_some() {
                         cancelar(&mut cliente);
                     }
-                    match falar(&mut cliente, &texto) {
-                        Some(id) => atual = Some(id),
-                        None => {
-                            let _ = avisar.send_blocking(false);
-                        }
+                    leitura = None;
+                    let c = cfg.clone().unwrap_or_else(config_padrao);
+                    if c.usa_sistema()
+                        && let Some(id) = falar(&mut cliente, &texto)
+                    {
+                        atual = Some(id);
+                        continue;
                     }
+                    if c.bin.is_none() || c.dados.is_none() {
+                        if c.usa_sistema() {
+                            // Nem speech-dispatcher nem voz interna: a mensagem de sempre.
+                            let _ = avisar.send_blocking(false);
+                        } else {
+                            let _ = som.send_blocking(Som::Falha {
+                                geracao: comp.geracao.load(Ordering::SeqCst),
+                                falha: interna::Falha::SemMotor,
+                            });
+                        }
+                        continue;
+                    }
+                    let g = comp.geracao.load(Ordering::SeqCst);
+                    leitura = Some(Leitura::nova(&texto, g, &c));
                 }
                 Ok(Pedido::Parar) => {
                     if atual.take().is_some() {
                         cancelar(&mut cliente);
                     }
+                    leitura = None;
                 }
+                Ok(Pedido::Configurar(c)) => cfg = Some(c),
                 Ok(Pedido::Encerrar(feito)) => {
                     fechar(cliente.take(), atual.take());
+                    drop(voz_interna.take());
                     let _ = feito.send(());
                     return;
                 }
                 Err(RecvTimeoutError::Timeout) => {
+                    if let Some(l) = leitura.as_mut() {
+                        let c = cfg.clone().unwrap_or_else(config_padrao);
+                        if !interna::passo(l, &mut voz_interna, &c, &comp, &som) {
+                            leitura = None;
+                        }
+                        continue;
+                    }
                     let (Some(id), Some(c)) = (atual, cliente.as_mut()) else {
                         continue;
                     };
@@ -364,6 +470,19 @@ mod sapi {
             }
         }
         fechar(cliente, atual);
+    }
+
+    /// Antes de a interface configurar: só a voz do sistema, como na camada 1.
+    fn config_padrao() -> Config {
+        Config {
+            interna_sempre: false,
+            flatpak: false,
+            idioma_fixo: None,
+            latino: voz::protocolo::Idioma::Pt,
+            interface_ja: false,
+            bin: None,
+            dados: None,
+        }
     }
 
     /// Cancela a leitura em curso (só a nossa) e encerra a conversa com o serviço.

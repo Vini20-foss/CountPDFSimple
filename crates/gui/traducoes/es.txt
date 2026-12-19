@@ -538,3 +538,27 @@ tr: La vista previa muestra las primeras {} páginas; se imprimirán todas.
 
 pt: Abrindo o documento… A primeira abertura depois de instalar ou atualizar leva alguns segundos enquanto o Windows verifica os arquivos novos. É normal e não se repete.
 tr: Abriendo el documento… La primera apertura después de instalar o actualizar tarda unos segundos mientras Windows revisa los archivos nuevos. Es normal y no se repite.
+
+pt: Leitura em voz alta
+tr: Lectura en voz alta
+
+pt: Usar sempre a voz interna
+tr: Usar siempre la voz interna
+
+pt: Idioma da voz interna
+tr: Idioma de la voz interna
+
+pt: Automático (pela escrita do texto)
+tr: Automático (según la escritura del texto)
+
+pt: a voz interna não está instalada (veja Ler em voz alta no Linux, no manual)
+tr: la voz interna no está instalada (vea Leer en voz alta en Linux, en el manual)
+
+pt: falta o idioma {} para a voz interna — trecho pulado (veja o manual)
+tr: falta el idioma {} para la voz interna: fragmento omitido (vea el manual)
+
+pt: a voz interna parou
+tr: la voz interna se detuvo
+
+pt: não foi possível tocar o áudio (instale libgtk-4-media-gstreamer e gstreamer1.0-plugins-good)
+tr: no se pudo reproducir el audio (instale libgtk-4-media-gstreamer y gstreamer1.0-plugins-good)

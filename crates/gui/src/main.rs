@@ -24,6 +24,8 @@ mod ssip;
 mod tema;
 mod validacao;
 mod voz;
+#[cfg(target_os = "linux")]
+mod voz_interna;
 
 use std::cell::{Cell, RefCell};
 use std::collections::{HashMap, HashSet, VecDeque};
@@ -421,6 +423,10 @@ struct Tela {
     /// Leitura em voz alta (SAPI 5, só texto puro; R-56).
     voz: voz::Voz,
     lendo: Cell<bool>,
+    /// Linux: aviso da voz interna nesta leitura (trecho pulado), mantido no fim em vez de
+    /// "leitura concluída" para não sumir antes de ser visto.
+    #[cfg(target_os = "linux")]
+    aviso_leitura: RefCell<Option<String>>,
     origem_copia: Cell<&'static str>,
     tempos: RefCell<HashMap<u32, Instant>>,
     busca_inicio: RefCell<Option<Instant>>,
@@ -457,6 +463,18 @@ fn candidatos_renderizador(
     libexec: Option<&Path>,
     home: Option<&Path>,
 ) -> Vec<PathBuf> {
+    candidatos_auxiliar("cps-render", exe, libexec, home)
+}
+
+/// Mesma ordem de busca de [`candidatos_renderizador`] para qualquer processo auxiliar
+/// (`cps-render`, `cps-voz`).
+#[cfg(target_os = "linux")]
+fn candidatos_auxiliar(
+    nome: &str,
+    exe: &Path,
+    libexec: Option<&Path>,
+    home: Option<&Path>,
+) -> Vec<PathBuf> {
     let mut candidatos = Vec::new();
     let mut incluir = |caminho: PathBuf| {
         if !candidatos.contains(&caminho) {
@@ -464,24 +482,22 @@ fn candidatos_renderizador(
         }
     };
     if let Some(dir) = exe.parent() {
-        incluir(dir.join("cps-render"));
+        incluir(dir.join(nome));
         // Layout de prefixo relativo ao próprio executável (<prefixo>/bin/cps →
         // <prefixo>/libexec/countpdfsimple/cps-render): o pacote binário funciona extraído em
         // qualquer pasta, em /opt ou em ~/.local sem recompilar. `current_exe` já resolve links
         // simbólicos (/proc/self/exe), então um link em /usr/local/bin aponta para o prefixo real.
         if let Some(prefixo) = dir.parent() {
-            incluir(prefixo.join("libexec/countpdfsimple/cps-render"));
+            incluir(prefixo.join("libexec/countpdfsimple").join(nome));
         }
     }
     if let Some(dir) = libexec.filter(|d| d.is_absolute()) {
-        incluir(dir.join("cps-render"));
+        incluir(dir.join(nome));
     }
     if let Some(home) = home {
-        incluir(home.join(".local/libexec/countpdfsimple/cps-render"));
+        incluir(home.join(".local/libexec/countpdfsimple").join(nome));
     }
-    incluir(PathBuf::from(
-        "/usr/local/libexec/countpdfsimple/cps-render",
-    ));
+    incluir(Path::new("/usr/local/libexec/countpdfsimple").join(nome));
     candidatos
 }
 
@@ -502,6 +518,99 @@ fn caminho_renderizador() -> Result<PathBuf, String> {
                 lista.join(", ")
             )
         })
+}
+
+/// `cps-voz` (voz interna), procurado como o renderizador. Sem ele, só a voz do sistema.
+#[cfg(target_os = "linux")]
+fn caminho_cps_voz() -> Option<PathBuf> {
+    let exe = std::env::current_exe().ok()?;
+    let home = std::env::var_os("HOME").map(PathBuf::from);
+    let libexec = LIBEXEC_COMPILADO.map(Path::new);
+    candidatos_auxiliar("cps-voz", &exe, libexec, home.as_deref())
+        .into_iter()
+        .find(|c| c.is_file())
+}
+
+/// Como a leitura em voz alta deve escolher a voz, a partir das preferências.
+#[cfg(target_os = "linux")]
+fn config_voz(p: &preferencias::Preferencias) -> voz_interna::Config {
+    let interface = idioma::resolver(p.idioma);
+    voz_interna::Config {
+        interna_sempre: p.leitura.voz_interna,
+        flatpak: voz_interna::em_flatpak(),
+        idioma_fixo: p.leitura.idioma,
+        latino: ::voz::escrita::latino_da_interface(interface.id()),
+        interface_ja: interface == idioma::Idioma::Ja,
+        bin: caminho_cps_voz(),
+        dados: voz_interna::localizar_dados(),
+    }
+}
+
+/// Linux: submenu "Leitura em voz alta" — voz interna e idioma da leitura. No Flatpak a voz
+/// interna é a única, então a opção de forçá-la não aparece.
+#[cfg(target_os = "linux")]
+fn menu_leitura() -> gtk::gio::Menu {
+    let idiomas = gtk::gio::Menu::new();
+    idiomas.append(
+        Some(idioma::t("Automático (pela escrita do texto)")),
+        Some("app.idioma_leitura::auto"),
+    );
+    for i in ::voz::protocolo::Idioma::TODOS {
+        idiomas.append(
+            Some(voz_interna::nome(i)),
+            Some(&format!("app.idioma_leitura::{}", i.codigo())),
+        );
+    }
+    let leitura = gtk::gio::Menu::new();
+    if !voz_interna::em_flatpak() {
+        leitura.append(
+            Some(idioma::t("Usar sempre a voz interna")),
+            Some("app.voz_interna"),
+        );
+    }
+    leitura.append_submenu(Some(idioma::t("Idioma da voz interna")), &idiomas);
+    let secao = gtk::gio::Menu::new();
+    secao.append_submenu(Some(idioma::t("Leitura em voz alta")), &leitura);
+    secao
+}
+
+/// Linux: ações do submenu de leitura; cada mudança vai para as preferências e para a voz.
+#[cfg(target_os = "linux")]
+fn acoes_leitura(app: &adw::Application, tela: &Rc<Tela>) {
+    let p = preferencias::carregar();
+    let interna = gtk::gio::SimpleAction::new_stateful(
+        "voz_interna",
+        None,
+        &p.leitura.voz_interna.to_variant(),
+    );
+    let t = tela.clone();
+    interna.connect_activate(move |acao, _| {
+        let novo = !acao.state().and_then(|v| v.get::<bool>()).unwrap_or(false);
+        acao.set_state(&novo.to_variant());
+        t.mudar_leitura(|l| l.voz_interna = novo);
+    });
+    app.add_action(&interna);
+    let lingua = gtk::gio::SimpleAction::new_stateful(
+        "idioma_leitura",
+        Some(gtk::glib::VariantTy::STRING),
+        &p.leitura.idioma.map_or("auto", |i| i.codigo()).to_variant(),
+    );
+    let t = tela.clone();
+    lingua.connect_change_state(move |acao, estado| {
+        let Some(codigo) = estado.and_then(|v| v.get::<String>()) else {
+            return;
+        };
+        let escolha = match codigo.as_str() {
+            "auto" => None,
+            outro => match ::voz::protocolo::Idioma::de_codigo(outro) {
+                Some(i) => Some(i),
+                None => return,
+            },
+        };
+        acao.set_state(&codigo.to_variant());
+        t.mudar_leitura(|l| l.idioma = escolha);
+    });
+    app.add_action(&lingua);
 }
 
 /// Barra de status quando a leitura em voz alta não tem voz.
@@ -849,6 +958,20 @@ impl Tela {
         self.escala_tela_mudou();
     }
 
+    /// Linux: muda uma escolha da leitura em voz alta, guarda e avisa a voz.
+    #[cfg(target_os = "linux")]
+    fn mudar_leitura(&self, mudar: impl FnOnce(&mut preferencias::Leitura)) {
+        let mut p = preferencias::carregar();
+        mudar(&mut p.leitura);
+        if let Err(e) = preferencias::salvar(&p) {
+            self.status.set_text(&idioma::tf(
+                "Não foi possível guardar a preferência: {}",
+                &[&e],
+            ));
+        }
+        self.voz.configurar(config_voz(&p));
+    }
+
     fn salvar_preferencias(&self) {
         // Relê para não apagar o que outras partes guardaram (ex.: a apresentação).
         let mut p = preferencias::carregar();
@@ -1162,6 +1285,8 @@ impl Tela {
         }
         self.voz.falar(&limpo);
         self.lendo.set(true);
+        #[cfg(target_os = "linux")]
+        self.aviso_leitura.replace(None);
         if cortado {
             self.status.set_text(&idioma::tf(
                 "lendo em voz alta os primeiros {} caracteres — Ctrl+Shift+U ou Esc para parar",
@@ -2175,6 +2300,8 @@ fn montar(app: &adw::Application, sombra: telemetria::Telemetria) -> Rc<Tela> {
         Some("app.copiar"),
     );
     menu.append_section(None, &secao_doc);
+    #[cfg(target_os = "linux")]
+    menu.append_section(None, &menu_leitura());
     let menu_tema = gtk::gio::Menu::new();
     for t in tema::Tema::TODOS {
         menu_tema.append(Some(t.nome()), Some(&format!("app.tema::{}", t.id())));
@@ -2519,6 +2646,8 @@ fn montar(app: &adw::Application, sombra: telemetria::Telemetria) -> Rc<Tela> {
         ler_ao_chegar: Cell::new(false),
         voz: voz::Voz::nova(),
         lendo: Cell::new(false),
+        #[cfg(target_os = "linux")]
+        aviso_leitura: RefCell::new(None),
         origem_copia: Cell::new(""),
         tempos: RefCell::new(HashMap::new()),
         busca_inicio: RefCell::new(None),
@@ -2654,11 +2783,38 @@ fn montar(app: &adw::Application, sombra: telemetria::Telemetria) -> Rc<Tela> {
                 if !t.lendo.replace(false) && concluida {
                     continue;
                 }
+                #[cfg(target_os = "linux")]
+                if let Some(aviso) = t.aviso_leitura.take().filter(|_| concluida) {
+                    t.status
+                        .set_text(&format!("{} — {aviso}", idioma::t("leitura concluída")));
+                    continue;
+                }
                 t.status.set_text(if concluida {
                     idioma::t("leitura concluída")
                 } else {
                     voz_indisponivel()
                 });
+            }
+        });
+    }
+    // Linux: voz interna — escolha da voz e avisos (idioma que falta, processo parado, sem som).
+    #[cfg(target_os = "linux")]
+    {
+        tela.voz.configurar(config_voz(&preferencias::carregar()));
+        let t = tela.clone();
+        let falhas = tela.voz.falhas.clone();
+        gtk::glib::spawn_future_local(async move {
+            while let Ok(falha) = falhas.recv().await {
+                if !t.lendo.get() {
+                    continue;
+                }
+                let msg = falha.mensagem();
+                if falha.interrompe() {
+                    t.lendo.set(false);
+                } else {
+                    t.aviso_leitura.replace(Some(msg.clone()));
+                }
+                t.status.set_text(&msg);
             }
         });
     }
@@ -2931,6 +3087,8 @@ fn montar(app: &adw::Application, sombra: telemetria::Telemetria) -> Rc<Tela> {
         }
     });
     app.add_action(&acao_idioma);
+    #[cfg(target_os = "linux")]
+    acoes_leitura(app, &tela);
 
     let acao_visao = gtk::gio::SimpleAction::new_stateful(
         "visao",

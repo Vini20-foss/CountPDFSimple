@@ -538,3 +538,27 @@ tr: В предпросмотре показаны первые {} страни�
 
 pt: Abrindo o documento… A primeira abertura depois de instalar ou atualizar leva alguns segundos enquanto o Windows verifica os arquivos novos. É normal e não se repete.
 tr: Открытие документа… Первое открытие после установки или обновления занимает несколько секунд, пока Windows проверяет новые файлы. Это нормально и больше не повторится.
+
+pt: Leitura em voz alta
+tr: Чтение вслух
+
+pt: Usar sempre a voz interna
+tr: Всегда использовать встроенный голос
+
+pt: Idioma da voz interna
+tr: Язык встроенного голоса
+
+pt: Automático (pela escrita do texto)
+tr: Автоматически (по письменности текста)
+
+pt: a voz interna não está instalada (veja Ler em voz alta no Linux, no manual)
+tr: встроенный голос не установлен (см. «Чтение вслух в Linux» в руководстве)
+
+pt: falta o idioma {} para a voz interna — trecho pulado (veja o manual)
+tr: для встроенного голоса нет языка: {} — фрагмент пропущен (см. руководство)
+
+pt: a voz interna parou
+tr: встроенный голос остановился
+
+pt: não foi possível tocar o áudio (instale libgtk-4-media-gstreamer e gstreamer1.0-plugins-good)
+tr: не удалось воспроизвести звук (установите libgtk-4-media-gstreamer и gstreamer1.0-plugins-good)

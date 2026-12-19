@@ -60,6 +60,11 @@ impl Idioma {
         Idioma::TODOS.into_iter().find(|i| *i as u8 == v)
     }
 
+    /// Inverso de [`Idioma::codigo`].
+    pub fn de_codigo(codigo: &str) -> Option<Idioma> {
+        Idioma::TODOS.into_iter().find(|i| i.codigo() == codigo)
+    }
+
     /// Código curto, o mesmo dos pacotes de idioma (`cps-voz-<código>-<versão>.cpsvoz`).
     pub fn codigo(self) -> &'static str {
         match self {

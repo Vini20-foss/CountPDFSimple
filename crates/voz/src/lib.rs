@@ -9,6 +9,7 @@
 //! - [`texto`]: limpeza e divisão do texto em trechos (GUI).
 //! - [`audio`]: recebe o memfd e monta o WAV que o GTK toca (GUI).
 //! - [`cliente`]: inicia e conversa com o `cps-voz` (GUI).
+//! - [`escrita`]: idioma de cada trecho pela escrita Unicode (GUI).
 //! - `motor` (feature `motor`): FFI do espeak-ng, só no `cps-voz`.
 //!
 //! Fora do Linux este crate é vazio: no Windows a voz é o SAPI (`gui/src/voz.rs`).
@@ -18,6 +19,7 @@
 
 pub mod audio;
 pub mod cliente;
+pub mod escrita;
 #[cfg(feature = "motor")]
 pub mod motor;
 pub mod protocolo;

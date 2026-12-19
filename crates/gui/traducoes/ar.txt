@@ -538,3 +538,27 @@ tr: تعرض المعاينة أول {} صفحة؛ وستُطبع جميع ال�
 
 pt: Abrindo o documento… A primeira abertura depois de instalar ou atualizar leva alguns segundos enquanto o Windows verifica os arquivos novos. É normal e não se repete.
 tr: جارٍ فتح المستند… يستغرق الفتح الأول بعد التثبيت أو التحديث بضع ثوانٍ بينما يفحص Windows الملفات الجديدة. هذا أمر طبيعي ولا يتكرر.
+
+pt: Leitura em voz alta
+tr: القراءة بصوت عالٍ
+
+pt: Usar sempre a voz interna
+tr: استخدام الصوت المدمج دائمًا
+
+pt: Idioma da voz interna
+tr: لغة الصوت المدمج
+
+pt: Automático (pela escrita do texto)
+tr: تلقائي (حسب كتابة النص)
+
+pt: a voz interna não está instalada (veja Ler em voz alta no Linux, no manual)
+tr: الصوت المدمج غير مثبّت (راجع «القراءة بصوت عالٍ في لينكس» في الدليل)
+
+pt: falta o idioma {} para a voz interna — trecho pulado (veja o manual)
+tr: لغة {} غير متوفرة للصوت المدمج — تم تخطي المقطع (راجع الدليل)
+
+pt: a voz interna parou
+tr: توقف الصوت المدمج
+
+pt: não foi possível tocar o áudio (instale libgtk-4-media-gstreamer e gstreamer1.0-plugins-good)
+tr: تعذّر تشغيل الصوت (ثبّت libgtk-4-media-gstreamer و gstreamer1.0-plugins-good)

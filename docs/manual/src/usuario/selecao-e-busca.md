@@ -76,6 +76,38 @@ serviço não estiver rodando, o leitor o inicia na primeira leitura.
 - Parar (`Esc`, `Ctrl+Shift+U` ou fechar o leitor) cala **só a leitura do CountPDFSimple**: a fala
   do leitor de tela, se você usa um, continua.
 
+#### Voz interna (sem speech-dispatcher)
+
+Sem o speech-dispatcher, o leitor usa a **voz interna**, se ela estiver instalada: o motor
+espeak-ng roda num processo separado, sem rede e sem acesso aos seus arquivos, e o som sai pelo
+GTK (precisa de `libgtk-4-media-gstreamer` e `gstreamer1.0-plugins-good` no Ubuntu e Debian).
+
+> Por enquanto a voz interna só existe para quem compila o leitor: `scripts/voz/construir-espeak.sh`
+> e depois `cargo build -p voz --features motor`. Os pacotes do leitor e os pacotes de idioma
+> para baixar à parte ainda vão chegar.
+
+No menu (☰) → **Leitura em voz alta**:
+
+- **Usar sempre a voz interna**: não tenta o speech-dispatcher. Desligado por padrão. No
+  Flatpak a voz interna é a única, e a opção não aparece.
+- **Idioma da voz interna**: **Automático** escolhe por frase pela escrita do texto (cirílico →
+  russo, árabe, devanágari → hindi, hangul → coreano, kana → japonês, ideogramas → chinês). A
+  escrita latina não separa português, inglês e espanhol: vale o idioma da interface (ou
+  português). Para ler um texto em inglês com a interface em português, escolha **English**.
+
+O leitor procura a pasta da voz (`espeak-ng-data`, a que tem o arquivo `phontab`), nesta ordem:
+
+1. `<prefixo>/share/countpdfsimple/voz/espeak-ng-data`, ao lado de onde o leitor está instalado;
+2. `~/.local/share/countpdfsimple/voz/espeak-ng-data`;
+3. `/usr/local/share/countpdfsimple/voz/espeak-ng-data`.
+
+| Mensagem no rodapé | O que fazer |
+|---|---|
+| a voz interna não está instalada | instale o speech-dispatcher (acima) ou a voz interna |
+| falta o idioma … para a voz interna — trecho pulado | o dicionário desse idioma (`xx_dict`) não está na pasta da voz; o resto é lido |
+| não foi possível tocar o áudio | instale `libgtk-4-media-gstreamer` e `gstreamer1.0-plugins-good` |
+| a voz interna parou | o processo da voz terminou; peça a leitura de novo |
+
 ## Mover a página com a seleção ativa
 
 O botão esquerdo seleciona; para mover o documento:

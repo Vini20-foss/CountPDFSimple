@@ -538,3 +538,27 @@ tr: 预览仅显示前 {} 页；所有页面都会打印。
 
 pt: Abrindo o documento… A primeira abertura depois de instalar ou atualizar leva alguns segundos enquanto o Windows verifica os arquivos novos. É normal e não se repete.
 tr: 正在打开文档… 安装或更新后第一次打开需要几秒钟，因为 Windows 正在检查新文件。这是正常现象，不会再次发生。
+
+pt: Leitura em voz alta
+tr: 朗读
+
+pt: Usar sempre a voz interna
+tr: 始终使用内置语音
+
+pt: Idioma da voz interna
+tr: 内置语音的语言
+
+pt: Automático (pela escrita do texto)
+tr: 自动（按文字的书写系统）
+
+pt: a voz interna não está instalada (veja Ler em voz alta no Linux, no manual)
+tr: 未安装内置语音（参见手册中的“在 Linux 上朗读”）
+
+pt: falta o idioma {} para a voz interna — trecho pulado (veja o manual)
+tr: 内置语音缺少{}语言——已跳过该段（参见手册）
+
+pt: a voz interna parou
+tr: 内置语音已停止
+
+pt: não foi possível tocar o áudio (instale libgtk-4-media-gstreamer e gstreamer1.0-plugins-good)
+tr: 无法播放音频（请安装 libgtk-4-media-gstreamer 和 gstreamer1.0-plugins-good）

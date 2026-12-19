@@ -538,3 +538,27 @@ tr: 미리 보기에는 처음 {}쪽만 표시됩니다. 모든 페이지가 인
 
 pt: Abrindo o documento… A primeira abertura depois de instalar ou atualizar leva alguns segundos enquanto o Windows verifica os arquivos novos. É normal e não se repete.
 tr: 문서를 여는 중… 설치하거나 업데이트한 뒤 처음 열 때는 Windows가 새 파일을 확인하느라 몇 초가 걸립니다. 정상이며 다시 반복되지 않습니다.
+
+pt: Leitura em voz alta
+tr: 소리 내어 읽기
+
+pt: Usar sempre a voz interna
+tr: 항상 내장 음성 사용
+
+pt: Idioma da voz interna
+tr: 내장 음성 언어
+
+pt: Automático (pela escrita do texto)
+tr: 자동(텍스트의 문자 체계에 따라)
+
+pt: a voz interna não está instalada (veja Ler em voz alta no Linux, no manual)
+tr: 내장 음성이 설치되어 있지 않습니다(설명서의 'Linux에서 소리 내어 읽기' 참조)
+
+pt: falta o idioma {} para a voz interna — trecho pulado (veja o manual)
+tr: 내장 음성에 {} 언어가 없습니다 — 해당 부분을 건너뜀(설명서 참조)
+
+pt: a voz interna parou
+tr: 내장 음성이 멈췄습니다
+
+pt: não foi possível tocar o áudio (instale libgtk-4-media-gstreamer e gstreamer1.0-plugins-good)
+tr: 오디오를 재생할 수 없습니다(libgtk-4-media-gstreamer와 gstreamer1.0-plugins-good를 설치하세요)

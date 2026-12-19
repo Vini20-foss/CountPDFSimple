@@ -20,6 +20,8 @@ libadwaita = { version = "0.9", features = ["v1_5", "gtk_v4_10"] }
 
 [target.'cfg(target_os = "linux")'.dependencies]
 libc = "0.2"
+# Voz própria (camada 2): só o lado da GUI, sem o motor (ver crates/voz).
+voz = { path = "../voz" }
 
 [target.'cfg(windows)'.dependencies]
 confinamento = { path = "../confinamento" }

@@ -538,3 +538,27 @@ tr: プレビューには最初の {} ページが表示されます。すべて
 
 pt: Abrindo o documento… A primeira abertura depois de instalar ou atualizar leva alguns segundos enquanto o Windows verifica os arquivos novos. É normal e não se repete.
 tr: 文書を開いています… インストールまたは更新後の最初の起動では、Windows が新しいファイルを確認するため数秒かかります。これは正常で、次回以降は起こりません。
+
+pt: Leitura em voz alta
+tr: 読み上げ
+
+pt: Usar sempre a voz interna
+tr: 常に内蔵音声を使う
+
+pt: Idioma da voz interna
+tr: 内蔵音声の言語
+
+pt: Automático (pela escrita do texto)
+tr: 自動（テキストの文字体系で判定）
+
+pt: a voz interna não está instalada (veja Ler em voz alta no Linux, no manual)
+tr: 内蔵音声がインストールされていません（マニュアルの「Linux での読み上げ」を参照）
+
+pt: falta o idioma {} para a voz interna — trecho pulado (veja o manual)
+tr: 内蔵音声に {} の言語がありません — この部分を飛ばしました（マニュアルを参照）
+
+pt: a voz interna parou
+tr: 内蔵音声が停止しました
+
+pt: não foi possível tocar o áudio (instale libgtk-4-media-gstreamer e gstreamer1.0-plugins-good)
+tr: 音声を再生できません（libgtk-4-media-gstreamer と gstreamer1.0-plugins-good をインストールしてください）

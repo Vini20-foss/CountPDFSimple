@@ -538,3 +538,27 @@ tr: पूर्वावलोकन में पहले {} पृष्ठ 
 
 pt: Abrindo o documento… A primeira abertura depois de instalar ou atualizar leva alguns segundos enquanto o Windows verifica os arquivos novos. É normal e não se repete.
 tr: दस्तावेज़ खोला जा रहा है… इंस्टॉल या अपडेट के बाद पहली बार खोलने में कुछ सेकंड लगते हैं, क्योंकि Windows नई फ़ाइलों की जाँच करता है। यह सामान्य है और दोबारा नहीं होता।
+
+pt: Leitura em voz alta
+tr: ज़ोर से पढ़ना
+
+pt: Usar sempre a voz interna
+tr: हमेशा अंतर्निहित आवाज़ का उपयोग करें
+
+pt: Idioma da voz interna
+tr: अंतर्निहित आवाज़ की भाषा
+
+pt: Automático (pela escrita do texto)
+tr: स्वचालित (पाठ की लिपि के अनुसार)
+
+pt: a voz interna não está instalada (veja Ler em voz alta no Linux, no manual)
+tr: अंतर्निहित आवाज़ इंस्टॉल नहीं है (मैनुअल में 'Linux पर ज़ोर से पढ़ना' देखें)
+
+pt: falta o idioma {} para a voz interna — trecho pulado (veja o manual)
+tr: अंतर्निहित आवाज़ के लिए {} भाषा नहीं है — अंश छोड़ा गया (मैनुअल देखें)
+
+pt: a voz interna parou
+tr: अंतर्निहित आवाज़ रुक गई
+
+pt: não foi possível tocar o áudio (instale libgtk-4-media-gstreamer e gstreamer1.0-plugins-good)
+tr: ऑडियो नहीं चलाया जा सका (libgtk-4-media-gstreamer और gstreamer1.0-plugins-good इंस्टॉल करें)

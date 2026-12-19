@@ -62,11 +62,31 @@ pub fn trechos(texto: &str, max: usize) -> Vec<String> {
     saida
 }
 
+/// Frases de `texto` (já limpo): corta depois de cada fim de frase; frase maior que `max`
+/// é dividida como em [`trechos`].
+pub fn frases(texto: &str, max: usize) -> Vec<String> {
+    let mut saida = Vec::new();
+    let mut inicio = 0;
+    for (i, c) in texto.char_indices() {
+        if eh_fim_de_frase(c) {
+            let fim = i + c.len_utf8();
+            saida.extend(trechos(&texto[inicio..fim], max));
+            inicio = fim;
+        }
+    }
+    saida.extend(trechos(&texto[inicio..], max));
+    saida
+}
+
+fn eh_fim_de_frase(c: char) -> bool {
+    matches!(c, '.' | '!' | '?' | ';' | '\n' | '。' | '！' | '？' | '।')
+}
+
 fn ultimo_fim_de_frase(janela: &str) -> Option<usize> {
     janela
         .char_indices()
         .rev()
-        .find(|(_, c)| matches!(c, '.' | '!' | '?' | ';' | '\n' | '。' | '！' | '？' | '।'))
+        .find(|(_, c)| eh_fim_de_frase(*c))
         .map(|(i, c)| i + c.len_utf8())
 }
 
@@ -114,6 +134,14 @@ mod tests {
         let v = trechos(&"ж".repeat(10), 5);
         assert!(v.iter().all(|x| x.len() <= 5 && !x.is_empty()));
         assert_eq!(v.concat(), "ж".repeat(10));
+    }
+
+    #[test]
+    fn frases_separam_cada_fim_e_respeitam_o_maximo() {
+        assert_eq!(frases("Um. Dois! Três", 100), ["Um.", "Dois!", "Três"]);
+        assert_eq!(frases("你好。世界。", 100), ["你好。", "世界。"]);
+        let longa = format!("{}.", "palavra ".repeat(50));
+        assert!(frases(&longa, 64).iter().all(|f| f.len() <= 64));
     }
 
     #[test]

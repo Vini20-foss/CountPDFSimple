@@ -538,3 +538,27 @@ tr: The preview shows the first {} pages; all of them will be printed.
 
 pt: Abrindo o documento… A primeira abertura depois de instalar ou atualizar leva alguns segundos enquanto o Windows verifica os arquivos novos. É normal e não se repete.
 tr: Opening the document… The first time after installing or updating takes a few seconds while Windows checks the new files. This is normal and does not happen again.
+
+pt: Leitura em voz alta
+tr: Read aloud
+
+pt: Usar sempre a voz interna
+tr: Always use the built-in voice
+
+pt: Idioma da voz interna
+tr: Built-in voice language
+
+pt: Automático (pela escrita do texto)
+tr: Automatic (by the text's script)
+
+pt: a voz interna não está instalada (veja Ler em voz alta no Linux, no manual)
+tr: the built-in voice is not installed (see Read aloud on Linux, in the manual)
+
+pt: falta o idioma {} para a voz interna — trecho pulado (veja o manual)
+tr: the {} language is missing for the built-in voice — passage skipped (see the manual)
+
+pt: a voz interna parou
+tr: the built-in voice stopped
+
+pt: não foi possível tocar o áudio (instale libgtk-4-media-gstreamer e gstreamer1.0-plugins-good)
+tr: could not play the audio (install libgtk-4-media-gstreamer and gstreamer1.0-plugins-good)
