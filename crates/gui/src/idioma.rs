@@ -89,6 +89,7 @@ impl Idioma {
     /// simplificados: no chinês, "页" e "这" saíam com outro desenho. Nos idiomas com
     /// ideogramas a fonte do idioma vem antes da Segoe UI. Todas vêm no Windows 10 e 11, e o menu
     /// de idiomas mostra os nomes de todos, então a lista traz todas (EP-CPS-52).
+    #[cfg_attr(not(windows), allow(dead_code))]
     pub fn fontes_windows(self) -> &'static str {
         match self {
             Idioma::ZhHans => {

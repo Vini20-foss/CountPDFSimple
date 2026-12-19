@@ -8,6 +8,10 @@
 //!   volta a achar seus arquivos ao lado das próprias DLLs, na pasta protegida do programa.
 //! - [`conferir`]: se o usuário comum consegue alterar a pasta do programa, um malware sem
 //!   privilégio também consegue, e o leitor mostra um aviso permanente.
+//!
+//! Fora do Windows quase nada daqui é usado (`conferir` devolve `NaoConferida`): no Linux a
+//! instalação é do gerenciador de pacotes e a busca de bibliotecas é a do sistema.
+#![cfg_attr(not(windows), allow(dead_code))]
 
 use std::path::Path;
 
@@ -257,6 +261,8 @@ mod tests {
         );
     }
 
+    // Caminhos com `\`, como o Windows os mostra; o `join` do Linux usaria `/`.
+    #[cfg(windows)]
     #[test]
     fn arquivos_conferidos_acha_exe_dll_e_cache() {
         let raiz = std::env::temp_dir().join(format!("cps-conferidos-{}", std::process::id()));

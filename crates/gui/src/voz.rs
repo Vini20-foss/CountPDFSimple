@@ -58,6 +58,8 @@ pub fn texto_para_voz(texto: &str) -> (String, bool) {
 }
 
 /// Pedido para a thread da voz.
+// Fora do Windows o texto não é lido: a thread só responde que não há voz.
+#[cfg_attr(not(windows), allow(dead_code))]
 enum Pedido {
     Falar(Vec<u16>),
     Parar,
