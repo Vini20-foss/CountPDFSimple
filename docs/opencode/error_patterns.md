@@ -424,4 +424,12 @@ O contador "1 / 4" só tem números e "/", que o algoritmo bidi trata como sem d
 parágrafo da direita para a esquerda (interface em árabe) a sequência sai "4 / 1", e parece a
 página 4 de 1. Os testes de tradução não pegam (a frase nem passa pelo catálogo); apareceu numa
 captura de tela. Regra: texto montado só com números e pontuação vai por `idioma::contador` ou
-outro isolamento LTR (U+2066 … U+2069); conferir cada tela nova também em árabe.
+outro isolamento LTR (U+2066 … U+2069); conferir cada tela nova também em árabe.## EP-CPS-60 renderizador criado em thread que termina (Linux) — CORRIGIDO (19/12)
+A correção do EP-CPS-51 subiu o renderizador numa thread descartável. No Linux ele pede
+`PR_SET_PDEATHSIG` (SIGKILL) e o kernel chama de "pai" a **thread** que fez o fork, não o
+processo: a thread terminava logo depois do `Abrir`, o renderizador levava SIGKILL e o primeiro
+tile falhava com "enviar: Broken pipe" — página em branco em todo documento. A versão Windows
+(sem PDEATHSIG; o job object amarra ao processo) não mostrava nada; os testes de unidade também
+não (só a GUI de verdade abre por essa thread). Achado num teste de fumaça com Xvfb. Regra: a
+thread que cria um renderizador vive tanto quanto ele (no documento, ela mesma atende os pedidos:
+`Trabalho::servir`); conferir a GUI real no Linux depois de mexer em thread ou processo.

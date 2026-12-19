@@ -88,6 +88,9 @@ O formato segue o [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/), e
 
 ### Corrigido
 
+- No Linux, a página ficava em branco ao abrir qualquer documento ("renderizador encerrou
+  (enviar: Broken pipe)"): o renderizador nascia numa thread que terminava logo depois de abrir,
+  e o Linux o encerrava junto com ela (EP-CPS-60). Só o Linux era afetado.
 - Em árabe, o contador de páginas aparecia invertido ("4 / 1" na página 1 de 4), no rodapé e na
   barra da apresentação.
 - Pré-visualização de impressão: fechar não soltava o renderizador nem a memória das páginas
