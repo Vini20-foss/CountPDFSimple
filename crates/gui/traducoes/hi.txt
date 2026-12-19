@@ -524,6 +524,9 @@ tr: पढ़ना पूरा हुआ
 pt: a voz do Windows não está disponível
 tr: Windows की आवाज़ उपलब्ध नहीं है
 
+pt: nenhuma voz do sistema encontrada (instale o speech-dispatcher)
+tr: सिस्टम की कोई आवाज़ नहीं मिली (speech-dispatcher इंस्टॉल करें)
+
 pt: A impressão anterior ainda está aberta.
 tr: पिछला प्रिंट अभी भी खुला है।
 

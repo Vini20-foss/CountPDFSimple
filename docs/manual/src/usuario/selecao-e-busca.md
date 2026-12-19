@@ -22,8 +22,9 @@ selecionada**. O rodapé mostra só o começo da seleção, sem caracteres invis
 ## Ler em voz alta
 
 Para quem tem baixa visão ou prefere ouvir: selecione o texto e use **botão direito → Ler em voz
-alta** ou `Ctrl+Shift+U`. O texto é lido pela voz do próprio Windows (a mesma do Narrador), sem
-internet e sem programa extra.
+alta** ou `Ctrl+Shift+U`. O texto é lido pela voz do próprio sistema, sem internet: no Windows,
+a mesma do Narrador, sem programa extra; no Linux, o **speech-dispatcher**, a mesma do leitor de
+tela Orca (veja [No Linux](#no-linux), logo abaixo).
 
 ![Botão direito sobre a seleção: Copiar, Ler em voz alta, Limpar seleção](../imagens/windows/ler-em-voz-alta.png)
 
@@ -41,6 +42,39 @@ internet e sem programa extra.
 
 A janela do leitor em si ainda não é lida pelo Narrador ou por outros leitores de tela: o GTK no
 Windows não expõe a interface para eles (R-56).
+
+### No Linux
+
+No Linux a leitura usa o **speech-dispatcher**, o serviço de voz do desktop. Muitas instalações
+de desktop já o trazem (o Ubuntu traz, junto com o leitor de tela Orca); outras não. Se o rodapé
+mostrar **nenhuma voz do sistema encontrada (instale o speech-dispatcher)**, instale o serviço e
+uma voz:
+
+| Distribuição | Comando |
+|---|---|
+| Ubuntu, Debian, Mint | `sudo apt install speech-dispatcher speech-dispatcher-espeak-ng` |
+| Fedora | `sudo dnf install speech-dispatcher speech-dispatcher-espeak-ng` |
+| Arch, Manjaro | `sudo pacman -S speech-dispatcher espeak-ng` |
+
+Depois, confira fora do leitor, num terminal:
+
+```bash
+spd-say "teste de voz"
+```
+
+Se ouvir a frase, o leitor também vai ler. Não precisa reiniciar o computador nem o leitor; se o
+serviço não estiver rodando, o leitor o inicia na primeira leitura.
+
+- **Voz, idioma, velocidade e volume** são os do speech-dispatcher, para todos os programas. Para
+  mudar: `spd-conf` (no Ubuntu e Debian vem no pacote `python3-speechd`) ou o arquivo
+  `~/.config/speech-dispatcher/speechd.conf`. O espeak-ng já traz vozes de dezenas de idiomas,
+  português incluído; vozes mais naturais existem como outros módulos do speech-dispatcher, nos
+  pacotes da sua distribuição.
+- O leitor **só conversa com o serviço do próprio usuário**, por um arquivo de comunicação local
+  (socket em `$XDG_RUNTIME_DIR/speech-dispatcher/`). Um serviço configurado para rede
+  (`SPEECHD_ADDRESS=inet_socket:…`) é recusado: o texto do documento não sai da máquina.
+- Parar (`Esc`, `Ctrl+Shift+U` ou fechar o leitor) cala **só a leitura do CountPDFSimple**: a fala
+  do leitor de tela, se você usa um, continua.
 
 ## Mover a página com a seleção ativa
 

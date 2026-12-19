@@ -66,7 +66,7 @@ Version: $versao
 Architecture: $arq_deb
 Maintainer: CountPDFSimple <https://github.com/Vini20-foss/CountPDFSimple>
 Depends: $depende
-Recommends: fonts-dejavu-core
+Recommends: fonts-dejavu-core, speech-dispatcher, speech-dispatcher-espeak-ng
 Section: graphics
 Priority: optional
 Homepage: https://github.com/Vini20-foss/CountPDFSimple

@@ -16,6 +16,8 @@
 | aviso de JavaScript num PDF sem script | detecção conservadora: erra para o lado do aviso | o documento abre normalmente; veja [Conteúdo ativo](conteudo-ativo.md#como-o-javascript-é-detectado) |
 | fonte da interface monoespaçada | configuração global do GTK (`gtk-font-name`) | não é do leitor |
 | ícone não aparece no menu do KDE Plasma | o Plasma só relê pastas de ícones ao iniciar | saia e entre na sessão |
+| Linux: "nenhuma voz do sistema encontrada" ao ler em voz alta | speech-dispatcher ou voz não instalados, autospawn desligado ou `SPEECHD_ADDRESS` de rede | instale e teste com `spd-say`, veja [Ler em voz alta no Linux](selecao-e-busca.md#no-linux) |
+| Linux: "leitura concluída" sem som | o speech-dispatcher roda, mas sem módulo de voz ou sem saída de áudio | `spd-say "teste"` deve soar; instale `speech-dispatcher-espeak-ng` (ou `espeak-ng` no Arch) |
 
 ## Relatar problema
 

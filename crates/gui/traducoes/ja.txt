@@ -524,6 +524,9 @@ tr: 読み上げが終わりました
 pt: a voz do Windows não está disponível
 tr: Windows の音声を利用できません
 
+pt: nenhuma voz do sistema encontrada (instale o speech-dispatcher)
+tr: システムの音声が見つかりません（speech-dispatcher をインストールしてください）
+
 pt: A impressão anterior ainda está aberta.
 tr: 前の印刷がまだ開いています。
 

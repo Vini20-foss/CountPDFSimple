@@ -33,7 +33,8 @@ No Linux o desenho é o mesmo, com **Landlock** e **seccomp** no lugar do AppCon
 - Rolagem contínua, zoom de 25% a 800% com renderização em ladrilhos e cache.
 - Painel de miniaturas, salto por número de página.
 - Seleção e cópia de texto, busca com destaque.
-- **Ler em voz alta** o texto selecionado, com a voz do Windows.
+- **Ler em voz alta** o texto selecionado, com a voz do sistema (Windows: a do Narrador; Linux: o
+  speech-dispatcher).
 - Temas (claro, escuro, leitura confortável, neon) e **ajuste de visão** para daltonismo, alto
   contraste e tons de cinza.
 - **Imprimir** com pré-visualização e **modo apresentação** em tela cheia.

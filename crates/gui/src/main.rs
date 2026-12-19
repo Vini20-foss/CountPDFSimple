@@ -19,6 +19,8 @@ mod instalacao;
 mod plataforma;
 mod preferencias;
 mod relato;
+#[cfg(target_os = "linux")]
+mod ssip;
 mod tema;
 mod validacao;
 mod voz;
@@ -500,6 +502,17 @@ fn caminho_renderizador() -> Result<PathBuf, String> {
                 lista.join(", ")
             )
         })
+}
+
+/// Barra de status quando a leitura em voz alta não tem voz.
+#[cfg(windows)]
+fn voz_indisponivel() -> &'static str {
+    idioma::t("a voz do Windows não está disponível")
+}
+
+#[cfg(not(windows))]
+fn voz_indisponivel() -> &'static str {
+    idioma::t("nenhuma voz do sistema encontrada (instale o speech-dispatcher)")
 }
 
 /// No Windows o renderizador só é procurado ao lado do `cps.exe`, na pasta do programa
@@ -2644,7 +2657,7 @@ fn montar(app: &adw::Application, sombra: telemetria::Telemetria) -> Rc<Tela> {
                 t.status.set_text(if concluida {
                     idioma::t("leitura concluída")
                 } else {
-                    idioma::t("a voz do Windows não está disponível")
+                    voz_indisponivel()
                 });
             }
         });
@@ -3379,6 +3392,14 @@ fn main() {
     // Com HANDLES_OPEN o GApplication entrega o argumento em `open`; a GUI segue abrindo só
     // o descritor e nunca passa o caminho ao renderizador.
     app.run();
+
+    // No Linux a voz é outro processo (speech-dispatcher) e seguiria lendo depois do fim.
+    #[cfg(target_os = "linux")]
+    TELA.with(|t| {
+        if let Some(tela) = t.borrow().as_ref() {
+            tela.voz.encerrar();
+        }
+    });
 
     if principal.get()
         && let Some(pasta) = falha::pasta()

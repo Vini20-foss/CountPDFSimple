@@ -9,6 +9,11 @@ O formato segue o [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/), e
 
 ### Adicionado
 
+- **Ler em voz alta no Linux**, pela voz do sistema (speech-dispatcher, a mesma do leitor de tela
+  Orca), sem dependência nova e sem rede. Texto puro conferido antes de ler, só o serviço do
+  próprio usuário, e parar ou fechar o leitor cala só a leitura dele. Sem o serviço, o rodapé
+  diz como instalar; o manual traz os comandos por distribuição. O `.deb` recomenda
+  `speech-dispatcher` e `speech-dispatcher-espeak-ng`.
 - A primeira abertura depois de instalar ou atualizar, que leva alguns segundos enquanto o Windows
   verifica os arquivos novos, agora é explicada na barra de status e no manual; aberto sem
   documento, o leitor já prepara o renderizador isolado em segundo plano.

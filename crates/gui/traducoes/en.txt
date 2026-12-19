@@ -524,6 +524,9 @@ tr: reading finished
 pt: a voz do Windows não está disponível
 tr: the Windows voice is not available
 
+pt: nenhuma voz do sistema encontrada (instale o speech-dispatcher)
+tr: no system voice found (install speech-dispatcher)
+
 pt: A impressão anterior ainda está aberta.
 tr: The previous print is still open.
 

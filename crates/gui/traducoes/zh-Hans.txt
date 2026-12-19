@@ -524,6 +524,9 @@ tr: 朗读完成
 pt: a voz do Windows não está disponível
 tr: Windows 语音不可用
 
+pt: nenhuma voz do sistema encontrada (instale o speech-dispatcher)
+tr: 未找到系统语音（请安装 speech-dispatcher）
+
 pt: A impressão anterior ainda está aberta.
 tr: 上一个打印任务仍处于打开状态。
 

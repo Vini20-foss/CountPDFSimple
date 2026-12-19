@@ -524,6 +524,9 @@ tr: 읽기를 마쳤습니다
 pt: a voz do Windows não está disponível
 tr: Windows 음성을 사용할 수 없습니다
 
+pt: nenhuma voz do sistema encontrada (instale o speech-dispatcher)
+tr: 시스템 음성을 찾을 수 없습니다(speech-dispatcher를 설치하세요)
+
 pt: A impressão anterior ainda está aberta.
 tr: 이전 인쇄가 아직 열려 있습니다.
 

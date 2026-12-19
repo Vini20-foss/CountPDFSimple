@@ -35,7 +35,7 @@ Problemas do próprio pacote, corrigidos na importação:
 | Relatar problema | `relato.rs` | **Funciona.** Abre o navegador pelo `GtkUriLauncher` (portal no Flatpak) | compilado e testado em unidade |
 | Registro de falha da interface | `falha.rs` | **Parcial.** Pânico do Rust e a marca de sessão aberta funcionam (grava em `$XDG_CONFIG_HOME/CountPDFSimple`); o filtro de exceção nativa é do Windows. Queda em C no Linux é detectada pela marca, sem o código do sinal | código |
 | Preferências guardadas | `preferencias.rs` | **Funciona** (`$XDG_CONFIG_HOME/CountPDFSimple/preferencias.txt`) | medido |
-| **Ler em voz alta** (Ctrl+Shift+U) | `voz.rs` | **Não funciona.** O item aparece no menu, mas a resposta é "a voz do Windows não está disponível": a implementação é SAPI 5 | código |
+| **Ler em voz alta** (Ctrl+Shift+U) | `voz.rs`, `ssip.rs` | **Funciona desde 19/12** pela voz do sistema (speech-dispatcher). Na importação não funcionava: a implementação era só SAPI 5 (veja 5.1) | medido, com áudio gravado |
 | Instalador, ícone no `.exe`, proteção de DLL, limpeza de variáveis, aviso de pasta gravável | `instalacao.rs`, `confinamento/instalacao.rs`, `scripts/windows/` | **Não se aplica.** No Linux a instalação é do gerenciador de pacotes (.deb, Flatpak) e a busca de bibliotecas é a do sistema | — |
 | Sandbox LPAC, desktop próprio, correções de segurança do transporte Windows | `confinamento/windows.rs`, `transporte/windows.rs` | **Não se aplica.** O confinamento Linux (Landlock + seccomp + rlimits) é **idêntico** ao anterior, só mudou de arquivo (`lib.rs` → `linux.rs`) | diff + sondas de fuga |
 | Teste ofensivo com 36 PDFs hostis | `render/tests/hostil_windows.rs` | **Só Windows hoje.** O gerador é portável; só o lançamento do processo é do Windows | código |
@@ -93,21 +93,30 @@ escalas). Ficam para o CI do GitHub.
 
 Em ordem de valor para o usuário:
 
-1. **Ler em voz alta.** É a única função nova que o usuário de Linux enxerga e não consegue usar.
-   Caminho recomendado: o **speech-dispatcher**, o serviço de voz padrão do desktop Linux (o
-   mesmo do leitor de tela Orca), local e sem rede, como o SAPI no Windows.
-   - Falar com ele pelo protocolo SSIP no socket do usuário, sem dependência nova, no lugar do
-     `sapi` de `voz.rs` para fora do Windows. Equivalências: `SPEAK` ≈ `Speak`, `CANCEL self`
-     ≈ `SPF_PURGEBEFORESPEAK`, notificação `END` ≈ fim da leitura.
-   - **Não** usar `spd-say -C`/`-S`: cancelam a fala de todos os clientes, inclusive do leitor de
-     tela de quem depende dele. Cancelar só `self`.
-   - Manter a regra de segurança do SAPI (`SPF_IS_NOT_XML`): SSML desligado, e linha que começa
-     com `.` escapada (`..`), que é o terminador do SSIP.
-   - Flatpak (quando houver manifesto; hoje o repositório só tem o script de exploração do CI):
-     o socket fica em `$XDG_RUNTIME_DIR/speech-dispatcher/` e precisará ser liberado no sandbox.
-     Conferir no runtime GNOME antes de prometer.
-   - Sem speech-dispatcher instalado, a mensagem tem de deixar de citar "a voz do Windows"
-     (hoje aparece assim no Linux). Isso exige uma frase nova nos 9 catálogos.
+1. **Ler em voz alta — camada 1 feita (19/12).** O Linux agora lê pela voz do sistema, o
+   speech-dispatcher (`crates/gui/src/ssip.rs`), sem dependência nova:
+   - texto puro: `SSML_MODE off` é pedido **e conferido** antes de qualquer leitura;
+   - só socket Unix do próprio usuário (`SO_PEERCRED`); `SPEECHD_ADDRESS` de rede é recusado;
+   - parar usa `CANCEL self` (a fala do Orca não é cortada); `.` no começo de linha é escapado;
+   - serviço parado: o leitor o sobe com `/usr/bin/speech-dispatcher --spawn` (caminho fixo; o
+     autospawn desligado pelo usuário é respeitado);
+   - **achado no teste:** o speech-dispatcher continua lendo depois que o cliente desconecta
+     (medido: 14 s de fala após fechar o socket aos 3 s). Sem cuidado, fechar o leitor no meio
+     deixaria a voz lendo o documento sozinha. O leitor agora cancela e espera a confirmação ao
+     sair (`Voz::encerrar`, só no Linux); medido: fechar pelo ✕ cala a voz em menos de 1 s.
+   - Medido de ponta a ponta (Xvfb + PulseAudio nulo, áudio gravado): leitura com som, "leitura
+     concluída" no fim, `Esc` interrompe, serviço parado é iniciado, endereço de rede não lê.
+   - Windows inalterado: o SAPI e o texto dele são os mesmos; só a frase nova do Linux entrou
+     nos 9 catálogos.
+
+   **Camada 2 (não feita): voz própria quando o sistema não tem nenhuma.** Proposta: um
+   processo `cps-voz` com o espeak-ng (GPL-3.0+), confinado como o renderizador (Landlock só para
+   ler as vozes, seccomp sem rede nem `exec`), devolvendo o áudio num memfd selado que a interface
+   confere antes de tocar. Os idiomas podem vir **à parte**, baixados pelo usuário (como os
+   pacotes de voz das distribuições), desde que o manual diga, por distribuição, o que baixar e
+   onde pôr, e o leitor diga no rodapé qual idioma falta. Pontos a decidir antes: a pasta das
+   vozes tem de ser só leitura para o leitor (ou um malware do usuário troca a voz por um arquivo
+   que explore o espeak-ng) e o áudio na GUI pede o módulo de mídia do GTK (GStreamer).
 2. **Fontes dos idiomas no pacote .deb.** Funcionou aqui porque havia fontes de devanágari e CJK
    instaladas. Num sistema mínimo o hindi e o chinês podem sair em quadradinhos — o mesmo
    sintoma do EP-CPS-52 no Windows. O `.deb` não declara fontes; sugerir `Recommends:

@@ -6,6 +6,7 @@
 |---|---|---|
 | `CPS_TELEMETRIA` | `0` | desliga a telemetria local; nenhum arquivo é criado |
 | `CPS_DEBUG_DRAG` | qualquer | imprime no stderr os eventos de arrasto (depuração da interface) |
+| `SPEECHD_ADDRESS` | `unix_socket:<caminho absoluto>` | Linux: socket do speech-dispatcher para ler em voz alta (o padrão é `$XDG_RUNTIME_DIR/speech-dispatcher/speechd.sock`). Qualquer outra forma, como `inet_socket:…`, é recusada e não há voz |
 
 O renderizador **não herda** o ambiente da interface. Ele recebe só `HOME`, `LANG`, `LC_ALL`,
 `LC_CTYPE`, `XDG_CACHE_HOME`, `XDG_CONFIG_HOME`, `XDG_DATA_HOME`, `FONTCONFIG_FILE` e

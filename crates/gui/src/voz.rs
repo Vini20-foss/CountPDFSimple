@@ -1,4 +1,5 @@
-//! Leitura em voz alta do texto selecionado, com as vozes do próprio Windows (SAPI 5).
+//! Leitura em voz alta do texto selecionado, com as vozes do próprio sistema: SAPI 5 no Windows,
+//! speech-dispatcher no Linux ([`crate::ssip`], mesmas regras de texto puro e voz local).
 //!
 //! O texto vem do renderizador confinado, já conferido pela janela (UTF-8 válido, limite de
 //! tamanho), e passa por [`texto_para_voz`] antes de ir para a voz: sem caracteres de controle
@@ -58,11 +59,15 @@ pub fn texto_para_voz(texto: &str) -> (String, bool) {
 }
 
 /// Pedido para a thread da voz.
-// Fora do Windows o texto não é lido: a thread só responde que não há voz.
-#[cfg_attr(not(windows), allow(dead_code))]
+// Sem SAPI nem speech-dispatcher o texto não é lido: a thread só responde que não há voz.
+#[cfg_attr(not(any(windows, target_os = "linux")), allow(dead_code))]
 enum Pedido {
     Falar(Vec<u16>),
     Parar,
+    /// Linux: parar e confirmar antes de o processo sair. O speech-dispatcher é outro processo
+    /// e seguiria lendo o documento depois que o leitor fecha (o SAPI morre com o processo).
+    #[cfg(target_os = "linux")]
+    Encerrar(std::sync::mpsc::Sender<()>),
 }
 
 /// Leitor em voz alta: a voz é criada na primeira leitura.
@@ -91,6 +96,15 @@ impl Voz {
 
     pub fn parar(&self) {
         let _ = self.pedidos.send(Pedido::Parar);
+    }
+
+    /// Para a leitura e espera a confirmação (no máximo 1 s). Chamar quando o leitor fecha.
+    #[cfg(target_os = "linux")]
+    pub fn encerrar(&self) {
+        let (feito, confirmado) = std::sync::mpsc::channel();
+        if self.pedidos.send(Pedido::Encerrar(feito)).is_ok() {
+            let _ = confirmado.recv_timeout(std::time::Duration::from_secs(1));
+        }
     }
 }
 
@@ -282,12 +296,115 @@ mod sapi {
     }
 }
 
-#[cfg(not(windows))]
+/// No Linux a voz é a do sistema, pelo speech-dispatcher ([`crate::ssip`]). O módulo tem o nome
+/// do do Windows para a criação da thread da voz ser a mesma nos dois.
+#[cfg(target_os = "linux")]
+mod sapi {
+    use super::Pedido;
+    use crate::ssip::{Cliente, Evento};
+    use std::sync::mpsc::{Receiver, RecvTimeoutError};
+    use std::time::Duration;
+
+    /// Mesmo contrato da versão Windows: `true` quando a leitura acaba sozinha, `false` quando
+    /// não há voz; uma leitura nova interrompe a anterior; fechar a janela para a fala.
+    pub(super) fn servir(fila: Receiver<Pedido>, avisar: async_channel::Sender<bool>) {
+        let mut cliente: Option<Cliente> = None;
+        // Número da mensagem em leitura, no serviço.
+        let mut atual: Option<u64> = None;
+        loop {
+            match fila.recv_timeout(Duration::from_millis(100)) {
+                Ok(Pedido::Falar(largo)) => {
+                    let fim = largo.iter().position(|&u| u == 0).unwrap_or(largo.len());
+                    let texto = String::from_utf16_lossy(&largo[..fim]);
+                    // Como o SPF_PURGEBEFORESPEAK do Windows: a leitura anterior para antes.
+                    if atual.take().is_some() {
+                        cancelar(&mut cliente);
+                    }
+                    match falar(&mut cliente, &texto) {
+                        Some(id) => atual = Some(id),
+                        None => {
+                            let _ = avisar.send_blocking(false);
+                        }
+                    }
+                }
+                Ok(Pedido::Parar) => {
+                    if atual.take().is_some() {
+                        cancelar(&mut cliente);
+                    }
+                }
+                Ok(Pedido::Encerrar(feito)) => {
+                    fechar(cliente.take(), atual.take());
+                    let _ = feito.send(());
+                    return;
+                }
+                Err(RecvTimeoutError::Timeout) => {
+                    let (Some(id), Some(c)) = (atual, cliente.as_mut()) else {
+                        continue;
+                    };
+                    match c.eventos(Duration::from_millis(1)) {
+                        Ok(eventos) => {
+                            let acabou = eventos.iter().any(
+                                |e| matches!(e, Evento::Fim(m) | Evento::Cancelada(m) if *m == id),
+                            );
+                            if acabou {
+                                atual = None;
+                                let _ = avisar.send_blocking(true);
+                            }
+                        }
+                        // O serviço caiu no meio da leitura.
+                        Err(_) => {
+                            cliente = None;
+                            atual = None;
+                            let _ = avisar.send_blocking(false);
+                        }
+                    }
+                }
+                // A janela fechou.
+                Err(RecvTimeoutError::Disconnected) => break,
+            }
+        }
+        fechar(cliente, atual);
+    }
+
+    /// Cancela a leitura em curso (só a nossa) e encerra a conversa com o serviço.
+    fn fechar(cliente: Option<Cliente>, atual: Option<u64>) {
+        if let Some(mut c) = cliente {
+            if atual.is_some() {
+                let _ = c.cancelar();
+            }
+            c.sair();
+        }
+    }
+
+    /// Lê pela conexão aberta; se ela caiu (serviço reiniciado), tenta uma vez com outra.
+    fn falar(cliente: &mut Option<Cliente>, texto: &str) -> Option<u64> {
+        for _ in 0..2 {
+            if cliente.is_none() {
+                *cliente = Cliente::conectar().ok();
+            }
+            match cliente.as_mut()?.falar(texto) {
+                Ok(id) => return Some(id),
+                Err(_) => *cliente = None,
+            }
+        }
+        None
+    }
+
+    fn cancelar(cliente: &mut Option<Cliente>) {
+        if let Some(c) = cliente.as_mut()
+            && c.cancelar().is_err()
+        {
+            *cliente = None;
+        }
+    }
+}
+
+#[cfg(not(any(windows, target_os = "linux")))]
 mod sapi {
     use super::Pedido;
     use std::sync::mpsc::Receiver;
 
-    /// Fora do Windows não há SAPI: cada pedido de leitura avisa que a voz não existe.
+    /// Sem SAPI nem speech-dispatcher: cada pedido de leitura avisa que a voz não existe.
     pub(super) fn servir(fila: Receiver<Pedido>, avisar: async_channel::Sender<bool>) {
         while let Ok(pedido) = fila.recv() {
             if let Pedido::Falar(_) = pedido {

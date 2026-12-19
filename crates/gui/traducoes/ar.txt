@@ -524,6 +524,9 @@ tr: اكتملت القراءة
 pt: a voz do Windows não está disponível
 tr: صوت Windows غير متاح
 
+pt: nenhuma voz do sistema encontrada (instale o speech-dispatcher)
+tr: لم يُعثر على صوت في النظام (ثبّت speech-dispatcher)
+
 pt: A impressão anterior ainda está aberta.
 tr: لا تزال عملية الطباعة السابقة مفتوحة.
 
