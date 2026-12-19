@@ -218,6 +218,7 @@ A tela Ajuda › Vozes lista: camada em uso (sistema ou interna), idiomas instal
 - `cps-voz` exige a feature `voz-propria`; os scripts do Windows (`scripts/windows/*`) não a
   ativam.
 - `voz.rs`: o `mod sapi` do Windows não é tocado; a camada 2 entra só no `mod` Linux.
+- Flatpak: a detecção de `/.flatpak-info` fica no `mod` Linux; nada disso existe no Windows.
 - Frases novas entram nos 9 catálogos, como na camada 1 (o teste `catalogos_completos`
   exige). O Windows só ganha linhas de catálogo que nunca exibe.
 - CI: o job Windows continua igual; o job Linux ganha uma etapa que compila o motor (com cache
@@ -254,5 +255,11 @@ A tela Ajuda › Vozes lista: camada em uso (sistema ou interna), idiomas instal
    gravada com as outras preferências (entra na fase 2).
 3. ~~Tocar o áudio~~ **Decidido: A (GTK/GStreamer)**; B (libpulse-simple) só se a fase 0
    mostrar que A não toca de memória.
-4. **Flatpak**: embutir a camada 2 como única voz (sem pedir `xdg-run/speech-dispatcher`) ou
-   oferecer as duas?
+4. ~~Flatpak~~ **Decidido: só a voz interna.** O manifesto **não** pede
+   `--filesystem=xdg-run/speech-dispatcher`; o texto do PDF não sai do sandbox para um daemon
+   sem confinamento. Dentro do Flatpak (existe `/.flatpak-info`) a GUI pula a camada 1 em vez de
+   tentar conectar e mandar "instale o speech-dispatcher", que lá não faria sentido. Vem com pt e
+   en; os outros idiomas entram pelo seletor de arquivo do portal. A preferência "usar sempre a
+   voz interna" fica oculta no Flatpak, porque lá ela é a única. Custo aceito: vozes do sistema
+   (as do Orca, por exemplo) não são usadas no Flatpak; o manual diz isso e indica o `.deb` para
+   quem as quer.
