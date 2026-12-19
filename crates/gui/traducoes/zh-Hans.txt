@@ -562,3 +562,60 @@ tr: 内置语音已停止
 
 pt: não foi possível tocar o áudio (instale libgtk-4-media-gstreamer e gstreamer1.0-plugins-good)
 tr: 无法播放音频（请安装 libgtk-4-media-gstreamer 和 gstreamer1.0-plugins-good）
+
+pt: A voz interna não está instalada (veja Ler em voz alta no Linux, no manual).
+tr: 未安装内置语音（参见手册中的“在 Linux 上朗读”）。
+
+pt: Faltam (pacote à parte): {}
+tr: 缺少（需单独的语言包）：{}
+
+pt: Idiomas da voz interna: {}
+tr: 内置语音的语言：{}
+
+pt: Instalar idioma da voz interna
+tr: 为内置语音安装语言
+
+pt: Instalar idioma…
+tr: 安装语言…
+
+pt: Pacote de idioma (.cpsvoz)
+tr: 语言包（.cpsvoz）
+
+pt: Pacotes da versão {} da voz: {}
+tr: 语音版本 {} 的语言包：{}
+
+pt: Pacotes recusados:
+tr: 被拒绝的语言包：
+
+pt: Pasta dos pacotes: {}
+tr: 语言包文件夹：{}
+
+pt: Voz em uso: a do sistema (speech-dispatcher); sem ela, a voz interna.
+tr: 当前语音：系统语音（speech-dispatcher）；没有时使用内置语音。
+
+pt: Voz em uso: só a voz interna.
+tr: 当前语音：仅内置语音。
+
+pt: Vozes da leitura
+tr: 朗读语音
+
+pt: Vozes…
+tr: 语音…
+
+pt: arquivo grande demais para um pacote de idioma
+tr: 文件过大，不是语言包
+
+pt: idioma {} instalado na voz interna
+tr: 已为内置语音安装 {} 语言
+
+pt: não foi possível ler o arquivo
+tr: 无法读取该文件
+
+pt: não há pasta de dados do usuário (HOME)
+tr: 没有用户数据文件夹（HOME）
+
+pt: não é um pacote de idioma da versão {} (arquivo corrompido, adulterado ou de outro programa)
+tr: 不是版本 {} 的语言包（文件已损坏、被篡改或来自其他程序）
+
+pt: o pacote {} é da versão {} da voz; este leitor usa a {} — baixe o pacote novo
+tr: 语言包 {} 属于语音版本 {}；本阅读器使用 {} — 请下载新的语言包

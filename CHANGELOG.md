@@ -19,7 +19,12 @@ O formato segue o [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/), e
   só leitura da pasta da voz) e devolve o áudio por memória selada; o leitor toca pelo GTK.
   O idioma é escolhido por frase pela escrita do texto, ou fixado no menu Leitura em voz alta,
   que também tem "Usar sempre a voz interna" (desligado por padrão). Idioma que falta é pulado
-  com aviso. Por enquanto só em compilação a partir do código; os pacotes de idioma vêm depois.
+  com aviso. Por enquanto só em compilação a partir do código.
+- **Idiomas da voz interna à parte** (`.cpsvoz`): pt e en vêm com a voz; es, ru, zh, ar, hi, ko
+  e ja são um arquivo cada, instalado por Leitura em voz alta → Instalar idioma… ou copiado para
+  `~/.local/share/CountPDFSimple/vozes`. O leitor confere o SHA-384 do arquivo inteiro contra a
+  lista embutida antes de ler qualquer byte dele; pacote alterado ou de outra versão da voz é
+  recusado com o motivo. "Vozes…" mostra o que está instalado, o que falta e o que foi recusado.
 - A primeira abertura depois de instalar ou atualizar, que leva alguns segundos enquanto o Windows
   verifica os arquivos novos, agora é explicada na barra de status e no manual; aberto sem
   documento, o leitor já prepara o renderizador isolado em segundo plano.

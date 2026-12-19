@@ -562,3 +562,60 @@ tr: la voz interna se detuvo
 
 pt: não foi possível tocar o áudio (instale libgtk-4-media-gstreamer e gstreamer1.0-plugins-good)
 tr: no se pudo reproducir el audio (instale libgtk-4-media-gstreamer y gstreamer1.0-plugins-good)
+
+pt: A voz interna não está instalada (veja Ler em voz alta no Linux, no manual).
+tr: La voz interna no está instalada (vea Leer en voz alta en Linux, en el manual).
+
+pt: Faltam (pacote à parte): {}
+tr: Faltan (paquete aparte): {}
+
+pt: Idiomas da voz interna: {}
+tr: Idiomas de la voz interna: {}
+
+pt: Instalar idioma da voz interna
+tr: Instalar idioma de la voz interna
+
+pt: Instalar idioma…
+tr: Instalar idioma…
+
+pt: Pacote de idioma (.cpsvoz)
+tr: Paquete de idioma (.cpsvoz)
+
+pt: Pacotes da versão {} da voz: {}
+tr: Paquetes de la versión {} de la voz: {}
+
+pt: Pacotes recusados:
+tr: Paquetes rechazados:
+
+pt: Pasta dos pacotes: {}
+tr: Carpeta de paquetes: {}
+
+pt: Voz em uso: a do sistema (speech-dispatcher); sem ela, a voz interna.
+tr: Voz en uso: la del sistema (speech-dispatcher); sin ella, la voz interna.
+
+pt: Voz em uso: só a voz interna.
+tr: Voz en uso: solo la voz interna.
+
+pt: Vozes da leitura
+tr: Voces de lectura
+
+pt: Vozes…
+tr: Voces…
+
+pt: arquivo grande demais para um pacote de idioma
+tr: archivo demasiado grande para un paquete de idioma
+
+pt: idioma {} instalado na voz interna
+tr: idioma {} instalado en la voz interna
+
+pt: não foi possível ler o arquivo
+tr: no se pudo leer el archivo
+
+pt: não há pasta de dados do usuário (HOME)
+tr: no hay carpeta de datos del usuario (HOME)
+
+pt: não é um pacote de idioma da versão {} (arquivo corrompido, adulterado ou de outro programa)
+tr: no es un paquete de idioma de la versión {} (archivo dañado, alterado o de otro programa)
+
+pt: o pacote {} é da versão {} da voz; este leitor usa a {} — baixe o pacote novo
+tr: el paquete {} es de la versión {} de la voz; este lector usa la {} — descargue el paquete nuevo

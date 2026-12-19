@@ -562,3 +562,60 @@ tr: встроенный голос остановился
 
 pt: não foi possível tocar o áudio (instale libgtk-4-media-gstreamer e gstreamer1.0-plugins-good)
 tr: не удалось воспроизвести звук (установите libgtk-4-media-gstreamer и gstreamer1.0-plugins-good)
+
+pt: A voz interna não está instalada (veja Ler em voz alta no Linux, no manual).
+tr: Встроенный голос не установлен (см. «Чтение вслух в Linux» в руководстве).
+
+pt: Faltam (pacote à parte): {}
+tr: Нет (отдельный пакет): {}
+
+pt: Idiomas da voz interna: {}
+tr: Языки встроенного голоса: {}
+
+pt: Instalar idioma da voz interna
+tr: Установить язык встроенного голоса
+
+pt: Instalar idioma…
+tr: Установить язык…
+
+pt: Pacote de idioma (.cpsvoz)
+tr: Языковой пакет (.cpsvoz)
+
+pt: Pacotes da versão {} da voz: {}
+tr: Пакеты для версии голоса {}: {}
+
+pt: Pacotes recusados:
+tr: Отклонённые пакеты:
+
+pt: Pasta dos pacotes: {}
+tr: Папка пакетов: {}
+
+pt: Voz em uso: a do sistema (speech-dispatcher); sem ela, a voz interna.
+tr: Используемый голос: системный (speech-dispatcher); без него — встроенный.
+
+pt: Voz em uso: só a voz interna.
+tr: Используемый голос: только встроенный.
+
+pt: Vozes da leitura
+tr: Голоса для чтения
+
+pt: Vozes…
+tr: Голоса…
+
+pt: arquivo grande demais para um pacote de idioma
+tr: файл слишком велик для языкового пакета
+
+pt: idioma {} instalado na voz interna
+tr: язык {} установлен во встроенный голос
+
+pt: não foi possível ler o arquivo
+tr: не удалось прочитать файл
+
+pt: não há pasta de dados do usuário (HOME)
+tr: нет папки данных пользователя (HOME)
+
+pt: não é um pacote de idioma da versão {} (arquivo corrompido, adulterado ou de outro programa)
+tr: это не языковой пакет версии {} (файл повреждён, изменён или от другой программы)
+
+pt: o pacote {} é da versão {} da voz; este leitor usa a {} — baixe o pacote novo
+tr: пакет {} от версии голоса {}; эта программа использует {} — скачайте новый пакет

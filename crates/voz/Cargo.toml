@@ -13,13 +13,21 @@ license.workspace = true
 # e constrói o binário `cps-voz`. Fora do Linux o crate é vazio.
 [features]
 motor = []
+# `cps-voz-pacote`: gera a base e os pacotes de idioma (scripts/voz/empacotar-idiomas.sh).
+gerador = []
 
 [[bin]]
 name = "cps-voz"
 path = "src/main.rs"
 required-features = ["motor"]
 
+[[bin]]
+name = "cps-voz-pacote"
+path = "src/bin/cps-voz-pacote.rs"
+required-features = ["gerador"]
+
 [target.'cfg(target_os = "linux")'.dependencies]
 libc = "0.2"
 transporte = { path = "../transporte" }
 confinamento = { path = "../confinamento" }
+sha2 = "0.11.3"

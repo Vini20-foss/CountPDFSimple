@@ -562,3 +562,60 @@ tr: 内蔵音声が停止しました
 
 pt: não foi possível tocar o áudio (instale libgtk-4-media-gstreamer e gstreamer1.0-plugins-good)
 tr: 音声を再生できません（libgtk-4-media-gstreamer と gstreamer1.0-plugins-good をインストールしてください）
+
+pt: A voz interna não está instalada (veja Ler em voz alta no Linux, no manual).
+tr: 内蔵音声がインストールされていません（マニュアルの「Linux での読み上げ」を参照）。
+
+pt: Faltam (pacote à parte): {}
+tr: 不足（別の言語パック）：{}
+
+pt: Idiomas da voz interna: {}
+tr: 内蔵音声の言語：{}
+
+pt: Instalar idioma da voz interna
+tr: 内蔵音声の言語をインストール
+
+pt: Instalar idioma…
+tr: 言語をインストール…
+
+pt: Pacote de idioma (.cpsvoz)
+tr: 言語パック（.cpsvoz）
+
+pt: Pacotes da versão {} da voz: {}
+tr: 音声バージョン {} の言語パック：{}
+
+pt: Pacotes recusados:
+tr: 拒否された言語パック：
+
+pt: Pasta dos pacotes: {}
+tr: 言語パックのフォルダー：{}
+
+pt: Voz em uso: a do sistema (speech-dispatcher); sem ela, a voz interna.
+tr: 使用中の音声：システム音声（speech-dispatcher）。ない場合は内蔵音声。
+
+pt: Voz em uso: só a voz interna.
+tr: 使用中の音声：内蔵音声のみ。
+
+pt: Vozes da leitura
+tr: 読み上げ音声
+
+pt: Vozes…
+tr: 音声…
+
+pt: arquivo grande demais para um pacote de idioma
+tr: 言語パックとしてはファイルが大きすぎます
+
+pt: idioma {} instalado na voz interna
+tr: 内蔵音声に {} をインストールしました
+
+pt: não foi possível ler o arquivo
+tr: ファイルを読み取れません
+
+pt: não há pasta de dados do usuário (HOME)
+tr: ユーザーのデータフォルダー（HOME）がありません
+
+pt: não é um pacote de idioma da versão {} (arquivo corrompido, adulterado ou de outro programa)
+tr: バージョン {} の言語パックではありません（破損・改ざんされたファイル、または別のプログラムのファイル）
+
+pt: o pacote {} é da versão {} da voz; este leitor usa a {} — baixe o pacote novo
+tr: 言語パック {} は音声バージョン {} 用です。このリーダーは {} を使用します — 新しいパックをダウンロードしてください

@@ -562,3 +562,60 @@ tr: the built-in voice stopped
 
 pt: não foi possível tocar o áudio (instale libgtk-4-media-gstreamer e gstreamer1.0-plugins-good)
 tr: could not play the audio (install libgtk-4-media-gstreamer and gstreamer1.0-plugins-good)
+
+pt: A voz interna não está instalada (veja Ler em voz alta no Linux, no manual).
+tr: The built-in voice is not installed (see Read aloud on Linux, in the manual).
+
+pt: Faltam (pacote à parte): {}
+tr: Missing (separate pack): {}
+
+pt: Idiomas da voz interna: {}
+tr: Built-in voice languages: {}
+
+pt: Instalar idioma da voz interna
+tr: Install a language for the built-in voice
+
+pt: Instalar idioma…
+tr: Install language…
+
+pt: Pacote de idioma (.cpsvoz)
+tr: Language pack (.cpsvoz)
+
+pt: Pacotes da versão {} da voz: {}
+tr: Packs for voice version {}: {}
+
+pt: Pacotes recusados:
+tr: Rejected packs:
+
+pt: Pasta dos pacotes: {}
+tr: Packs folder: {}
+
+pt: Voz em uso: a do sistema (speech-dispatcher); sem ela, a voz interna.
+tr: Voice in use: the system voice (speech-dispatcher); without it, the built-in voice.
+
+pt: Voz em uso: só a voz interna.
+tr: Voice in use: only the built-in voice.
+
+pt: Vozes da leitura
+tr: Reading voices
+
+pt: Vozes…
+tr: Voices…
+
+pt: arquivo grande demais para um pacote de idioma
+tr: file too large for a language pack
+
+pt: idioma {} instalado na voz interna
+tr: {} language installed for the built-in voice
+
+pt: não foi possível ler o arquivo
+tr: could not read the file
+
+pt: não há pasta de dados do usuário (HOME)
+tr: there is no user data folder (HOME)
+
+pt: não é um pacote de idioma da versão {} (arquivo corrompido, adulterado ou de outro programa)
+tr: not a language pack for version {} (file corrupted, tampered with or from another program)
+
+pt: o pacote {} é da versão {} da voz; este leitor usa a {} — baixe o pacote novo
+tr: the {} pack is for voice version {}; this reader uses {} — download the new pack

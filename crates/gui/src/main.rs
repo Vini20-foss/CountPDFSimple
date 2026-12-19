@@ -543,6 +543,8 @@ fn config_voz(p: &preferencias::Preferencias) -> voz_interna::Config {
         interface_ja: interface == idioma::Idioma::Ja,
         bin: caminho_cps_voz(),
         dados: voz_interna::localizar_dados(),
+        pacotes: voz_interna::pasta_pacotes(),
+        cache: voz_interna::pasta_cache(),
     }
 }
 
@@ -569,6 +571,13 @@ fn menu_leitura() -> gtk::gio::Menu {
         );
     }
     leitura.append_submenu(Some(idioma::t("Idioma da voz interna")), &idiomas);
+    let pacotes = gtk::gio::Menu::new();
+    pacotes.append(
+        Some(idioma::t("Instalar idioma…")),
+        Some("app.instalar_idioma"),
+    );
+    pacotes.append(Some(idioma::t("Vozes…")), Some("app.vozes"));
+    leitura.append_section(None, &pacotes);
     let secao = gtk::gio::Menu::new();
     secao.append_submenu(Some(idioma::t("Leitura em voz alta")), &leitura);
     secao
@@ -611,6 +620,68 @@ fn acoes_leitura(app: &adw::Application, tela: &Rc<Tela>) {
         t.mudar_leitura(|l| l.idioma = escolha);
     });
     app.add_action(&lingua);
+
+    let instalar = gtk::gio::SimpleAction::new("instalar_idioma", None);
+    let t = tela.clone();
+    instalar.connect_activate(move |_, _| instalar_idioma(&t));
+    app.add_action(&instalar);
+
+    let vozes = gtk::gio::SimpleAction::new("vozes", None);
+    let t = tela.clone();
+    vozes.connect_activate(move |_, _| {
+        let cfg = config_voz(&preferencias::carregar());
+        let texto = voz_interna::resumo(
+            cfg.dados.as_deref(),
+            cfg.pacotes.as_deref(),
+            cfg.usa_sistema(),
+        );
+        let dialogo = adw::AlertDialog::new(Some(idioma::t("Vozes da leitura")), Some(&texto));
+        dialogo.add_response("instalar", idioma::t("Instalar idioma…"));
+        dialogo.add_response("fechar", idioma::t("Fechar"));
+        dialogo.set_default_response(Some("fechar"));
+        dialogo.set_close_response("fechar");
+        let t2 = t.clone();
+        dialogo.connect_response(Some("instalar"), move |_, _| instalar_idioma(&t2));
+        dialogo.present(Some(&t.janela));
+    });
+    app.add_action(&vozes);
+}
+
+/// Linux: "Instalar idioma…" — o usuário escolhe um `.cpsvoz` baixado; o leitor confere o
+/// SHA-384 contra o manifesto compilado antes de abrir o conteúdo e copia para a pasta de
+/// pacotes. No Flatpak o seletor é o do portal.
+#[cfg(target_os = "linux")]
+fn instalar_idioma(tela: &Rc<Tela>) {
+    let dialogo = gtk::FileDialog::new();
+    dialogo.set_title(idioma::t("Instalar idioma da voz interna"));
+    let filtro = gtk::FileFilter::new();
+    filtro.set_name(Some(idioma::t("Pacote de idioma (.cpsvoz)")));
+    filtro.add_suffix("cpsvoz");
+    let filtros = gtk::gio::ListStore::new::<gtk::FileFilter>();
+    filtros.append(&filtro);
+    dialogo.set_filters(Some(&filtros));
+    dialogo.set_default_filter(Some(&filtro));
+    let janela = tela.janela.clone();
+    let tela = tela.clone();
+    dialogo.open(
+        Some(&janela),
+        gtk::gio::Cancellable::NONE,
+        move |resultado| {
+            let Some(caminho) = resultado.ok().and_then(|a| a.path()) else {
+                return;
+            };
+            match voz_interna::instalar(&caminho) {
+                Ok(i) => {
+                    tela.status.set_text(&idioma::tf(
+                        "idioma {} instalado na voz interna",
+                        &[&voz_interna::nome(i)],
+                    ));
+                    tela.voz.configurar(config_voz(&preferencias::carregar()));
+                }
+                Err(msg) => tela.status.set_text(&msg),
+            }
+        },
+    );
 }
 
 /// Barra de status quando a leitura em voz alta não tem voz.

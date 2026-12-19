@@ -562,3 +562,60 @@ tr: अंतर्निहित आवाज़ रुक गई
 
 pt: não foi possível tocar o áudio (instale libgtk-4-media-gstreamer e gstreamer1.0-plugins-good)
 tr: ऑडियो नहीं चलाया जा सका (libgtk-4-media-gstreamer और gstreamer1.0-plugins-good इंस्टॉल करें)
+
+pt: A voz interna não está instalada (veja Ler em voz alta no Linux, no manual).
+tr: अंतर्निहित आवाज़ इंस्टॉल नहीं है (मैनुअल में “Linux पर ज़ोर से पढ़ना” देखें)।
+
+pt: Faltam (pacote à parte): {}
+tr: नहीं हैं (अलग पैक): {}
+
+pt: Idiomas da voz interna: {}
+tr: अंतर्निहित आवाज़ की भाषाएँ: {}
+
+pt: Instalar idioma da voz interna
+tr: अंतर्निहित आवाज़ के लिए भाषा इंस्टॉल करें
+
+pt: Instalar idioma…
+tr: भाषा इंस्टॉल करें…
+
+pt: Pacote de idioma (.cpsvoz)
+tr: भाषा पैक (.cpsvoz)
+
+pt: Pacotes da versão {} da voz: {}
+tr: आवाज़ संस्करण {} के पैक: {}
+
+pt: Pacotes recusados:
+tr: अस्वीकृत पैक:
+
+pt: Pasta dos pacotes: {}
+tr: पैक फ़ोल्डर: {}
+
+pt: Voz em uso: a do sistema (speech-dispatcher); sem ela, a voz interna.
+tr: उपयोग में आवाज़: सिस्टम की (speech-dispatcher); उसके बिना, अंतर्निहित आवाज़।
+
+pt: Voz em uso: só a voz interna.
+tr: उपयोग में आवाज़: केवल अंतर्निहित आवाज़।
+
+pt: Vozes da leitura
+tr: पढ़ने की आवाज़ें
+
+pt: Vozes…
+tr: आवाज़ें…
+
+pt: arquivo grande demais para um pacote de idioma
+tr: फ़ाइल भाषा पैक के लिए बहुत बड़ी है
+
+pt: idioma {} instalado na voz interna
+tr: अंतर्निहित आवाज़ में {} भाषा इंस्टॉल हो गई
+
+pt: não foi possível ler o arquivo
+tr: फ़ाइल पढ़ी नहीं जा सकी
+
+pt: não há pasta de dados do usuário (HOME)
+tr: उपयोगकर्ता का डेटा फ़ोल्डर (HOME) नहीं है
+
+pt: não é um pacote de idioma da versão {} (arquivo corrompido, adulterado ou de outro programa)
+tr: यह संस्करण {} का भाषा पैक नहीं है (फ़ाइल खराब, छेड़छाड़ की हुई या किसी दूसरे प्रोग्राम की है)
+
+pt: o pacote {} é da versão {} da voz; este leitor usa a {} — baixe o pacote novo
+tr: पैक {} आवाज़ संस्करण {} का है; यह रीडर {} उपयोग करता है — नया पैक डाउनलोड करें

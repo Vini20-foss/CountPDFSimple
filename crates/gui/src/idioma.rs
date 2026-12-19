@@ -473,8 +473,9 @@ mod tests {
                 && p.file_name().is_some_and(|n| n != "idioma.rs")
             {
                 let fonte = std::fs::read_to_string(&p).unwrap();
-                // Só até os testes do arquivo.
-                let fonte = fonte.split("#[cfg(test)]").next().unwrap();
+                // Só até o módulo de testes do arquivo (um item solto com `#[cfg(test)]` não
+                // corta: o que vem depois dele é código de verdade e precisa de tradução).
+                let fonte = fonte.split("#[cfg(test)]\nmod ").next().unwrap();
                 todas.extend(marcados(fonte));
             }
         }

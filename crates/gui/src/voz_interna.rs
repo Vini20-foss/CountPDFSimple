@@ -12,6 +12,9 @@
 //!   `/proc/self/fd/N`. Nunca por `GInputStream`: no GTK 4.14 isso aborta o processo (fase 0).
 //! - Cada leitura tem uma geração; parar ou ler outra coisa troca a geração e tudo da anterior
 //!   é descartado, na thread e no tocador.
+//! - Idiomas baixados à parte (`.cpsvoz`) ficam em [`pasta_pacotes`]; a thread da voz junta a
+//!   base com os pacotes conferidos ([`com_pacotes`], `voz::instalacao::montar`) antes de
+//!   iniciar o `cps-voz`.
 
 use std::cell::{Cell, RefCell};
 use std::collections::VecDeque;
@@ -48,7 +51,11 @@ pub struct Config {
     /// Interface em japonês: ideogramas sem kana são lidos em japonês.
     pub interface_ja: bool,
     pub bin: Option<PathBuf>,
+    /// A `espeak-ng-data` instalada com o leitor (base: núcleo, pt e en).
     pub dados: Option<PathBuf>,
+    /// Onde o usuário põe os pacotes de idioma e onde a montagem fica.
+    pub pacotes: Option<PathBuf>,
+    pub cache: Option<PathBuf>,
 }
 
 impl Config {
@@ -441,6 +448,129 @@ pub fn localizar_dados() -> Option<PathBuf> {
         .find_map(|d| std::fs::canonicalize(d).ok())
 }
 
+/// Pasta XDG do usuário (`XDG_DATA_HOME` ou `~/.local/share`, etc.) + `CountPDFSimple/vozes`.
+fn pasta_xdg(var: &str, padrao: &str) -> Option<PathBuf> {
+    let base = std::env::var_os(var)
+        .filter(|v| !v.is_empty())
+        .map(PathBuf::from)
+        .filter(|p| p.is_absolute())
+        .or_else(|| {
+            std::env::var_os("HOME")
+                .filter(|v| !v.is_empty())
+                .map(|h| PathBuf::from(h).join(padrao))
+        })?;
+    Some(base.join("CountPDFSimple").join("vozes"))
+}
+
+/// Onde ficam os `.cpsvoz`: `~/.local/share/CountPDFSimple/vozes` (no Flatpak, o XDG já aponta
+/// para `~/.var/app/<id>/data`).
+pub fn pasta_pacotes() -> Option<PathBuf> {
+    pasta_xdg("XDG_DATA_HOME", ".local/share")
+}
+
+/// Onde a base e os pacotes são juntados: `~/.cache/CountPDFSimple/vozes/<chave>`.
+pub fn pasta_cache() -> Option<PathBuf> {
+    pasta_xdg("XDG_CACHE_HOME", ".cache")
+}
+
+/// A configuração com `dados` trocado pela pasta montada (base + pacotes válidos). Monta uma
+/// vez e guarda em `montada`; sem pacote, ou se a montagem falhar, fica a base (o idioma que
+/// faltar é avisado trecho a trecho, como sem pacote nenhum).
+pub fn com_pacotes(c: &Config, montada: &mut Option<PathBuf>) -> Config {
+    let mut c = c.clone();
+    if let (Some(base), Some(pacotes), Some(cache)) = (&c.dados, &c.pacotes, &c.cache) {
+        let pasta = montada.get_or_insert_with(|| {
+            voz::instalacao::montar(base, pacotes, cache, &voz::manifesto::OFICIAL)
+                .map(|m| m.pasta)
+                .unwrap_or_else(|_| base.clone())
+        });
+        c.dados = Some(pasta.clone());
+    }
+    c
+}
+
+/// Confere e copia um pacote escolhido pelo usuário; a mensagem já vem traduzida.
+pub fn instalar(origem: &Path) -> Result<VozIdioma, String> {
+    let Some(pasta) = pasta_pacotes() else {
+        return Err(idioma::t("não há pasta de dados do usuário (HOME)").to_string());
+    };
+    voz::instalacao::instalar(origem, &pasta, &voz::manifesto::OFICIAL).map_err(|r| recusa(&r))
+}
+
+/// Motivo da recusa de um pacote, para quem usa.
+pub fn recusa(r: &voz::instalacao::Recusa) -> String {
+    use voz::instalacao::Recusa;
+    let versao = voz::manifesto::OFICIAL.versao_texto();
+    match r {
+        Recusa::Grande => idioma::t("arquivo grande demais para um pacote de idioma").to_string(),
+        Recusa::Ilegivel(_) => idioma::t("não foi possível ler o arquivo").to_string(),
+        Recusa::OutraVersao {
+            idioma: i,
+            versao: dele,
+        } => idioma::tf(
+            "o pacote {} é da versão {} da voz; este leitor usa a {} — baixe o pacote novo",
+            &[&nome(*i), dele, &versao],
+        ),
+        Recusa::NaoConfere | Recusa::Formato(_) => idioma::tf(
+            "não é um pacote de idioma da versão {} (arquivo corrompido, adulterado ou de outro programa)",
+            &[&versao],
+        ),
+    }
+}
+
+/// Texto da janela "Vozes da leitura": voz em uso, idiomas da voz interna, pacotes recusados e
+/// onde baixar.
+pub fn resumo(base: Option<&Path>, pacotes: Option<&Path>, usa_sistema: bool) -> String {
+    let m = &voz::manifesto::OFICIAL;
+    let mut linhas = vec![
+        if usa_sistema {
+            idioma::t("Voz em uso: a do sistema (speech-dispatcher); sem ela, a voz interna.")
+        } else {
+            idioma::t("Voz em uso: só a voz interna.")
+        }
+        .to_string(),
+        String::new(),
+    ];
+    let Some(base) = base else {
+        linhas.push(
+            idioma::t(
+                "A voz interna não está instalada (veja Ler em voz alta no Linux, no manual).",
+            )
+            .to_string(),
+        );
+        return linhas.join("\n");
+    };
+    let inv = pacotes
+        .map(|p| voz::instalacao::inventario(p, m))
+        .unwrap_or_default();
+    let tem = |i: VozIdioma| base.join(i.dicionario()).is_file() || inv.idiomas().contains(&i);
+    let lista = |v: Vec<VozIdioma>| v.into_iter().map(nome).collect::<Vec<_>>().join(", ");
+    let (com, sem): (Vec<_>, Vec<_>) = VozIdioma::TODOS.into_iter().partition(|i| tem(*i));
+    linhas.push(idioma::tf("Idiomas da voz interna: {}", &[&lista(com)]));
+    if !sem.is_empty() {
+        linhas.push(idioma::tf("Faltam (pacote à parte): {}", &[&lista(sem)]));
+    }
+    if !inv.recusados.is_empty() {
+        linhas.push(String::new());
+        linhas.push(idioma::t("Pacotes recusados:").to_string());
+        for (arquivo, r) in &inv.recusados {
+            linhas.push(format!("  {arquivo} — {}", recusa(r)));
+        }
+    }
+    linhas.push(String::new());
+    if let Some(p) = pacotes {
+        linhas.push(idioma::tf("Pasta dos pacotes: {}", &[&p.display()]));
+    }
+    linhas.push(idioma::tf(
+        "Pacotes da versão {} da voz: {}",
+        &[
+            &m.versao_texto(),
+            &format!("https://github.com/{}/releases", crate::relato::REPOSITORIO),
+        ],
+    ));
+    linhas.join("\n")
+}
+
 /// Flatpak: o próprio sandbox avisa com este arquivo.
 pub fn em_flatpak() -> bool {
     Path::new("/.flatpak-info").exists()
@@ -459,6 +589,8 @@ mod tests {
             interface_ja: false,
             bin: None,
             dados: None,
+            pacotes: None,
+            cache: None,
         }
     }
 
@@ -556,5 +688,41 @@ mod tests {
         assert!(Falha::Parou.interrompe());
         assert!(Falha::SemSom.interrompe());
         assert!(Falha::SemMotor.interrompe());
+    }
+
+    #[test]
+    fn resumo_lista_o_que_tem_o_que_falta_e_o_que_foi_recusado() {
+        let raiz = std::env::temp_dir().join(format!("cps-resumo-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&raiz);
+        let base = raiz.join("base");
+        let vozes = raiz.join("vozes");
+        std::fs::create_dir_all(&base).unwrap();
+        std::fs::create_dir_all(&vozes).unwrap();
+        std::fs::write(base.join("pt_dict"), "").unwrap();
+        std::fs::write(base.join("en_dict"), "").unwrap();
+        std::fs::write(vozes.join("cps-voz-ru-1.51.0.cpsvoz"), "velho").unwrap();
+        let r = resumo(Some(&base), Some(&vozes), true);
+        let linha = |prefixo: &str| {
+            r.lines()
+                .find(|l| l.starts_with(prefixo))
+                .unwrap_or_else(|| panic!("{prefixo:?} em {r}"))
+                .to_string()
+        };
+        let tem = linha("Idiomas da voz interna:");
+        assert!(tem.contains("English") && !tem.contains("Русский"), "{tem}");
+        assert!(linha("Faltam").contains("Русский"));
+        assert!(linha("  cps-voz-ru-1.51.0.cpsvoz").contains("1.51.0"));
+        assert!(r.contains("/releases"));
+        assert!(resumo(None, None, false).contains("não está instalada"));
+        let _ = std::fs::remove_dir_all(&raiz);
+    }
+
+    #[test]
+    fn com_pacotes_sem_pastas_deixa_a_base() {
+        let mut c = cfg();
+        c.dados = Some(PathBuf::from("/base"));
+        let mut montada = None;
+        assert_eq!(com_pacotes(&c, &mut montada).dados, c.dados);
+        assert!(montada.is_none());
     }
 }

@@ -562,3 +562,60 @@ tr: توقف الصوت المدمج
 
 pt: não foi possível tocar o áudio (instale libgtk-4-media-gstreamer e gstreamer1.0-plugins-good)
 tr: تعذّر تشغيل الصوت (ثبّت libgtk-4-media-gstreamer و gstreamer1.0-plugins-good)
+
+pt: A voz interna não está instalada (veja Ler em voz alta no Linux, no manual).
+tr: الصوت المدمج غير مثبّت (راجع «القراءة بصوت عالٍ على Linux» في الدليل).
+
+pt: Faltam (pacote à parte): {}
+tr: ناقصة (حزمة منفصلة): {}
+
+pt: Idiomas da voz interna: {}
+tr: لغات الصوت المدمج: {}
+
+pt: Instalar idioma da voz interna
+tr: تثبيت لغة للصوت المدمج
+
+pt: Instalar idioma…
+tr: تثبيت لغة…
+
+pt: Pacote de idioma (.cpsvoz)
+tr: حزمة لغة (.cpsvoz)
+
+pt: Pacotes da versão {} da voz: {}
+tr: حزم إصدار الصوت {}: {}
+
+pt: Pacotes recusados:
+tr: حزم مرفوضة:
+
+pt: Pasta dos pacotes: {}
+tr: مجلد الحزم: {}
+
+pt: Voz em uso: a do sistema (speech-dispatcher); sem ela, a voz interna.
+tr: الصوت المستخدم: صوت النظام (speech-dispatcher)؛ وبدونه الصوت المدمج.
+
+pt: Voz em uso: só a voz interna.
+tr: الصوت المستخدم: الصوت المدمج فقط.
+
+pt: Vozes da leitura
+tr: أصوات القراءة
+
+pt: Vozes…
+tr: الأصوات…
+
+pt: arquivo grande demais para um pacote de idioma
+tr: الملف أكبر من أن يكون حزمة لغة
+
+pt: idioma {} instalado na voz interna
+tr: تم تثبيت اللغة {} في الصوت المدمج
+
+pt: não foi possível ler o arquivo
+tr: تعذّرت قراءة الملف
+
+pt: não há pasta de dados do usuário (HOME)
+tr: لا يوجد مجلد بيانات للمستخدم (HOME)
+
+pt: não é um pacote de idioma da versão {} (arquivo corrompido, adulterado ou de outro programa)
+tr: ليست حزمة لغة للإصدار {} (ملف تالف أو معدَّل أو من برنامج آخر)
+
+pt: o pacote {} é da versão {} da voz; este leitor usa a {} — baixe o pacote novo
+tr: الحزمة {} من إصدار الصوت {}؛ يستخدم هذا القارئ الإصدار {} — نزّل الحزمة الجديدة

@@ -82,9 +82,14 @@ Sem o speech-dispatcher, o leitor usa a **voz interna**, se ela estiver instalad
 espeak-ng roda num processo separado, sem rede e sem acesso aos seus arquivos, e o som sai pelo
 GTK (precisa de `libgtk-4-media-gstreamer` e `gstreamer1.0-plugins-good` no Ubuntu e Debian).
 
-> Por enquanto a voz interna só existe para quem compila o leitor: `scripts/voz/construir-espeak.sh`
-> e depois `cargo build -p voz --features motor`. Os pacotes do leitor e os pacotes de idioma
-> para baixar à parte ainda vão chegar.
+> Por enquanto a voz interna só existe para quem compila o leitor: `scripts/voz/construir-espeak.sh`,
+> `cargo build -p voz --features motor` e `scripts/voz/empacotar-idiomas.sh` (que gera a base e
+> os pacotes de idioma em `target/voz-pacotes`). Os pacotes do leitor com a voz e os pacotes de
+> idioma na página de versões ainda vão chegar.
+
+A voz interna vem com **português e inglês**. Os outros idiomas da interface (espanhol, russo,
+chinês, árabe, hindi, coreano e japonês) são **pacotes à parte**, um arquivo por idioma:
+`cps-voz-<código>-<versão>.cpsvoz`, por exemplo `cps-voz-ru-1.52.0.cpsvoz`.
 
 No menu (☰) → **Leitura em voz alta**:
 
@@ -95,6 +100,41 @@ No menu (☰) → **Leitura em voz alta**:
   escrita latina não separa português, inglês e espanhol: vale o idioma da interface (ou
   português). Para ler um texto em inglês com a interface em português, escolha **English**.
 
+- **Instalar idioma…**: escolha o `.cpsvoz` baixado. O leitor confere o arquivo antes de
+  abrir (veja abaixo) e o guarda na pasta de pacotes; a próxima leitura já usa o idioma.
+- **Vozes…**: mostra a voz em uso, os idiomas que a voz interna tem e os que faltam, os pacotes
+  recusados com o motivo, a pasta dos pacotes e onde baixar.
+
+Também dá para instalar pelo terminal, copiando o arquivo para a pasta de pacotes:
+
+```bash
+mkdir -p ~/.local/share/CountPDFSimple/vozes
+```
+
+```bash
+cp ~/Downloads/cps-voz-ru-1.52.0.cpsvoz ~/.local/share/CountPDFSimple/vozes/
+```
+
+No Flatpak a pasta é `~/.var/app/<id do aplicativo>/data/CountPDFSimple/vozes`; use **Instalar
+idioma…**, que abre o seletor de arquivos do sistema.
+
+**Como o pacote é conferido.** Cada versão do leitor traz embutido o SHA-384 de cada pacote da
+versão da voz que ele usa. O arquivo inteiro é conferido **antes** de qualquer parte dele ser
+lida; se não bater, é recusado, e nada dele chega ao motor. Isso protege contra download errado,
+corrompido ou alterado no caminho. Não protege contra um programa que já roda com a sua conta:
+esse já pode mais do que a voz confinada. O nome do arquivo não decide nada; ele só serve para
+dizer que um pacote recusado é de outra versão. Para conferir à mão, compare com o `SHA384SUMS`
+publicado junto dos pacotes:
+
+```bash
+sha384sum cps-voz-ru-1.52.0.cpsvoz
+```
+
+Os pacotes são presos à versão da voz: quando uma versão nova do leitor trocar a versão da voz,
+os pacotes antigos aparecem como recusados em **Vozes…** e é preciso baixar os novos. Ao ler, o
+leitor junta a voz instalada com os pacotes válidos numa pasta própria em
+`~/.cache/CountPDFSimple/vozes/`, só de leitura; apagar essa pasta é seguro (ela é refeita).
+
 O leitor procura a pasta da voz (`espeak-ng-data`, a que tem o arquivo `phontab`), nesta ordem:
 
 1. `<prefixo>/share/countpdfsimple/voz/espeak-ng-data`, ao lado de onde o leitor está instalado;
@@ -104,7 +144,10 @@ O leitor procura a pasta da voz (`espeak-ng-data`, a que tem o arquivo `phontab`
 | Mensagem no rodapé | O que fazer |
 |---|---|
 | a voz interna não está instalada | instale o speech-dispatcher (acima) ou a voz interna |
-| falta o idioma … para a voz interna — trecho pulado | o dicionário desse idioma (`xx_dict`) não está na pasta da voz; o resto é lido |
+| falta o idioma … para a voz interna — trecho pulado | instale o pacote desse idioma (**Instalar idioma…**); o resto do texto é lido |
+| não é um pacote de idioma da versão … | o arquivo está corrompido, foi alterado ou não é um pacote nosso: baixe de novo |
+| o pacote … é da versão … da voz; este leitor usa a … | baixe o pacote da versão que a mensagem diz |
+| arquivo grande demais para um pacote de idioma | não é um pacote de idioma (o maior, o russo, tem 8,1 MiB) |
 | não foi possível tocar o áudio | instale `libgtk-4-media-gstreamer` e `gstreamer1.0-plugins-good` |
 | a voz interna parou | o processo da voz terminou; peça a leitura de novo |
 

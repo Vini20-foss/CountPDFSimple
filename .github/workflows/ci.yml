@@ -112,8 +112,23 @@ jobs:
       - name: Voz própria — clippy e testes (sondas incluídas)
         if: ${{ !cancelled() }}
         run: |
-          cargo clippy -p voz --features motor --all-targets --locked -- -D warnings
+          cargo clippy -p voz --features motor,gerador --all-targets --locked -- -D warnings
           cargo test -p voz --features motor --locked -- --nocapture
+
+      # Pacotes de idioma: refeitos a partir do motor deste CI, têm de bater com o manifesto
+      # compilado (crates/voz/src/manifesto.rs). Os .cpsvoz e o SHA384SUMS ficam como artefato.
+      - name: Voz própria — pacotes de idioma reproduzem o manifesto
+        if: ${{ !cancelled() }}
+        run: scripts/voz/empacotar-idiomas.sh
+
+      - name: Voz própria — guardar pacotes de idioma
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: voz-pacotes
+          path: |
+            target/voz-pacotes/*.cpsvoz
+            target/voz-pacotes/SHA384SUMS
 
       - name: cps não linka poppler
         if: ${{ !cancelled() }}

@@ -1,6 +1,6 @@
 # Plano — voz própria no Linux (camada 2), com idiomas baixados à parte
 
-Estado: **fases 0, 1 e 2 concluídas** (seções 2.1, 6.1 e 6.2); fases 3 a 5 não implementadas. Escrito em
+Estado: **fases 0 a 3 concluídas** (seções 2.1, 6.1, 6.2 e 6.3); fases 4 e 5 não implementadas. Escrito em
 2026-12-19, depois da camada 1 (speech-dispatcher, commit `8156734`). Medições feitas num
 Ubuntu 24.04 (kernel 6.18, GTK 4.14.5), primeiro com o espeak-ng 1.51 da distribuição e depois
 com o 1.52.0 compilado por `scripts/voz/construir-espeak.sh`. Para repetir:
@@ -172,8 +172,8 @@ B continua como reserva, caso uma versão futura do GTK quebre o caminho por arq
   kana → ja; ideogramas sem kana → cmn (ou ja se a interface estiver em japonês).
 - Escrita latina não separa pt, en e es. Usa o idioma da interface se for latino; senão pt.
 - Menu "Idioma da leitura" (Automático / cada idioma instalado) para corrigir na mão.
-- Idioma necessário não instalado → o rodapé diz "falta o idioma russo para ler este trecho —
-  veja Ajuda › Vozes" e a leitura pula para o próximo trecho legível.
+- Idioma necessário não instalado → o rodapé diz "falta o idioma Русский para a voz interna —
+  trecho pulado (veja o manual)" e a leitura pula para o próximo trecho legível.
 
 ## 4. Pacotes de idioma
 
@@ -209,7 +209,7 @@ reporta erro de dados, ver 2.1). Assim, só se aceita o par conferido, e por iss
 - Ao iniciar a voz, a GUI verifica cada pacote e extrai os válidos para
   `$XDG_CACHE_HOME/CountPDFSimple/vozes/<sha384>/` (arquivos 0444), junto com o núcleo
   embutido. O `cps-voz` recebe essa pasta. Inválidos são ignorados e listados em
-  Ajuda › Vozes.
+  Leitura em voz alta › "Vozes…".
 - **Limite honesto, para o manual:** o hash protege contra download errado, corrompido ou
   adulterado no caminho. Não protege contra um programa malicioso que já roda como o usuário.
   Esse programa já tem mais poder que o `cps-voz` confinado, então não ganha nada trocando a
@@ -231,7 +231,7 @@ reporta erro de dados, ver 2.1). Assim, só se aceita o par conferido, e por iss
 
 Dois jeitos, e o manual mostra os dois:
 
-1. **Pelo app**: Ajuda › Vozes › "Instalar idioma…" abre o seletor de arquivo (portal no
+1. **Pelo app**: Leitura em voz alta › "Instalar idioma…" abre o seletor de arquivo (portal no
    Flatpak). O app confere e copia o arquivo para a pasta. Mensagem de sucesso com o nome do
    idioma.
 2. **Pelo terminal**:
@@ -242,7 +242,7 @@ Dois jeitos, e o manual mostra os dois:
    mv ~/Downloads/cps-voz-ru-1.52.0.cpsvoz ~/.local/share/CountPDFSimple/vozes/
    ```
 
-A tela Ajuda › Vozes lista: camada em uso (sistema ou interna), idiomas instalados, inválidos
+A janela Leitura em voz alta › "Vozes…" lista: camada em uso (sistema ou interna), idiomas instalados, inválidos
 (com o motivo) e o endereço da página de downloads.
 
 ## 5. Garantias para o Windows
@@ -264,8 +264,8 @@ A tela Ajuda › Vozes lista: camada em uso (sistema ou interna), idiomas instal
 |---|---|---|
 | **0. Protótipo de medição — feita** | `scripts/voz/construir-espeak.sh` (tag 1.52.0 com o commit `4870adf…` fixado; o GitHub não serve o tarball neste ambiente, então o script clona e confere o commit); `scripts/voz/fase0/medir.sh` + `sintese.c` | todos os itens medidos; resultados na 2.1 |
 | **1. `crates/voz` + `cps-voz` — feita** | FFI, perfil de confinamento, protocolo, memfd | testes: socket mata o `cps-voz`; leitura fora da pasta da voz negada; texto com `<speak>` e `[[a]]` lido literalmente; teto de áudio respeitado; sondas como as do renderizador |
-| 2. Integração na GUI | fallback camada 1 → 2, idioma por escrita, menu "Idioma da leitura", mensagens | teste Xvfb + PulseAudio nulo (como na camada 1): lê, `Esc` para, fechar a janela para, sem speechd usa a camada 2 |
-| 3. Pacotes de idioma | gerador de `.cpsvoz` + manifesto em `crates/voz/src/manifesto.rs`, "Instalar idioma…", extração no cache | pacote adulterado (1 byte) recusado; pacote de outra versão (hash fora do manifesto) recusado com a mensagem certa; os 9 idiomas leem uma frase |
+| **2. Integração na GUI — feita** | fallback camada 1 → 2, idioma por escrita, menu "Idioma da leitura", mensagens | teste Xvfb + PulseAudio nulo (como na camada 1): lê, `Esc` para, fechar a janela para, sem speechd usa a camada 2 |
+| **3. Pacotes de idioma — feita** | gerador de `.cpsvoz` + manifesto em `crates/voz/src/manifesto.rs`, "Instalar idioma…", extração no cache | pacote adulterado (1 byte) recusado; pacote de outra versão (hash fora do manifesto) recusado com a mensagem certa; os 9 idiomas leem uma frase |
 | 4. Empacotamento e manual | `.deb`/`.tar.gz`/Flatpak com o base; assets no Release; manual | `desktop-file-validate`, `empacotar.sh`, `funcional.sh` verdes; manual revisado por alguém de fora |
 | 5. Endurecimento | fuzz do `cps-voz` com texto aleatório dentro do confinamento (o espeak-ng já tem `tests/fuzzing`); os vetores de CVE com ASan; vigilância de CVE do espeak-ng no checklist de release | 24 h de fuzz sem fuga do confinamento (travar ou morrer dentro dele é aceito e reiniciado) |
 
@@ -336,6 +336,49 @@ Limite conhecido: a escrita latina não separa pt, en e es; texto em inglês com
 português é lido com a voz pt até escolher English no menu. Detecção estatística de idioma fica
 fora (mais código no processo da GUI, acerto ruim em frases curtas).
 
+### 6.3 O que a fase 3 entregou
+
+- `crates/voz`:
+  - `pacote`: formato `.cpsvoz` (`"CPSVOZ\0"`, formato 1, versão do motor, idioma, até 16
+    entradas de até 16 MiB, nomes `[a-z0-9_-]` em partes separadas por `/`, nada sobrando no fim)
+    e o gerador por idioma; hoje cada pacote leva só o `xx_dict` (`lang/` inteiro vai na base);
+  - `manifesto`: versão 1.52.0, base pt+en e o SHA-384 dos 7 pacotes; a versão escrita no
+    nome do arquivo só explica a recusa, nunca decide;
+  - `instalacao`: leitura limitada a 32 MiB → SHA-384 → manifesto → só então o formato e o
+    cabeçalho (idioma e versão iguais aos do manifesto); `instalar` com nome canônico e troca
+    atômica; `montar` junta base e pacotes em `~/.cache/CountPDFSimple/vozes/<chave>/` (cópia,
+    arquivos 0444, `create_new`: pacote nunca sobrescreve a base), reaproveita a mesma chave,
+    não monta nada sem pacote e limpa montagens sem uso há 7 dias;
+  - `cps-voz-pacote` (feature `gerador`) e `scripts/voz/empacotar-idiomas.sh`: base
+    (1,6 MB: núcleo, `lang/`, pt, en), os 7 `.cpsvoz`, `SHA384SUMS` e a tabela do manifesto.
+- Dependência nova: `sha2` 0.11 (RustCrypto, MIT/Apache), só no Linux e só no crate `voz`;
+  `cargo deny` aprova. Não entra no Windows (`cargo tree --target x86_64-pc-windows-msvc`).
+- GUI (só Linux): a thread da voz monta a pasta na primeira leitura interna de cada
+  configuração; instalar um idioma reconfigura e o `cps-voz` reinicia com a pasta nova. Menu
+  Leitura em voz alta → **Instalar idioma…** (seletor com filtro `.cpsvoz`; portal no Flatpak) e
+  **Vozes…** (voz em uso, idiomas presentes e que faltam, recusados com motivo, pasta e
+  endereço de download). 19 frases novas nos 9 idiomas.
+- O teste dos catálogos cortava cada arquivo no primeiro `#[cfg(test)]`, mesmo num item solto:
+  as frases depois dele não eram conferidas. Agora corta só em `#[cfg(test)]` + `mod`.
+- CI: clippy com `motor,gerador`; `empacotar-idiomas.sh` refaz os pacotes e confere contra o
+  manifesto; os `.cpsvoz` e o `SHA384SUMS` ficam como artefato.
+
+Medido: duas compilações do motor em pastas diferentes geraram os 363 arquivos de dados e os 7
+pacotes byte a byte iguais. Tamanhos: es 48 KiB, ru 8,1 MiB, zh 1,5 MiB, ar 466 KiB, hi 90 KiB,
+ko 46 KiB, ja 46 KiB.
+
+Aceite:
+
+| Critério | Como foi conferido |
+|---|---|
+| pacote adulterado (1 byte) recusado | testes (4 posições do arquivo; e um byte no meio do pacote russo real); na interface, "Instalar idioma…" com o arquivo alterado: recusado com a mensagem de pacote que não confere, nada gravado |
+| pacote de outra versão recusado com a mensagem certa | teste com um pacote 1.51.0 de verdade; na interface, "Vozes…" lista `cps-voz-ko-1.51.0.cpsvoz — o pacote 한국어 é da versão 1.51.0 da voz; este leitor usa a 1.52.0 — baixe o pacote novo` |
+| os 9 idiomas leem uma frase | `cps-voz` real com a base + os 7 pacotes instalados e montados: as 9 frases geram áudio; só a base: pt e en falam, os 7 respondem `IdiomaAusente` |
+| interface | só a base: o russo é pulado com aviso; "Instalar idioma…" com o pacote russo → "idioma Русский instalado na voz interna"; a leitura seguinte usa `~/.cache/…/vozes/<chave>/espeak-ng-data` (com `ru_dict` 0444) e termina em "leitura concluída", sem aviso |
+
+Achado no teste: um pacote certo com nome de outra versão é **aceito** (o hash decide). É o
+comportamento desejado, porque um arquivo renomeado por engano continua valendo.
+
 ## 7. Riscos
 
 | Risco | Efeito | Resposta |
@@ -344,7 +387,7 @@ fora (mais código no processo da GUI, acerto ruim em frases curtas).
 | CVE novo no motor | precisamos lançar versão | etapa fixa no checklist de release; os vetores dos CVEs de 2023 já rodam sem travar no 1.52.0 (2.1) |
 | Motor não reporta dados ilegíveis | fala errada sem erro | Landlock com a pasta da voz; `cps-voz` abre e lê o dicionário do idioma antes de chamar o motor e devolve `Erro` se faltar (se `espeak_GetCurrentVoice` detectar a falha, a fase 1 confirma) |
 | Módulo de mídia do GTK ausente, ou GTK futuro muda o caminho por arquivo | sem som | mensagem com os pacotes; caminho B como reserva; teste de CI que toca num PulseAudio nulo |
-| Usuário acha a instalação de idioma difícil | camada 2 inútil para ele | manual por distribuição + tela Ajuda › Vozes + mensagem que diz exatamente qual idioma falta |
+| Usuário acha a instalação de idioma difícil | camada 2 inútil para ele | manual por distribuição + janela "Vozes…" + mensagem que diz exatamente qual idioma falta |
 | Japonês com kanji lido mal pelo espeak-ng | leitura pobre | dizer no manual; recomendar a camada 1 com outra voz do sistema |
 | Pacotes presos à versão do motor | troca de motor quebra idiomas instalados | aviso claro e pacotes novos no mesmo Release |
 
@@ -353,7 +396,7 @@ fora (mais código no processo da GUI, acerto ruim em frases curtas).
 1. ~~Base com pt+en ou só o núcleo?~~ **Decidido: base com pt e en** (≈ 1,6 MB de dados
    + < 1 MB de motor, medido na fase 0); os outros 7 idiomas da interface vão à parte.
 2. ~~Preferência "usar sempre a voz interna"?~~ **Decidido: sim, desligada por padrão.**
-   Ligada, a GUI pula a camada 1 e lê só pelo `cps-voz` confinado. Fica em Ajuda › Vozes e é
+   Ligada, a GUI pula a camada 1 e lê só pelo `cps-voz` confinado. Fica no menu Leitura em voz alta e é
    gravada com as outras preferências (entra na fase 2).
 3. ~~Tocar o áudio~~ **Decidido: A (GTK/GStreamer)**, por memfd via `/proc/self/fd` (fase 0);
    B (libpulse-simple) fica de reserva.

@@ -562,3 +562,60 @@ tr: 내장 음성이 멈췄습니다
 
 pt: não foi possível tocar o áudio (instale libgtk-4-media-gstreamer e gstreamer1.0-plugins-good)
 tr: 오디오를 재생할 수 없습니다(libgtk-4-media-gstreamer와 gstreamer1.0-plugins-good를 설치하세요)
+
+pt: A voz interna não está instalada (veja Ler em voz alta no Linux, no manual).
+tr: 내장 음성이 설치되어 있지 않습니다(설명서의 ‘Linux에서 소리 내어 읽기’ 참조).
+
+pt: Faltam (pacote à parte): {}
+tr: 없음(별도 팩): {}
+
+pt: Idiomas da voz interna: {}
+tr: 내장 음성 언어: {}
+
+pt: Instalar idioma da voz interna
+tr: 내장 음성 언어 설치
+
+pt: Instalar idioma…
+tr: 언어 설치…
+
+pt: Pacote de idioma (.cpsvoz)
+tr: 언어 팩(.cpsvoz)
+
+pt: Pacotes da versão {} da voz: {}
+tr: 음성 버전 {}용 팩: {}
+
+pt: Pacotes recusados:
+tr: 거부된 팩:
+
+pt: Pasta dos pacotes: {}
+tr: 팩 폴더: {}
+
+pt: Voz em uso: a do sistema (speech-dispatcher); sem ela, a voz interna.
+tr: 사용 중인 음성: 시스템 음성(speech-dispatcher), 없으면 내장 음성.
+
+pt: Voz em uso: só a voz interna.
+tr: 사용 중인 음성: 내장 음성만.
+
+pt: Vozes da leitura
+tr: 읽기 음성
+
+pt: Vozes…
+tr: 음성…
+
+pt: arquivo grande demais para um pacote de idioma
+tr: 언어 팩으로 보기에는 파일이 너무 큽니다
+
+pt: idioma {} instalado na voz interna
+tr: 내장 음성에 {} 언어가 설치되었습니다
+
+pt: não foi possível ler o arquivo
+tr: 파일을 읽을 수 없습니다
+
+pt: não há pasta de dados do usuário (HOME)
+tr: 사용자 데이터 폴더(HOME)가 없습니다
+
+pt: não é um pacote de idioma da versão {} (arquivo corrompido, adulterado ou de outro programa)
+tr: 버전 {}의 언어 팩이 아닙니다(파일이 손상되었거나 변조되었거나 다른 프로그램의 파일)
+
+pt: o pacote {} é da versão {} da voz; este leitor usa a {} — baixe o pacote novo
+tr: {} 팩은 음성 버전 {}용입니다. 이 뷰어는 {}을 사용합니다 — 새 팩을 내려받으세요

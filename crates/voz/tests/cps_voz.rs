@@ -33,21 +33,25 @@ fn segundos(pcm: &[u8]) -> f64 {
     pcm.len() as f64 / 2.0 / TAXA as f64
 }
 
+const FRASES: [(Idioma, &str); 9] = [
+    (Idioma::Pt, "Olá, este é um teste de leitura."),
+    (Idioma::En, "Hello, this is a reading test."),
+    (Idioma::Es, "Hola, esta es una prueba de lectura."),
+    (Idioma::Ru, "Привет, это проверка чтения."),
+    (Idioma::Zh, "你好，这是朗读测试。"),
+    (Idioma::Ar, "مرحبا، هذا اختبار للقراءة."),
+    (Idioma::Hi, "नमस्ते, यह पढ़ने की परीक्षा है।"),
+    (Idioma::Ko, "안녕하세요, 읽기 시험입니다."),
+    (Idioma::Ja, "こんにちは、よみあげのてすとです。"),
+];
+
 #[test]
 fn fala_os_nove_idiomas_da_interface() {
-    let mut c = cliente();
-    let frases = [
-        (Idioma::Pt, "Olá, este é um teste de leitura."),
-        (Idioma::En, "Hello, this is a reading test."),
-        (Idioma::Es, "Hola, esta es una prueba de lectura."),
-        (Idioma::Ru, "Привет, это проверка чтения."),
-        (Idioma::Zh, "你好，这是朗读测试。"),
-        (Idioma::Ar, "مرحبا، هذا اختبار للقراءة."),
-        (Idioma::Hi, "नमस्ते, यह पढ़ने की परीक्षा है।"),
-        (Idioma::Ko, "안녕하세요, 읽기 시험입니다."),
-        (Idioma::Ja, "こんにちは、よみあげのてすとです。"),
-    ];
-    for (idioma, frase) in frases {
+    falar_os_nove(&mut cliente());
+}
+
+fn falar_os_nove(c: &mut Cliente) {
+    for (idioma, frase) in FRASES {
         let pcm = c
             .falar(idioma, frase)
             .unwrap_or_else(|e| panic!("{idioma:?}: {e}"));
@@ -177,4 +181,119 @@ fn copiar(de: &std::path::Path, para: &std::path::Path) {
             std::fs::copy(e.path(), alvo).unwrap();
         }
     }
+}
+
+// --- Fase 3: pacotes de idioma --------------------------------------------------------------
+
+struct Temp(PathBuf);
+impl Temp {
+    fn nova(nome: &str) -> Temp {
+        let p = std::env::temp_dir().join(format!("cps-voz-{nome}-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&p);
+        std::fs::create_dir_all(&p).unwrap();
+        Temp(p)
+    }
+}
+impl Drop for Temp {
+    fn drop(&mut self) {
+        let _ = std::fs::remove_dir_all(&self.0);
+    }
+}
+
+/// A base que vai com o leitor: núcleo, `lang/`, pt e en (como o `cps-voz-pacote gerar`).
+fn base_em(destino: &std::path::Path) -> PathBuf {
+    let d = destino.join("base/espeak-ng-data");
+    std::fs::create_dir_all(&d).unwrap();
+    for n in voz::pacote::NUCLEO {
+        std::fs::copy(dados().join(n), d.join(n)).unwrap();
+    }
+    copiar(&dados().join("lang"), &d.join("lang"));
+    for i in voz::manifesto::BASE {
+        std::fs::copy(dados().join(i.dicionario()), d.join(i.dicionario())).unwrap();
+    }
+    d
+}
+
+#[test]
+fn pacotes_reproduzem_o_manifesto() {
+    use voz::manifesto::OFICIAL;
+    for i in OFICIAL.idiomas() {
+        let b = voz::pacote::gerar(&dados(), OFICIAL.versao, i).unwrap();
+        let c = voz::instalacao::conferir(b, &OFICIAL, None).unwrap_or_else(|e| {
+            panic!("{i:?}: {e} — motor mudou? rode scripts/voz/empacotar-idiomas.sh")
+        });
+        assert_eq!(c.idioma, i);
+    }
+}
+
+#[test]
+fn so_a_base_le_pt_e_en_e_avisa_o_resto() {
+    let t = Temp::nova("base");
+    let base = std::fs::canonicalize(base_em(&t.0)).unwrap();
+    let mut c = Cliente::iniciar(&bin(), &base, Duration::from_secs(20)).unwrap();
+    for (idioma, frase) in FRASES {
+        let r = c.falar(idioma, frase);
+        if voz::manifesto::BASE.contains(&idioma) {
+            assert!(segundos(&r.unwrap()) > 0.5, "{idioma:?}");
+        } else {
+            assert!(
+                matches!(r, Err(ErroVoz::Recusado(CodigoErro::IdiomaAusente))),
+                "{idioma:?}: {r:?}"
+            );
+        }
+    }
+}
+
+#[test]
+fn base_mais_pacotes_instalados_leem_os_nove() {
+    use voz::instalacao::{instalar, montar};
+    use voz::manifesto::OFICIAL;
+    let t = Temp::nova("pacotes");
+    let base = base_em(&t.0);
+    let baixados = t.0.join("Downloads");
+    std::fs::create_dir_all(&baixados).unwrap();
+    let vozes = t.0.join("vozes");
+    for i in OFICIAL.idiomas() {
+        let arq = baixados.join(OFICIAL.nome_arquivo(i));
+        std::fs::write(
+            &arq,
+            voz::pacote::gerar(&dados(), OFICIAL.versao, i).unwrap(),
+        )
+        .unwrap();
+        assert_eq!(instalar(&arq, &vozes, &OFICIAL), Ok(i));
+    }
+    let m = montar(&base, &vozes, &t.0.join("cache"), &OFICIAL).unwrap();
+    assert_eq!(m.inventario.validos.len(), 7);
+    assert!(m.inventario.recusados.is_empty());
+    let mut c = Cliente::iniciar(&bin(), &m.pasta, Duration::from_secs(20)).unwrap();
+    falar_os_nove(&mut c);
+}
+
+#[test]
+fn pacote_adulterado_ou_de_outra_versao_nao_e_instalado() {
+    use voz::instalacao::{Recusa, instalar};
+    use voz::manifesto::OFICIAL;
+    let t = Temp::nova("recusa");
+    let vozes = t.0.join("vozes");
+    let mut b = voz::pacote::gerar(&dados(), OFICIAL.versao, Idioma::Ru).unwrap();
+    let meio = b.len() / 2;
+    b[meio] ^= 1;
+    let adulterado = t.0.join(OFICIAL.nome_arquivo(Idioma::Ru));
+    std::fs::write(&adulterado, &b).unwrap();
+    assert_eq!(
+        instalar(&adulterado, &vozes, &OFICIAL),
+        Err(Recusa::NaoConfere)
+    );
+
+    let velho = voz::pacote::gerar(&dados(), [1, 51, 0], Idioma::Ru).unwrap();
+    let nome_velho = t.0.join("cps-voz-ru-1.51.0.cpsvoz");
+    std::fs::write(&nome_velho, velho).unwrap();
+    assert_eq!(
+        instalar(&nome_velho, &vozes, &OFICIAL),
+        Err(Recusa::OutraVersao {
+            idioma: Idioma::Ru,
+            versao: "1.51.0".into()
+        })
+    );
+    assert!(!vozes.exists() || std::fs::read_dir(&vozes).unwrap().next().is_none());
 }

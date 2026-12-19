@@ -389,6 +389,8 @@ mod sapi {
         let mut atual: Option<u64> = None;
         let mut leitura: Option<Leitura> = None;
         let mut voz_interna: Option<voz::cliente::Cliente> = None;
+        // Base + pacotes de idioma, montada na primeira leitura interna de cada configuração.
+        let mut montada: Option<std::path::PathBuf> = None;
         loop {
             // Com leitura interna andando, volta logo para sintetizar o próximo trecho.
             let espera = if leitura.is_some() { 20 } else { 100 };
@@ -421,6 +423,7 @@ mod sapi {
                         continue;
                     }
                     let g = comp.geracao.load(Ordering::SeqCst);
+                    let c = interna::com_pacotes(&c, &mut montada);
                     leitura = Some(Leitura::nova(&texto, g, &c));
                 }
                 Ok(Pedido::Parar) => {
@@ -429,7 +432,12 @@ mod sapi {
                     }
                     leitura = None;
                 }
-                Ok(Pedido::Configurar(c)) => cfg = Some(c),
+                Ok(Pedido::Configurar(c)) => {
+                    // Pasta nova (idioma instalado, por exemplo): o `cps-voz` reinicia com ela.
+                    cfg = Some(c);
+                    montada = None;
+                    voz_interna = None;
+                }
                 Ok(Pedido::Encerrar(feito)) => {
                     fechar(cliente.take(), atual.take());
                     drop(voz_interna.take());
@@ -439,6 +447,7 @@ mod sapi {
                 Err(RecvTimeoutError::Timeout) => {
                     if let Some(l) = leitura.as_mut() {
                         let c = cfg.clone().unwrap_or_else(config_padrao);
+                        let c = interna::com_pacotes(&c, &mut montada);
                         if !interna::passo(l, &mut voz_interna, &c, &comp, &som) {
                             leitura = None;
                         }
@@ -482,6 +491,8 @@ mod sapi {
             interface_ja: false,
             bin: None,
             dados: None,
+            pacotes: None,
+            cache: None,
         }
     }
 
