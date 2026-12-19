@@ -537,13 +537,29 @@ fn milesimos(escala: f64) -> u32 {
     (escala * 1000.0).round().clamp(0.0, f64::from(u32::MAX)) as u32
 }
 
-fn iniciar_worker(
+/// O lado do worker de um documento aberto: a conexão com o renderizador e as filas.
+///
+/// [`Trabalho::servir`] tem de rodar **na mesma thread que criou o renderizador**. No Linux o
+/// renderizador pede `PR_SET_PDEATHSIG` (SIGKILL), e o kernel considera "pai" a *thread* que fez
+/// o fork, não o processo: se ela terminar, o renderizador morre junto. Servindo os pedidos nela,
+/// o renderizador vive exatamente enquanto o documento está aberto, e morre se a interface cair.
+struct Trabalho {
     sock: plataforma::Conexao,
     comandos: Receiver<Comando>,
     respostas: async_channel::Sender<Resultado>,
     ultima_busca: Arc<AtomicU32>,
-) {
-    std::thread::spawn(move || {
+}
+
+impl Trabalho {
+    /// Atende os pedidos até `Encerrar`, até a interface largar o documento ou até ela parar de
+    /// ler as respostas. Bloqueia a thread que o chama.
+    fn servir(self) {
+        let Trabalho {
+            sock,
+            comandos,
+            respostas,
+            ultima_busca,
+        } = self;
         while let Ok(comando) = comandos.recv() {
             let (id, geracao_busca, pedido) = match comando {
                 Comando::Tamanho { id, pagina, escala } => {
@@ -618,13 +634,15 @@ fn iniciar_worker(
                 break;
             }
         }
-    });
+    }
 }
 
+/// Sobe o renderizador e abre o documento. Quem chama tem de rodar o [`Trabalho`] devolvido
+/// nesta mesma thread (veja [`Trabalho`]).
 fn iniciar(
     caminho: &Path,
     escala: f64,
-) -> Result<(Documento, async_channel::Receiver<Resultado>), String> {
+) -> Result<(Documento, async_channel::Receiver<Resultado>, Trabalho), String> {
     let (arquivo, meta) = abrir_pdf(caminho)?;
     let bin = caminho_renderizador()?;
     let (mut sock, mut filho) = plataforma::iniciar_renderizador(&bin, TIMEOUT_INICIO)?;
@@ -664,7 +682,12 @@ fn iniciar(
     let (tx_comandos, rx_comandos) = mpsc::channel();
     let (tx_respostas, rx_respostas) = async_channel::unbounded();
     let ultima_busca = Arc::new(AtomicU32::new(0));
-    iniciar_worker(sock, rx_comandos, tx_respostas, ultima_busca.clone());
+    let trabalho = Trabalho {
+        sock,
+        comandos: rx_comandos,
+        respostas: tx_respostas,
+        ultima_busca: ultima_busca.clone(),
+    };
 
     Ok((
         Documento {
@@ -680,6 +703,7 @@ fn iniciar(
             filho,
         },
         rx_respostas,
+        trabalho,
     ))
 }
 
@@ -1852,8 +1876,19 @@ impl Tela {
         // de 10 s com a janela congelada, e parecia que o leitor tinha travado (EP-CPS-51).
         let (tx, rx) = async_channel::bounded(1);
         let alvo = caminho.clone();
-        std::thread::spawn(move || {
-            let _ = tx.send_blocking(iniciar(&alvo, 1.0));
+        // A mesma thread depois atende os pedidos do documento: no Linux o renderizador morre
+        // quando a thread que o criou termina (PR_SET_PDEATHSIG; veja `Trabalho`).
+        std::thread::spawn(move || match iniciar(&alvo, 1.0) {
+            Ok((doc, respostas, trabalho)) => {
+                // Se a interface já não espera (janela fechada), o `Documento` volta no erro e o
+                // Drop dele encerra o renderizador.
+                if tx.send_blocking(Ok((doc, respostas))).is_ok() {
+                    trabalho.servir();
+                }
+            }
+            Err(e) => {
+                let _ = tx.send_blocking(Err(e));
+            }
         });
         let tela = self.clone();
         gtk::glib::spawn_future_local(async move {
