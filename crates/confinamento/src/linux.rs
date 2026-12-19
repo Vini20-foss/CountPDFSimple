@@ -341,7 +341,55 @@ fn programa() -> Vec<SockFilter> {
     p
 }
 
-fn higiene() -> Result<(), ErroConfinamento> {
+/// O que muda entre os processos confinados: pastas de leitura e limites. O filtro seccomp e
+/// a higiene são os mesmos para todos.
+#[derive(Debug, Clone)]
+pub struct Perfil {
+    /// Pastas liberadas para leitura (Landlock). As que não existem são puladas.
+    pub leitura: Vec<String>,
+    /// `RLIMIT_AS`, em bytes.
+    pub memoria: u64,
+    /// `RLIMIT_CPU`, em segundos de CPU acumulados.
+    pub cpu_segundos: u64,
+    /// `RLIMIT_FSIZE`, em bytes (vale também para `ftruncate` de memfd).
+    pub tamanho_arquivo: u64,
+}
+
+impl Perfil {
+    /// Renderizador: fontes, fontconfig e dados do poppler; 2 GiB; 300 s de CPU.
+    pub fn renderizador() -> Self {
+        let home = std::env::var("HOME").unwrap_or_default();
+        let mut leitura = vec![
+            "/usr/share/fonts".to_string(),
+            "/etc/fonts".to_string(),
+            "/usr/share/fontconfig".to_string(),
+            "/usr/share/poppler".to_string(),
+        ];
+        if !home.is_empty() {
+            leitura.push(format!("{home}/.cache/fontconfig"));
+            leitura.push(format!("{home}/.config/fontconfig"));
+        }
+        Perfil {
+            leitura,
+            memoria: 2 * 1024 * 1024 * 1024,
+            cpu_segundos: 300,
+            tamanho_arquivo: 512 * 1024 * 1024,
+        }
+    }
+
+    /// Voz própria (`cps-voz`): só a pasta de dados da voz. O motor usa poucos MB e
+    /// sintetiza ~1000× mais rápido que a fala (fase 0), então os limites são apertados.
+    pub fn voz(dados: &str) -> Self {
+        Perfil {
+            leitura: vec![dados.to_string()],
+            memoria: 512 * 1024 * 1024,
+            cpu_segundos: 120,
+            tamanho_arquivo: 16 * 1024 * 1024,
+        }
+    }
+}
+
+fn higiene(perfil: &Perfil) -> Result<(), ErroConfinamento> {
     // fechar tudo acima de 3 (socket do protocolo fica em 3)
     // SAFETY: syscall sem ponteiros; intervalo válido.
     let rc = unsafe { libc::syscall(libc::SYS_close_range, 4u32, u32::MAX, 0u32) };
@@ -369,9 +417,9 @@ fn higiene() -> Result<(), ErroConfinamento> {
 
     // Limites que não atrapalham o memfd (FSIZE cobre bitmap, não zero — ver docs/radar).
     let limites: &[(u32, u64)] = &[
-        (libc::RLIMIT_AS, 2 * 1024 * 1024 * 1024),
-        (libc::RLIMIT_CPU, 300),
-        (libc::RLIMIT_FSIZE, 512 * 1024 * 1024),
+        (libc::RLIMIT_AS, perfil.memoria),
+        (libc::RLIMIT_CPU, perfil.cpu_segundos),
+        (libc::RLIMIT_FSIZE, perfil.tamanho_arquivo),
         (libc::RLIMIT_NOFILE, 32),
         (libc::RLIMIT_CORE, 0),
     ];
@@ -431,13 +479,13 @@ fn abi_landlock() -> i32 {
     abi as i32
 }
 
-fn landlock() -> Result<(i32, usize), ErroConfinamento> {
-    landlock_para_abi(abi_landlock())
+fn landlock(dirs: &[String]) -> Result<(i32, usize), ErroConfinamento> {
+    landlock_para_abi(abi_landlock(), dirs)
 }
 
 /// Monta o ruleset como se o kernel tivesse a ABI `abi`. Em produção `abi` é a do kernel;
 /// nos testes, uma ABI menor simula Debian/Ubuntu num kernel novo (que aceita subconjuntos).
-fn landlock_para_abi(abi: i32) -> Result<(i32, usize), ErroConfinamento> {
+fn landlock_para_abi(abi: i32, dirs: &[String]) -> Result<(i32, usize), ErroConfinamento> {
     if abi < 4 {
         return Err(ErroConfinamento(format!("Landlock ABI {abi} < 4")));
     }
@@ -467,19 +515,8 @@ fn landlock_para_abi(abi: i32) -> Result<(i32, usize), ErroConfinamento> {
         return Err(io::Error::last_os_error().into());
     }
 
-    let home = std::env::var("HOME").unwrap_or_default();
-    let mut dirs = vec![
-        "/usr/share/fonts".to_string(),
-        "/etc/fonts".to_string(),
-        "/usr/share/fontconfig".to_string(),
-        "/usr/share/poppler".to_string(),
-    ];
-    if !home.is_empty() {
-        dirs.push(format!("{home}/.cache/fontconfig"));
-        dirs.push(format!("{home}/.config/fontconfig"));
-    }
     let mut regras = 0;
-    for dir in &dirs {
+    for dir in dirs {
         match adicionar_regra(ruleset, dir) {
             Ok(()) => regras += 1,
             Err(e) if e.kind() == io::ErrorKind::NotFound => {}
@@ -567,8 +604,13 @@ fn seccomp() -> Result<usize, ErroConfinamento> {
 
 /// Aplica higiene, Landlock e seccomp, nesta ordem. Chamar **antes** de tocar no PDF.
 pub fn aplicar() -> Result<Relatorio, ErroConfinamento> {
-    higiene()?;
-    let (abi, regras) = landlock()?;
+    aplicar_perfil(&Perfil::renderizador())
+}
+
+/// Como [`aplicar`], com as pastas e os limites de `perfil`.
+pub fn aplicar_perfil(perfil: &Perfil) -> Result<Relatorio, ErroConfinamento> {
+    higiene(perfil)?;
+    let (abi, regras) = landlock(&perfil.leitura)?;
     let insns = seccomp()?;
     Ok(Relatorio {
         landlock_abi: abi,
@@ -753,7 +795,7 @@ mod tests {
         let pid = unsafe { libc::fork() };
         assert!(pid >= 0, "fork falhou");
         if pid == 0 {
-            let ok = landlock_para_abi(abi).is_ok();
+            let ok = landlock_para_abi(abi, &Perfil::renderizador().leitura).is_ok();
             // SAFETY: não rodar atexit da suíte no filho.
             unsafe { libc::_exit(if ok { 0 } else { 1 }) };
         }

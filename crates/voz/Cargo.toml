@@ -1,0 +1,25 @@
+[package]
+name = "voz"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+
+# Voz própria do Linux (camada 2): `cps-voz` sintetiza com o espeak-ng dentro do mesmo
+# confinamento do renderizador. Plano: docs/opencode/plano-voz-camada2.md.
+#
+# Sem a feature `motor` o crate tem só o lado da GUI (protocolo, validação do áudio, WAV) e não
+# precisa do espeak-ng. Com ela, liga com a libespeak-ng.a de scripts/voz/construir-espeak.sh
+# e constrói o binário `cps-voz`. Fora do Linux o crate é vazio.
+[features]
+motor = []
+
+[[bin]]
+name = "cps-voz"
+path = "src/main.rs"
+required-features = ["motor"]
+
+[target.'cfg(target_os = "linux")'.dependencies]
+libc = "0.2"
+transporte = { path = "../transporte" }
+confinamento = { path = "../confinamento" }

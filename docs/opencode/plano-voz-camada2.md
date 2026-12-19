@@ -1,6 +1,6 @@
 # Plano — voz própria no Linux (camada 2), com idiomas baixados à parte
 
-Estado: **fase 0 concluída** (seção 2.1); fases 1 a 5 não implementadas. Escrito em
+Estado: **fases 0 e 1 concluídas** (seções 2.1 e 6.1); fases 2 a 5 não implementadas. Escrito em
 2026-12-19, depois da camada 1 (speech-dispatcher, commit `8156734`). Medições feitas num
 Ubuntu 24.04 (kernel 6.18, GTK 4.14.5), primeiro com o espeak-ng 1.51 da distribuição e depois
 com o 1.52.0 compilado por `scripts/voz/construir-espeak.sh`. Para repetir:
@@ -119,10 +119,11 @@ GUI (gtk, sem confinamento)                          cps-voz (confinado)
   - Landlock: só a pasta da voz extraída (seção 4.3), leitura;
   - seccomp: a mesma lista de morte (`socket`, `connect`, `execve`…). Com o motor sem pcaudio,
     `socket` nunca é chamado, então pode continuar matando;
-  - rlimits: CPU por trecho, memória (o motor usa poucos MB; o maior dicionário tem 2 MB),
-    `RLIMIT_FSIZE` 0, `RLIMIT_NOFILE` pequeno;
-  - inicialização do motor **antes** do seccomp e **depois** do Landlock; o texto só chega
-    depois dos dois. É a mesma regra do renderizador ("chamar antes de tocar no PDF").
+  - rlimits (fase 1): 512 MiB de memória, 120 s de CPU, 16 MiB por arquivo (o memfd do áudio
+    tem no máximo 8 MiB), 32 descritores;
+  - o motor só é iniciado **depois** do confinamento inteiro (higiene, Landlock e seccomp).
+    A fase 1 mediu que todas as syscalls da inicialização já estão na lista do seccomp, então
+    nem a leitura dos dados acontece fora do confinamento. O texto chega depois disso.
 - **Na GUI** (`voz.rs`): o laço `servir` do Linux ganha a camada 2 como alternativa quando
   `Cliente::conectar()` falha. A camada 1 não muda.
 
@@ -262,11 +263,40 @@ A tela Ajuda › Vozes lista: camada em uso (sistema ou interna), idiomas instal
 | Fase | Entrega | Pronto quando |
 |---|---|---|
 | **0. Protótipo de medição — feita** | `scripts/voz/construir-espeak.sh` (tag 1.52.0 com o commit `4870adf…` fixado; o GitHub não serve o tarball neste ambiente, então o script clona e confere o commit); `scripts/voz/fase0/medir.sh` + `sintese.c` | todos os itens medidos; resultados na 2.1 |
-| 1. `crates/voz` + `cps-voz` | FFI, perfil de confinamento, protocolo, memfd | testes: socket mata o `cps-voz`; leitura fora da pasta da voz negada; texto com `<speak>` e `[[a]]` lido literalmente; teto de áudio respeitado; sondas como as do renderizador |
+| **1. `crates/voz` + `cps-voz` — feita** | FFI, perfil de confinamento, protocolo, memfd | testes: socket mata o `cps-voz`; leitura fora da pasta da voz negada; texto com `<speak>` e `[[a]]` lido literalmente; teto de áudio respeitado; sondas como as do renderizador |
 | 2. Integração na GUI | fallback camada 1 → 2, idioma por escrita, menu "Idioma da leitura", mensagens | teste Xvfb + PulseAudio nulo (como na camada 1): lê, `Esc` para, fechar a janela para, sem speechd usa a camada 2 |
 | 3. Pacotes de idioma | gerador de `.cpsvoz` + manifesto em `crates/voz/src/manifesto.rs`, "Instalar idioma…", extração no cache | pacote adulterado (1 byte) recusado; pacote de outra versão (hash fora do manifesto) recusado com a mensagem certa; os 9 idiomas leem uma frase |
 | 4. Empacotamento e manual | `.deb`/`.tar.gz`/Flatpak com o base; assets no Release; manual | `desktop-file-validate`, `empacotar.sh`, `funcional.sh` verdes; manual revisado por alguém de fora |
 | 5. Endurecimento | fuzz do `cps-voz` com texto aleatório dentro do confinamento (o espeak-ng já tem `tests/fuzzing`); os vetores de CVE com ASan; vigilância de CVE do espeak-ng no checklist de release | 24 h de fuzz sem fuga do confinamento (travar ou morrer dentro dele é aceito e reiniciado) |
+
+### 6.1 O que a fase 1 entregou
+
+- `crates/confinamento`: `Perfil` com pastas de leitura e limites; `aplicar()` continua igual
+  para o renderizador (`Perfil::renderizador()`), e `Perfil::voz(pasta)` libera só a pasta da
+  voz, com 512 MiB de memória, 120 s de CPU e 16 MiB por arquivo.
+- `crates/voz` (vazio fora do Linux):
+  - `protocolo`: pedido `[0x56, 1, 1, idioma, tamanho, texto]`, resposta de 8 bytes; texto
+    ≤ 1 KiB, sem caracteres de controle (exceto `\n` e `\t`), conferido nos dois lados;
+  - `texto`: limpeza e divisão em trechos (pronto para a fase 2);
+  - `audio`: a GUI confere os quatro selos, o tamanho e o teto (4 Mi amostras) e copia o PCM;
+    o cabeçalho WAV é escrito pela GUI;
+  - `cliente`: inicia o `cps-voz` com ambiente vazio, socket na posição 3 e prazo por resposta;
+    resposta fora do protocolo mata o processo;
+  - `motor` (feature `motor`): FFI de 9 funções, síntese síncrona com teto de amostras.
+- `cps-voz` (feature `motor`): `--socket 3 --dados <pasta>` e `--sonda <caso>`.
+- CI Linux: compila o motor e roda clippy e testes do `voz` com a feature.
+
+Testes (24 no crate, 8 deles com o processo de verdade): os 9 idiomas falam; `<break
+time="30s"/>` sai como texto (< 10 s de áudio); `[[h@'loU]]` é soletrado, não vira fonema;
+pedido com caractere de controle ou idioma inexistente é recusado pelo próprio `cps-voz`, que
+segue servindo; dicionário ausente → `IdiomaAusente`, sem derrubar; fechar o cliente encerra o
+processo; sondas: `/etc/passwd` negado, gravar na pasta da voz e em `/tmp` negado, `socket` e
+`exec` matam com SIGSYS.
+
+Medido no caminho: dentro do confinamento o `setlocale(LC_CTYPE, "C.UTF-8")` do motor não lê
+os arquivos de locale (Landlock), mas o glibc tem `C.UTF-8` embutido e o espeak-ng usa tabelas
+Unicode próprias. Com e sem os arquivos de locale, o mesmo texto em 7 escritas gerou exatamente
+o mesmo número de amostras.
 
 ## 7. Riscos
 

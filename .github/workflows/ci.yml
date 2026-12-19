@@ -103,6 +103,18 @@ jobs:
         if: ${{ !cancelled() }}
         run: cargo test -p render --test comparacao --locked -- --nocapture
 
+      # Voz própria (camada 2): motor espeak-ng 1.52 mínimo e o cps-voz confinado.
+      # docs/opencode/plano-voz-camada2.md
+      - name: Voz própria — compilar o motor
+        if: ${{ !cancelled() }}
+        run: scripts/voz/construir-espeak.sh
+
+      - name: Voz própria — clippy e testes (sondas incluídas)
+        if: ${{ !cancelled() }}
+        run: |
+          cargo clippy -p voz --features motor --all-targets --locked -- -D warnings
+          cargo test -p voz --features motor --locked -- --nocapture
+
       - name: cps não linka poppler
         if: ${{ !cancelled() }}
         run: make no-poppler
