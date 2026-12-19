@@ -1,0 +1,254 @@
+# Plano — voz própria no Linux (camada 2), com idiomas baixados à parte
+
+Estado: **plano, nada implementado**. Escrito em 2026-12-19, depois da camada 1
+(speech-dispatcher, commit `8156734`). Medições feitas num Ubuntu 24.04 (kernel 6.18,
+espeak-ng 1.51 da distribuição) com um protótipo em C; o que não deu para medir aqui está
+marcado como **a medir na fase 0**.
+
+## 1. Para que serve a camada 2 (e para que não serve)
+
+Ordem de tentativa no Linux, depois deste plano:
+
+1. **Camada 1 — voz do sistema** (feita): speech-dispatcher pelo socket do usuário.
+2. **Camada 2 — voz própria** (este plano): um processo `cps-voz` confinado, com o motor
+   espeak-ng embutido e os idiomas que o usuário instalou.
+3. Nenhuma das duas: o rodapé diz o que falta e aponta o manual.
+
+Ao conferir a premissa, as medições mudaram um pouco o que esperávamos:
+
+- **Num sistema com apt/dnf/pacman, baixar idioma à parte não economiza nada.** O pacote
+  `libespeak-ng1` do Ubuntu **depende** de `espeak-ng-data`, e esse pacote traz as 112 línguas
+  (13 MB). Quem instala pela distribuição recebe todas de uma vez. Para esse usuário, o caminho
+  certo continua sendo a camada 1 (`apt install speech-dispatcher-espeak-ng`).
+- **Os idiomas à parte valem para quem não tem a voz do sistema e não pode ou não quer
+  instalá-la**: o `.tar.gz` sem root, o Flatpak (o sandbox não vê o daemon sem permissão extra),
+  máquinas travadas pela empresa, e quem prefere a leitura confinada à do daemon (ver 1.1).
+- **O ganho de espaço é modesto.** Os dicionários dos 9 idiomas da interface somam ≈ 4,6 MB e o
+  núcleo do motor ≈ 0,6 MB. Separar os idiomas reduz o pacote base em ~4 MB; o que pesa é russo
+  (2,0 MB) e chinês (1,6 MB). O motivo forte para separar é outro: **o usuário só instala o
+  código de análise (dicionário) da língua que usa**, e o pacote base fica pequeno e estável.
+
+### 1.1 Por que ter uma voz própria se já há o speech-dispatcher
+
+- **Segurança.** O daemon do speech-dispatcher e o módulo espeak-ng dele rodam **sem
+  confinamento**, com todos os direitos do usuário. O texto lido vem do PDF, ou seja, de quem
+  fez o PDF. O espeak-ng teve estouros de buffer explorados com texto: CVE-2023-49990 a 49994
+  (corrigidos pelas distribuições em 2024). Na camada 2 o mesmo tipo de texto vai para um
+  processo sem rede, sem `exec` e que só lê a pasta das vozes, como o renderizador.
+- **Funciona onde o daemon não existe** (Flatpak, sistemas mínimos, sem root).
+- **Previsível.** Não depende do módulo e das vozes que a distribuição configurou.
+
+Preço: passamos a **manter um motor de voz**, isto é, acompanhar os CVEs do espeak-ng e lançar
+versão quando sair correção. Isso entra no processo de lançamento (seção 7).
+
+## 2. O que foi medido
+
+| Medição | Resultado | Consequência |
+|---|---|---|
+| Licença | espeak-ng é GPL-3.0+, o projeto é GPL-3.0-or-later | Pode embutir e ligar estaticamente; o `cps-voz` publica a fonte junto. |
+| Formato de saída | PCM s16le mono, 22 050 Hz (`espeak_ng_GetSampleRate`) | ≈ 44 KB por segundo de fala; teto de tamanho calculável. |
+| Síntese síncrona pela API | `ENOUTPUT_MODE_SYNCHRONOUS` + callback funcionou em pt, en, es, ru, ar, cmn, hi, ja, ko | Não precisa da saída de áudio do motor. |
+| **Rede, lib da distribuição** | `espeak_ng_InitializeOutput`, **mesmo no modo síncrono**, cria um memfd `pulseaudio` e faz `socket(AF_UNIX)` + `connect` ao PulseAudio (via libpcaudio) | Com o seccomp do projeto (`socket` → mata) o processo morreria. |
+| Rede negada | Com `socket` devolvendo `EACCES` (injeção via strace), a síntese saiu igual (36 811 amostras) | O pcaudio falha sem derrubar o motor, mas o caminho é feio. |
+| **Thread, lib da distribuição** | `espeak_ng_Initialize` cria uma thread (fila assíncrona) antes de qualquer configuração | Landlock vale para a thread que chama `restrict_self` e as que nascem depois; uma thread criada antes ficaria **fora** do Landlock. |
+| Arquivos tocados (lib da distribuição) | `/dev/shm`, `/dev/urandom`, `/etc/machine-id`, `/etc/pulse/*`, `~/.config/pulse` (tudo do pcaudio/libpulse) e, do motor: `phontab`, `phonindex`, `phondata`, `intonations`, `<língua>_dict`, a árvore `lang/` e a árvore `voices/` (lista as 300+ variantes ao iniciar) | Sem o pcaudio, só sobra a pasta de dados, que é leitura. |
+| Opções de compilação do 1.52.0 (conferidas no `CMakeLists.txt`/`cmake/config.cmake` da tag) | `USE_ASYNC`, `USE_LIBPCAUDIO`, `USE_MBROLA`, `USE_KLATT`, `USE_SPEECHPLAYER`, `USE_LIBSONIC`; `BUILD_SHARED_LIBS` é `OFF` por padrão | Dá para compilar **sem thread e sem áudio**, estático. |
+| Tamanhos (1.51) | núcleo: phondata 551K, phontab 56K, phonindex 39K, intonations 2K, `lang/` 656K; dicionários: pt 68K, en 164K, es 48K, ru 2,0M, cmn 1,6M, ar 468K, hi 92K, ko 48K, ja 48K | Pacote base ≈ 0,8 MB com pt+en; o resto vira pacote de idioma. |
+
+Conclusão das medições: **não usar a libespeak-ng da distribuição dentro do processo
+confinado.** Ela traz o PulseAudio e uma thread que nascem antes do confinamento. Compilar o
+motor nós mesmos, numa versão fixa, sem `async` e sem `pcaudio`, resolve as duas coisas e
+ainda fixa o formato dos dados (ver 4.1).
+
+O que **não** deu para medir aqui (a compilação do 1.52.0 neste ambiente foi recusada) fica
+para a fase 0: tamanho do binário estático, syscalls depois da inicialização com o motor
+mínimo, latência até o primeiro áudio, qualidade do japonês (o espeak-ng lê bem kana; kanji é
+limitado) e do chinês.
+
+## 3. Arquitetura
+
+```
+GUI (gtk, sem confinamento)                          cps-voz (confinado)
+ ├─ escolhe camada: speechd? → camada 1               ├─ higiene + rlimits + PDEATHSIG
+ ├─ camada 2: separa o texto em trechos ≤ 1 KiB        ├─ abre pasta da voz (O_PATH) e inicia o motor
+ ├─ escolhe idioma do trecho (escrita Unicode)         ├─ Landlock: só leitura na pasta da voz
+ ├─ envia {idioma, texto} ──── socketpair ──────────▶  ├─ seccomp: sem socket/exec/clone de processo
+ │                                                     ├─ espeak_Synth síncrono, flags só UTF-8
+ ◀──── memfd selado com PCM s16le 22050 + cabeçalho ── └─ devolve áudio ou erro
+ ├─ confere cabeçalho, tamanho, teto
+ └─ toca (GTK media) e já pede o trecho seguinte
+```
+
+### 3.1 Peças novas
+
+- **Crate `crates/voz`** (biblioteca + binário `cps-voz`):
+  - corpo inteiro sob `#![cfg(target_os = "linux")]`; em outro sistema compila vazio;
+  - FFI escrita à mão para as ~8 funções usadas (`espeak_ng_InitializePath`,
+    `espeak_ng_Initialize`, `espeak_ng_InitializeOutput`, `espeak_SetSynthCallback`,
+    `espeak_ng_SetVoiceByName`, `espeak_Synth`, `espeak_ng_Synchronize`,
+    `espeak_ng_Terminate`), cada `unsafe` com `// SAFETY:`, no estilo do resto do projeto;
+    sem bindgen;
+  - liga com `libespeak-ng.a` compilada por `scripts/voz/construir-espeak.sh` (tarball da tag
+    1.52.0 com SHA-256 fixado no script; opções da seção 2 todas `OFF`);
+  - o binário só é construído com a feature `voz-propria`. Sem ela, `cargo build --workspace`
+    continua igual ao de hoje, inclusive no CI que não tem cmake.
+- **Protocolo próprio da voz** (módulo em `crates/voz`, não no `crates/protocolo`). Mensagens
+  `Falar { idioma: u8, texto }` e `Audio { amostras }` / `Erro { codigo }`. O protocolo do
+  renderizador não muda.
+- **Confinamento**: reaproveita `crates/confinamento` com um **perfil de voz**:
+  - Landlock: só a pasta da voz extraída (seção 4.3), leitura;
+  - seccomp: a mesma lista de morte (`socket`, `connect`, `execve`…). Com o motor sem pcaudio,
+    `socket` nunca é chamado, então pode continuar matando;
+  - rlimits: CPU por trecho, memória (o motor usa poucos MB; o maior dicionário tem 2 MB),
+    `RLIMIT_FSIZE` 0, `RLIMIT_NOFILE` pequeno;
+  - inicialização do motor **antes** do seccomp e **depois** do Landlock; o texto só chega
+    depois dos dois. É a mesma regra do renderizador ("chamar antes de tocar no PDF").
+- **Na GUI** (`voz.rs`): o laço `servir` do Linux ganha a camada 2 como alternativa quando
+  `Cliente::conectar()` falha. A camada 1 não muda.
+
+### 3.2 Regras de segurança do texto
+
+- Flags de síntese: **só** `espeakCHARS_UTF8` (+ `espeakENDPAUSE`). `espeakSSML` e
+  `espeakPHONEMES` ficam desligadas, senão `<…>` e `[[…]]` do PDF virariam comandos para o
+  motor.
+- A GUI tira caracteres de controle (exceto quebra de linha), normaliza espaços e corta trechos
+  em ≤ 1 KiB, preferindo fim de frase.
+- O `cps-voz` confere de novo o UTF-8 e o tamanho; texto inválido gera `Erro`, sem sintetizar.
+
+### 3.3 Regras do áudio que volta
+
+- memfd selado (`F_SEAL_SHRINK|GROW|WRITE`), cabeçalho com taxa (tem de ser 22 050), canais
+  (1), formato (s16le) e contagem de amostras, conferidos contra o tamanho real.
+- Teto por trecho: 1 KiB de texto dá no máximo uns 70 s de fala ≈ 3 MB; teto de 8 MB, acima
+  disso o trecho é descartado e o processo reiniciado.
+- O processo morre ou demora mais que o prazo → a GUI mata, recria e avisa
+  "a voz interna parou"; não tenta de novo o mesmo trecho em laço.
+
+### 3.4 Tocar o áudio
+
+Três caminhos, a decidir com a medição da fase 0:
+
+| Caminho | Prós | Contras |
+|---|---|---|
+| **A. GTK media (`GtkMediaFile` com WAV em memória)** | nada novo no código além do GTK; respeita o volume do sistema | precisa do módulo `libgtk-4-media-gstreamer` (não instalado neste Ubuntu de teste); falta conferir se toca a partir de `GInputStream` |
+| B. libpulse-simple / PipeWire direto na GUI | controle fino, baixa latência | dependência nova na GUI e código de áudio nosso |
+| C. Processo `cps-som` separado | isola o áudio | mais um processo sem confinamento possível (precisa do socket do PulseAudio) |
+
+Recomendação: **A**, com `Recommends: libgtk-4-media-gstreamer` no `.deb`. Se o módulo faltar,
+a mensagem diz o pacote. B fica como alternativa se A não tocar de memória.
+
+### 3.5 Idioma de cada trecho
+
+- Pela **escrita Unicode** do trecho: cirílico → ru; árabe → ar; devanágari → hi; hangul → ko;
+  kana → ja; ideogramas sem kana → cmn (ou ja se a interface estiver em japonês).
+- Escrita latina não separa pt, en e es. Usa o idioma da interface se for latino; senão pt.
+- Menu "Idioma da leitura" (Automático / cada idioma instalado) para corrigir na mão.
+- Idioma necessário não instalado → o rodapé diz "falta o idioma russo para ler este trecho —
+  veja Ajuda › Vozes" e a leitura pula para o próximo trecho legível.
+
+## 4. Pacotes de idioma
+
+### 4.1 Por que são presos à versão do motor
+
+O formato de `phondata` e dos `*_dict` acompanha a versão do espeak-ng, e o motor recusa dados
+de outra versão (a confirmar na fase 0 com 1.51 × 1.52). Por isso:
+
+- o pacote de idioma tem a versão no nome: `cps-voz-ru-1.52.0.cpsvoz`;
+- o binário traz o **manifesto** (nome → SHA-384) só dos pacotes da versão dele;
+- trocar a versão do motor exige publicar pacotes novos. O app avisa: "o idioma russo
+  instalado é de outra versão da voz — baixe o novo".
+
+### 4.2 Formato e verificação (hash antes de ler)
+
+- Um arquivo por idioma, formato nosso e simples: assinatura mágica, versão, lista de
+  `(nome, tamanho, bytes)`, com limites duros (≤ 16 entradas, ≤ 4 MB cada, nomes só
+  `[a-z0-9_/-]`, sem `..`, sem caminho absoluto).
+- **A GUI calcula o SHA-384 do arquivo inteiro e só o abre se bater com o manifesto
+  compilado.** Bytes não verificados nunca chegam ao leitor do formato, nem ao motor. Isso
+  elimina a necessidade de um leitor de tar/zip exposto a arquivos baixados.
+- Não há rede no app: o usuário baixa à mão (pedido explícito). O app continua sem código de
+  rede, como hoje.
+
+### 4.3 Onde ficam
+
+- O usuário põe os `.cpsvoz` em `$XDG_DATA_HOME/CountPDFSimple/vozes/` (padrão
+  `~/.local/share/CountPDFSimple/vozes/`; no Flatpak o XDG já aponta para
+  `~/.var/app/<id>/data/`).
+- Ao iniciar a voz, a GUI verifica cada pacote e extrai os válidos para
+  `$XDG_CACHE_HOME/CountPDFSimple/vozes/<sha384>/` (arquivos 0444), junto com o núcleo
+  embutido. O `cps-voz` recebe essa pasta. Inválidos são ignorados e listados em
+  Ajuda › Vozes.
+- **Limite honesto, para o manual:** o hash protege contra download errado, corrompido ou
+  adulterado no caminho. Não protege contra um programa malicioso que já roda como o usuário.
+  Esse programa já tem mais poder que o `cps-voz` confinado, então não ganha nada trocando a
+  voz.
+
+### 4.4 O que vai no pacote base e o que vai à parte
+
+Proposta (decisão do mantenedor, seção 8):
+
+- **Base, em todo pacote Linux**: o motor + o núcleo de dados + **pt e en** (≈ 0,8 MB).
+- **À parte**: es, ru, zh (cmn), ja, ko, ar, hi; depois, sob pedido, qualquer uma das 112.
+- Publicados no GitHub Releases do projeto, na mesma versão do app, com um `SHA384SUMS` ao lado
+  (para quem quer conferir à mão; o app confere sozinho).
+
+### 4.5 Instalar, do ponto de vista de quem usa
+
+Dois jeitos, e o manual mostra os dois:
+
+1. **Pelo app**: Ajuda › Vozes › "Instalar idioma…" abre o seletor de arquivo (portal no
+   Flatpak). O app confere e copia o arquivo para a pasta. Mensagem de sucesso com o nome do
+   idioma.
+2. **Pelo terminal**:
+   ```bash
+   mkdir -p ~/.local/share/CountPDFSimple/vozes
+   ```
+   ```bash
+   mv ~/Downloads/cps-voz-ru-1.52.0.cpsvoz ~/.local/share/CountPDFSimple/vozes/
+   ```
+
+A tela Ajuda › Vozes lista: camada em uso (sistema ou interna), idiomas instalados, inválidos
+(com o motivo) e o endereço da página de downloads.
+
+## 5. Garantias para o Windows
+
+- `crates/voz` compila vazio fora do Linux, e a GUI só depende dele em
+  `[target.'cfg(target_os = "linux")'.dependencies]`.
+- `cps-voz` exige a feature `voz-propria`; os scripts do Windows (`scripts/windows/*`) não a
+  ativam.
+- `voz.rs`: o `mod sapi` do Windows não é tocado; a camada 2 entra só no `mod` Linux.
+- Frases novas entram nos 9 catálogos, como na camada 1 (o teste `catalogos_completos`
+  exige). O Windows só ganha linhas de catálogo que nunca exibe.
+- CI: o job Windows continua igual; o job Linux ganha uma etapa que compila o motor (com cache
+  por SHA do tarball) e roda os testes da voz.
+
+## 6. Fases e critério de aceite
+
+| Fase | Entrega | Pronto quando |
+|---|---|---|
+| **0. Protótipo de medição** | `scripts/voz/construir-espeak.sh` (1.52.0, tudo `OFF`, SHA-256 fixado); programa de teste | strace mostra **zero** `socket`/`clone3` depois do init; lista de syscalls da síntese medida; tamanho do `.a`; latência até o primeiro áudio de 1 KiB; 1.51 × 1.52 confirma recusa de dados de outra versão; `GtkMediaFile` toca WAV de memória (ou B escolhido) |
+| 1. `crates/voz` + `cps-voz` | FFI, perfil de confinamento, protocolo, memfd | testes: socket mata o `cps-voz`; leitura fora da pasta da voz negada; texto com `<speak>` e `[[a]]` lido literalmente; teto de áudio respeitado; sondas como as do renderizador |
+| 2. Integração na GUI | fallback camada 1 → 2, idioma por escrita, menu "Idioma da leitura", mensagens | teste Xvfb + PulseAudio nulo (como na camada 1): lê, `Esc` para, fechar a janela para, sem speechd usa a camada 2 |
+| 3. Pacotes de idioma | gerador de `.cpsvoz` + manifesto em `crates/voz/src/manifesto.rs`, "Instalar idioma…", extração no cache | pacote adulterado (1 byte) recusado; pacote de outra versão recusado com a mensagem certa; os 9 idiomas leem uma frase |
+| 4. Empacotamento e manual | `.deb`/`.tar.gz`/Flatpak com o base; assets no Release; manual | `desktop-file-validate`, `empacotar.sh`, `funcional.sh` verdes; manual revisado por alguém de fora |
+| 5. Endurecimento | fuzz do `cps-voz` com texto aleatório dentro do confinamento; vigilância de CVE do espeak-ng no checklist de release | 24 h de fuzz sem fuga do confinamento (travar ou morrer dentro dele é aceito e reiniciado) |
+
+## 7. Riscos
+
+| Risco | Efeito | Resposta |
+|---|---|---|
+| Bug de memória no espeak-ng explorado por texto do PDF | código hostil dentro do `cps-voz` | confinamento igual ao do renderizador; o processo não vê rede, nem `exec`, nem arquivos fora da voz |
+| CVE novo no motor | precisamos lançar versão | etapa fixa no checklist de release; o 1.52.0 já inclui as correções de 2023 |
+| `GtkMediaFile` não toca de memória ou o módulo falta | sem som | caminho B (libpulse-simple) ou mensagem com o pacote a instalar |
+| Usuário acha a instalação de idioma difícil | camada 2 inútil para ele | manual por distribuição + tela Ajuda › Vozes + mensagem que diz exatamente qual idioma falta |
+| Japonês com kanji lido mal pelo espeak-ng | leitura pobre | dizer no manual; recomendar a camada 1 com outra voz do sistema |
+| Pacotes presos à versão do motor | troca de motor quebra idiomas instalados | aviso claro e pacotes novos no mesmo Release |
+
+## 8. Decisões que ficam com o mantenedor
+
+1. **Base com pt+en** (≈ 0,8 MB) ou só o núcleo, com tudo à parte?
+2. **Preferência "usar sempre a voz interna"** mesmo com o speech-dispatcher presente (troca
+   qualidade das vozes do sistema por confinamento)? Proposta: sim, desligada por padrão.
+3. **Tocar o áudio**: A (GTK/GStreamer) como recomendado, ou B já de início?
+4. **Flatpak**: embutir a camada 2 como única voz (sem pedir `xdg-run/speech-dispatcher`) ou
+   oferecer as duas?

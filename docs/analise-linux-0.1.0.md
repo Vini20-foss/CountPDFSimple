@@ -109,7 +109,9 @@ Em ordem de valor para o usuário:
    - Windows inalterado: o SAPI e o texto dele são os mesmos; só a frase nova do Linux entrou
      nos 9 catálogos.
 
-   **Camada 2 (não feita): voz própria quando o sistema não tem nenhuma.** Proposta: um
+   **Camada 2 (planejada, não feita): voz própria quando o sistema não tem nenhuma.** Plano
+   completo, com medições, em [`opencode/plano-voz-camada2.md`](opencode/plano-voz-camada2.md).
+   Resumo da proposta inicial: um
    processo `cps-voz` com o espeak-ng (GPL-3.0+), confinado como o renderizador (Landlock só para
    ler as vozes, seccomp sem rede nem `exec`), devolvendo o áudio num memfd selado que a interface
    confere antes de tocar. Os idiomas podem vir **à parte**, baixados pelo usuário (como os
