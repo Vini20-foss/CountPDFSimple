@@ -136,11 +136,13 @@ pub struct RetanguloPt {
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub enum Resposta {
     /// Documento aberto; o tamanho de cada página vem com o bitmap.
-    /// `javascript`/`anexos` descrevem conteúdo ativo detectado (nunca executado).
+    /// `javascript`/`anexos`/`midia` descrevem conteúdo ativo detectado (nunca executado, aberto
+    /// nem reproduzido). `midia`: vídeo, som, RichMedia ou 3D.
     Aberto {
         paginas: u32,
         javascript: bool,
         anexos: u32,
+        midia: bool,
     },
     /// Bitmap disponível em memfd selado; o fd acompanha esta mensagem.
     Pagina {
@@ -553,6 +555,7 @@ mod tests {
                 paginas: 65,
                 javascript: false,
                 anexos: 0,
+                midia: false,
             },
             Resposta::Pagina {
                 pagina: 0,
@@ -669,7 +672,8 @@ mod tests {
                 &Resposta::Aberto {
                     paginas: 0,
                     javascript: false,
-                    anexos: 0
+                    anexos: 0,
+                    midia: false
                 }
             ),
             Err(ErroProtocolo::Limite("paginas"))
@@ -907,7 +911,8 @@ mod tests {
             validar_resposta(&Resposta::Aberto {
                 paginas: MAX_PAGINAS,
                 javascript: false,
-                anexos: 0
+                anexos: 0,
+                midia: false
             })
             .is_ok()
         );
@@ -915,7 +920,8 @@ mod tests {
             validar_resposta(&Resposta::Aberto {
                 paginas: MAX_PAGINAS + 1,
                 javascript: false,
-                anexos: 0
+                anexos: 0,
+                midia: false
             }),
             Err(ErroProtocolo::Limite("paginas"))
         );
@@ -924,7 +930,8 @@ mod tests {
             validar_resposta(&Resposta::Aberto {
                 paginas: 1,
                 javascript: true,
-                anexos: MAX_ANEXOS
+                anexos: MAX_ANEXOS,
+                midia: false
             })
             .is_ok()
         );
@@ -932,7 +939,8 @@ mod tests {
             validar_resposta(&Resposta::Aberto {
                 paginas: 1,
                 javascript: true,
-                anexos: MAX_ANEXOS + 1
+                anexos: MAX_ANEXOS + 1,
+                midia: false
             }),
             Err(ErroProtocolo::Limite("anexos"))
         );
@@ -1043,13 +1051,18 @@ mod proptests {
 
     fn resposta_arb() -> impl Strategy<Value = Resposta> {
         prop_oneof![
-            (1u32..=MAX_PAGINAS, any::<bool>(), 0u32..=MAX_ANEXOS).prop_map(
-                |(paginas, javascript, anexos)| Resposta::Aberto {
+            (
+                1u32..=MAX_PAGINAS,
+                any::<bool>(),
+                0u32..=MAX_ANEXOS,
+                any::<bool>()
+            )
+                .prop_map(|(paginas, javascript, anexos, midia)| Resposta::Aberto {
                     paginas,
                     javascript,
                     anexos,
-                }
-            ),
+                    midia,
+                }),
             (0u32..MAX_PAGINAS, 1u32..=4096, 1u32..=4096).prop_map(|(pagina, largura, altura)| {
                 Resposta::Pagina {
                     pagina,

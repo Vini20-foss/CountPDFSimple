@@ -4,6 +4,8 @@
 |---|---|---|
 | "cps-render não encontrado" | o `cps` foi movido sem o renderizador | reinstale com `make install`; a mensagem lista onde ele procurou |
 | `cps: command not found` | `~/.local/bin` fora do `PATH` | use `~/.local/bin/cps` ou o menu de aplicativos |
+| a primeira abertura depois de instalar ou atualizar demora alguns segundos | o Windows verifica os arquivos novos e prepara o renderizador isolado | é normal e acontece uma vez; veja [Instalação](instalacao.md#a-primeira-abertura-demora-alguns-segundos) |
+| "o renderizador não respondeu em 60 s" na primeira abertura | computador muito ocupado durante essa preparação | abra o documento de novo |
 | a janela não abre | já existe uma janela aberta | a segunda chamada só traz a primeira para a frente |
 | "documento recusado (código 1)" | PDF corrompido ou com senha | senhas ainda não são suportadas |
 | "arquivo de N bytes excede o limite" | arquivo acima de 512 MiB | limite fixo desta versão |
@@ -15,7 +17,27 @@
 | fonte da interface monoespaçada | configuração global do GTK (`gtk-font-name`) | não é do leitor |
 | ícone não aparece no menu do KDE Plasma | o Plasma só relê pastas de ícones ao iniciar | saia e entre na sessão |
 
-## Informações úteis para relatar um problema
+## Relatar problema
+
+Quando algo dá errado, aparece **Relatar problema** ao lado da mensagem de erro, no rodapé. O
+mesmo item fica no menu, a qualquer hora. O leitor:
+
+1. testa o próprio confinamento (sobe o renderizador isolado e espera ele se conferir);
+2. monta um relatório com a versão, o sistema, o GTK e a libadwaita, o tema e a escala da tela,
+   o resultado do teste, a última mensagem de erro e os últimos eventos da telemetria;
+3. mostra o texto **exato** que vai sair, com os botões **Copiar texto** e **Abrir no GitHub**.
+
+![Diálogo Relatar problema com o relatório que vai para o GitHub](../imagens/windows/relatar-problema.png)
+
+"Abrir no GitHub" abre no navegador uma issue nova já preenchida; basta clicar em *Create*. O
+leitor não envia nada sozinho e continua sem rede. É preciso ter conta no GitHub; sem ela, use
+"Copiar texto" e mande o relatório por outro meio.
+
+O relatório é público e nunca leva conteúdo, nome ou caminho do documento: caminhos, nome de
+usuário e nome do computador viram `<caminho>`, `<usuário>` e `<computador>`, e todo texto
+livre dos eventos vira `<omitido>`.
+
+## Informações úteis para relatar um problema à mão
 
 ```bash
 uname -r
@@ -23,5 +45,5 @@ cat /sys/kernel/security/lsm
 pkg-config --modversion gtk4 libadwaita-1 poppler-glib
 ```
 
-E, se possível, as últimas linhas de `~/.local/state/CountPDFSimple/telemetria.jsonl`, que não
-contêm conteúdo do documento.
+E, se possível, as últimas linhas de `~/.local/state/CountPDFSimple/telemetria.jsonl` (no Windows,
+`%LOCALAPPDATA%\CountPDFSimple\telemetria.jsonl`), que não contêm conteúdo do documento.

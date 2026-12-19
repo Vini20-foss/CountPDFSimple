@@ -1,4 +1,4 @@
-# Captura a tela inteira do runner Windows em PNG (registro visual da interface no CI).
+﻿# Captura a tela inteira do runner Windows em PNG (registro visual da interface no CI).
 # Uso: pwsh -File scripts/windows/captura.ps1 -Saida arquivo.png [-CursorX x -CursorY y]
 # Com -CursorX/-CursorY, move o ponteiro antes (dispara as dicas de região ao passar o mouse).
 param(

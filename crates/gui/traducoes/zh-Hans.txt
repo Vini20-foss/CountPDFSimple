@@ -1,0 +1,537 @@
+# CountPDFSimple — 简体中文。格式见 crates/gui/src/idioma.rs。
+pt: Abra um PDF para apresentar.
+tr: 请先打开一个 PDF 再演示。
+
+pt: Abra um PDF para começar. O renderizador roda isolado e recebe apenas o descritor do arquivo.
+tr: 打开一个 PDF 即可开始。页面由一个隔离的进程绘制，它只能拿到这个文件本身。
+
+pt: Abra um PDF para imprimir.
+tr: 请先打开一个 PDF 再打印。
+
+pt: Abrir
+tr: 打开
+
+pt: Abrir PDF
+tr: 打开 PDF
+
+pt: Abrir no GitHub
+tr: 在 GitHub 中打开
+
+pt: Afasta a página para ver mais conteúdo de uma vez.
+tr: 缩小页面，一次看到更多内容。
+
+pt: Ajustar à largura
+tr: 适应宽度
+
+pt: Ajuste de visão (página)
+tr: 视觉辅助（页面）
+
+pt: Ajuste de visão (só a página na tela)
+tr: 视觉辅助（仅屏幕上的页面）
+
+pt: Alterna entre mover a página e selecionar texto.
+tr: 在移动页面和选择文字之间切换。
+
+pt: Alto contraste
+tr: 高对比度
+
+pt: Aparência
+tr: 外观
+
+pt: Aparência: tema, ajuste de visão e idioma
+tr: 外观：主题、视觉辅助和语言
+
+pt: Apresentar
+tr: 演示
+
+pt: Apresentar em tela cheia (F5)
+tr: 全屏演示（F5）
+
+pt: Apresentação em andamento
+tr: 正在演示
+
+pt: Apresentação — {}
+tr: 演示 — {}
+
+pt: Aproxima a página para ler detalhes.
+tr: 放大页面以查看细节。
+
+pt: Arquivos anexados podem esconder programas ou scripts (por exemplo .exe, .cmd, .vbs ou .ps1) com nome de documento.
+tr: 附件可能把程序或脚本（例如 .exe、.cmd、.vbs 或 .ps1）伪装成文档。
+
+pt: Arraste sobre o texto da página para selecioná-lo e clique aqui.
+tr: 在页面文字上拖动以选中它，然后点击这里。
+
+pt: Atalhos
+tr: 键盘快捷键
+
+pt: Aumentar zoom
+tr: 放大
+
+pt: Automático (do sistema)
+tr: 自动（跟随系统）
+
+pt: Avança uma página no documento.
+tr: 在文档中前进一页。
+
+pt: Avançar sozinho
+tr: 自动翻页
+
+pt: Avançar sozinho (P)
+tr: 自动翻页（P）
+
+pt: Avanço manual
+tr: 手动翻页
+
+pt: Buscando ({}/{})… {} pág. ({} ocorr.)
+tr: 正在搜索（{}/{}）… {} 页（{} 处）
+
+pt: Buscando…
+tr: 正在搜索…
+
+pt: Buscar no PDF…
+tr: 在 PDF 中搜索…
+
+pt: Buscar no documento
+tr: 在文档中搜索
+
+pt: Cancelar
+tr: 取消
+
+pt: Claro
+tr: 浅色
+
+pt: Clique e selecione o arquivo na janela que aparecer.
+tr: 点击后在弹出的窗口中选择文件。
+
+pt: Clique em uma página para ir até ela.
+tr: 点击某一页即可跳转到该页。
+
+pt: Clique para abrir o menu e escolha uma opção.
+tr: 点击打开菜单并选择一项。
+
+pt: Clique para abrir ou fechar. Ctrl+F abre o painel já na busca.
+tr: 点击以打开或关闭。Ctrl+F 会直接打开搜索。
+
+pt: Clique uma vez. Para voltar ao tamanho real, use Ctrl+0.
+tr: 点击一次。要恢复实际大小，请按 Ctrl+0。
+
+pt: Clique, ou segure Ctrl e gire a roda do mouse para baixo.
+tr: 点击，或按住 Ctrl 并向下滚动鼠标滚轮。
+
+pt: Clique, ou segure Ctrl e gire a roda do mouse para cima.
+tr: 点击，或按住 Ctrl 并向上滚动鼠标滚轮。
+
+pt: Clique, ou use a seta para a direita do teclado.
+tr: 点击，或按键盘上的右方向键。
+
+pt: Clique, ou use a seta para a esquerda do teclado.
+tr: 点击，或按键盘上的左方向键。
+
+pt: Começar da página {}
+tr: 从第 {} 页开始
+
+pt: Começar do início
+tr: 从头开始
+
+pt: Copia o texto selecionado para colar em outro programa.
+tr: 复制选中的文字，以便粘贴到其他程序中。
+
+pt: Copiar (Ctrl+C)
+tr: 复制（Ctrl+C）
+
+pt: Copiar seleção (Ctrl+C)
+tr: 复制所选内容（Ctrl+C）
+
+pt: Copiar texto
+tr: 复制文字
+
+pt: Ctrl+O  abrir PDF\nCtrl+P  imprimir\nF5  apresentar em tela cheia (na apresentação: → avança, ← volta, P pausa, + e − mudam o tempo, Esc sai)\nCtrl+B / F9  painel lateral\nCtrl+F  buscar texto no painel lateral\nCtrl+C / botão direito → Copiar  copiar texto selecionado\nCtrl+Shift+U / botão direito → Ler em voz alta  ler a seleção (de novo ou Esc para)\narrastar com botão esquerdo  selecionar texto na página\nShift+arrastar (ou modo mão / botão do meio)  mover documento\nCtrl++ / Ctrl+- / Ctrl+0 / Ctrl+roda  zoom\n↑ / ↓ / roda  rolar\n← / →  página anterior/próxima\nPgUp / PgDn  rolar uma tela\nHome / End  primeira/última página
+tr: Ctrl+O  打开 PDF\nCtrl+P  打印\nF5  全屏演示（演示时：→ 下一页，← 上一页，P 暂停，+ 和 − 调整时间，Esc 退出）\nCtrl+B / F9  侧边栏\nCtrl+F  在侧边栏中搜索文字\nCtrl+C / 右键 → 复制  复制选中的文字\nCtrl+Shift+U / 右键 → 朗读  朗读所选内容（再按一次或按 Esc 停止）\n按住左键拖动  选择页面上的文字\nShift+拖动（或手形模式 / 鼠标中键）  移动文档\nCtrl++ / Ctrl+- / Ctrl+0 / Ctrl+滚轮  缩放\n↑ / ↓ / 滚轮  滚动\n← / →  上一页/下一页\nPgUp / PgDn  滚动一屏\nHome / End  第一页/最后一页
+
+pt: Deuteranopia (verde)
+tr: 绿色盲（绿）
+
+pt: Dicas ao passar o mouse
+tr: 鼠标悬停提示
+
+pt: Digite e pressione Enter
+tr: 输入后按回车
+
+pt: Digite o número da página e pressione Enter. Home e End vão à primeira e à última.
+tr: 输入页码后按回车。Home 和 End 分别跳到第一页和最后一页。
+
+pt: Digite o termo; os resultados aparecem enquanto você digita. Clique em um para ir até ele.
+tr: 输入要找的内容，结果会随输入显示。点击某个结果即可跳转。
+
+pt: Digite para buscar
+tr: 输入以搜索
+
+pt: Diminuir zoom
+tr: 缩小
+
+pt: Durante a apresentação: → ou Espaço avança, ← volta, P pausa, + e − mudam o tempo, Esc sai. As páginas aparecem com as cores originais do documento.
+tr: 演示时：→ 或空格键前进，← 后退，P 暂停，+ 和 − 调整时间，Esc 退出。页面以文档原本的颜色显示。
+
+pt: Encontra uma palavra em todas as páginas e destaca onde ela aparece.
+tr: 在所有页面中查找词语，并高亮显示其位置。
+
+pt: Entendi
+tr: 知道了
+
+pt: Enviado para impressão: {} página(s).
+tr: 已发送打印：{} 页。
+
+pt: Escolhe um arquivo PDF do computador para ler.
+tr: 从电脑中选择一个 PDF 文件来阅读。
+
+pt: Escuro
+tr: 深色
+
+pt: Esta cópia do CountPDFSimple está numa pasta que outros programas podem alterar. Para sua segurança, instale-o pelo instalador oficial.
+tr: 这份 CountPDFSimple 位于其他程序可以修改的文件夹中。为了您的安全，请使用官方安装程序安装。
+
+pt: Este documento contém arquivos anexados e vídeo ou áudio. Por segurança, esse recurso não está disponível no momento.
+tr: 此文档包含附件以及视频或音频。出于安全考虑，目前无法使用此功能。
+
+pt: Este documento contém arquivos anexados. Por segurança, esse recurso não está disponível no momento.
+tr: 此文档包含附件。出于安全考虑，目前无法使用此功能。
+
+pt: Este documento contém vídeo ou áudio. Por segurança, esse recurso não está disponível no momento.
+tr: 此文档包含视频或音频。出于安全考虑，目前无法使用此功能。
+
+pt: Este texto vai para uma issue pública no GitHub. Ele não leva conteúdo, nome nem caminho do documento. Confira abaixo; no GitHub, basta clicar em "Create".
+tr: 这段文字将作为公开 issue 发布到 GitHub，不包含文档的内容、名称或位置。请在下方确认；在 GitHub 上点击“Create”即可。
+
+pt: Faz a página ocupar toda a largura da janela.
+tr: 让页面占满窗口的整个宽度。
+
+pt: Fechar
+tr: 关闭
+
+pt: Fim da apresentação
+tr: 演示结束
+
+pt: Idioma
+tr: 语言
+
+pt: Impressão cancelada.
+tr: 已取消打印。
+
+pt: Impressão em andamento.
+tr: 正在打印。
+
+pt: Impressão enviada com {} página(s) em branco: {}
+tr: 已发送打印，其中 {} 页为空白：{}
+
+pt: Imprimir
+tr: 打印
+
+pt: Imprimir (Ctrl+P)
+tr: 打印（Ctrl+P）
+
+pt: Imprimir…
+tr: 打印…
+
+pt: Imprimir… (Ctrl+P)
+tr: 打印…（Ctrl+P）
+
+pt: Ir para a página
+tr: 跳转到页面
+
+pt: Leitor de PDF com o desenho das páginas feito num processo isolado, sem acesso à rede nem aos seus arquivos.
+tr: PDF 阅读器，页面在隔离的进程中绘制，无法访问网络或您的文件。
+
+pt: Leitura confortável
+tr: 舒适阅读
+
+pt: Ligado, arraste para mover a página. Desligado, arraste sobre o texto para selecionar.
+tr: 开启时，拖动可移动页面；关闭时，在文字上拖动可选择文字。
+
+pt: Limpar seleção (Esc)
+tr: 取消选择（Esc）
+
+pt: Mais opções
+tr: 更多选项
+
+pt: Mais tempo por página (+)
+tr: 每页时间增加（+）
+
+pt: Menos tempo por página (−)
+tr: 每页时间减少（−）
+
+pt: Miniaturas
+tr: 缩略图
+
+pt: Modo mão
+tr: 手形模式
+
+pt: Mostra a página atual e leva você a qualquer outra.
+tr: 显示当前页，并可跳转到任意一页。
+
+pt: Mostra as miniaturas das páginas e a busca no documento.
+tr: 显示页面缩略图和文档搜索。
+
+pt: Mostra cada página em tamanho pequeno; as que têm resultados da busca ficam marcadas.
+tr: 以小尺寸显示每一页；包含搜索结果的页面会被标记。
+
+pt: Mostra o documento aberto.
+tr: 显示打开的文档。
+
+pt: Nenhum documento aberto
+tr: 未打开文档
+
+pt: Nenhuma página contém o termo
+tr: 没有页面包含该内容
+
+pt: Neon
+tr: 霓虹
+
+pt: Não foi possível abrir: {}
+tr: 无法打开：{}
+
+pt: Não foi possível apresentar: {}
+tr: 无法演示：{}
+
+pt: Não foi possível guardar a preferência: {}
+tr: 无法保存设置：{}
+
+pt: Não foi possível imprimir: {}
+tr: 无法打印：{}
+
+pt: Não foi possível mostrar esta página.
+tr: 无法显示此页。
+
+pt: Não foi possível preparar a apresentação ({}). Pressione Esc para sair.
+tr: 无法准备演示（{}）。按 Esc 退出。
+
+pt: Não foi possível preparar a impressão: {}
+tr: 无法准备打印：{}
+
+pt: O CountPDFSimple está aberto como administrador. Por segurança, ele não abre documentos assim: feche e abra de novo pelo atalho.
+tr: CountPDFSimple 正以管理员身份运行。出于安全考虑，此时不会打开文档：请关闭后通过快捷方式重新打开。
+
+pt: O CountPDFSimple fechou inesperadamente da última vez ({}). Se quiser, use Relatar problema.
+tr: CountPDFSimple 上次意外关闭（{}）。如有需要，请使用“报告问题”。
+
+pt: O JavaScript deste documento foi desativado, por segurança.
+tr: 出于安全考虑，此文档中的 JavaScript 已被禁用。
+
+pt: O JavaScript do documento nunca é executado por este leitor.
+tr: 本阅读器从不运行文档中的 JavaScript。
+
+pt: O JavaScript também foi desativado.
+tr: JavaScript 也已被禁用。
+
+pt: O Windows não aceitou uma proteção do CountPDFSimple ao carregar componentes. Use Relatar problema para nos avisar.
+tr: Windows 在加载组件时未接受 CountPDFSimple 的一项保护。请使用“报告问题”告诉我们。
+
+pt: O idioma muda quando o CountPDFSimple for aberto de novo.
+tr: 下次打开 CountPDFSimple 时将切换语言。
+
+pt: O texto e as imagens das páginas continuam disponíveis normalmente. Se você não tem certeza da origem deste arquivo, recomendamos não abri-lo em outros programas.
+tr: 页面中的文字和图片仍可正常查看。如果您不确定此文件的来源，建议不要用其他程序打开它。
+
+pt: Painel lateral
+tr: 侧边栏
+
+pt: Pausado · {} s por página
+tr: 已暂停 · 每页 {} 秒
+
+pt: Pausar (P)
+tr: 暂停（P）
+
+pt: Pedimos desculpas pelo incômodo. Para proteger você e o seu computador, o CountPDFSimple não abre, não salva e não reproduz conteúdo embutido em documentos PDF no momento.
+tr: 抱歉给您带来不便。为了保护您和您的电脑，CountPDFSimple 目前不会打开、保存或播放 PDF 文档中嵌入的内容。
+
+pt: Por segurança, o CountPDFSimple não abre documentos como administrador. Feche esta janela e abra o leitor pelo atalho do menu Iniciar ou da área de trabalho.
+tr: 出于安全考虑，CountPDFSimple 不会以管理员身份打开文档。请关闭此窗口，然后通过“开始”菜单或桌面上的快捷方式打开阅读器。
+
+pt: Preparando a apresentação…
+tr: 正在准备演示…
+
+pt: Protanopia (vermelho)
+tr: 红色盲（红）
+
+pt: Pré-visualização — {}
+tr: 打印预览 — {}
+
+pt: Próxima página
+tr: 下一页
+
+pt: Próxima página (→)
+tr: 下一页（→）
+
+pt: Página
+tr: 页
+
+pt: Página anterior
+tr: 上一页
+
+pt: Página anterior (←)
+tr: 上一页（←）
+
+pt: Página {} de {}
+tr: 第 {} 页，共 {} 页
+
+pt: Recomeçar ao chegar ao fim
+tr: 到末尾后从头开始
+
+pt: Recursos indisponíveis por segurança
+tr: 出于安全考虑不可用的功能
+
+pt: Relatar problema
+tr: 报告问题
+
+pt: Reúne a lista de atalhos, informações do programa e as dicas.
+tr: 包含快捷键列表、程序信息和提示。
+
+pt: Role com a roda do mouse, use Ctrl+roda para zoom e arraste sobre o texto para selecionar.
+tr: 用鼠标滚轮滚动，用 Ctrl+滚轮缩放，在文字上拖动可选择文字。
+
+pt: Saiba mais
+tr: 了解更多
+
+pt: Sair da apresentação (Esc)
+tr: 退出演示（Esc）
+
+pt: Sem ajuste
+tr: 无调整
+
+pt: Sobre
+tr: 关于
+
+pt: Tema
+tr: 主题
+
+pt: Tempo por página (segundos)
+tr: 每页时间（秒）
+
+pt: Termo muito longo
+tr: 搜索内容过长
+
+pt: Tons de cinza
+tr: 灰度
+
+pt: Tritanopia (azul/amarelo)
+tr: 蓝色盲（蓝/黄）
+
+pt: Troca de página depois do tempo escolhido
+tr: 到达设定时间后翻页
+
+pt: Volta uma página no documento.
+tr: 在文档中后退一页。
+
+pt: Vídeo e áudio embutidos são um caminho conhecido para explorar falhas de tocadores de mídia.
+tr: 嵌入的视频和音频是利用媒体播放器漏洞的常见途径。
+
+pt: arquivo de {} bytes excede o limite
+tr: 文件大小 {} 字节，超出限制
+
+pt: copiado para a área de transferência ({} caractere(s))
+tr: 已复制到剪贴板（{} 个字符）
+
+pt: demais páginas não listadas
+tr: 其余页面未列出
+
+pt: documento recusado (código {})
+tr: 文档被拒绝（代码 {}）
+
+pt: extraindo texto selecionado…
+tr: 正在提取选中的文字…
+
+pt: nenhum texto na área selecionada
+tr: 所选区域内没有文字
+
+pt: nenhum texto selecionado (arraste com o mouse sobre o texto)
+tr: 未选中文字（用鼠标在文字上拖动）
+
+pt: não abriu o navegador ({}); use "Copiar texto" no relato
+tr: 无法打开浏览器（{}）；请在报告中使用“复制文字”
+
+pt: o caminho não é um arquivo regular
+tr: 该路径不是普通文件
+
+pt: preparando o relato (testando o renderizador)…
+tr: 正在准备报告（正在测试渲染器）…
+
+pt: pág.
+tr: 页码
+
+pt: pág. {}  •  {} achado(s)
+tr: 第 {} 页  •  {} 处
+
+pt: renderizador encerrou ({}) — reabra o documento
+tr: 渲染器已停止（{}）— 请重新打开文档
+
+pt: renderizador recusou (código {})
+tr: 渲染器拒绝了请求（代码 {}）
+
+pt: resposta inesperada ao abrir
+tr: 打开时收到意外的响应
+
+pt: rolagem contínua limitada a 2 000 páginas; use o campo pág. para saltar
+tr: 连续滚动最多 2000 页；请使用页码框跳转
+
+pt: selecionado ({} car.): "{}" — Ctrl+C ou botão direito → Copiar
+tr: 已选中（{} 个字符）：“{}”— Ctrl+C 或右键 → 复制
+
+pt: sem detalhes disponíveis
+tr: 没有可用的详细信息
+
+pt: sem prévia: {}
+tr: 无预览：{}
+
+pt: {} página(s) destacada(s) ({} ocorr.)
+tr: 已高亮 {} 页（{} 处）
+
+pt: {} página(s), com as cores originais do documento. Impressora, papel e orientação você escolhe no próximo passo; cada página é ajustada à área imprimível.
+tr: 共 {} 页，使用文档原本的颜色。打印机、纸张和方向在下一步选择；每页都会适应可打印区域。
+
+pt: {} s por página
+tr: 每页 {} 秒
+
+pt: Área de leitura
+tr: 阅读区域
+
+pt: Abrindo o documento…
+tr: 正在打开文档…
+
+pt: texto chegou sem descritor
+tr: 收到的文本没有描述符
+
+pt: Aguarde: outro documento ainda está abrindo
+tr: 请稍候：另一个文档仍在打开
+
+pt: o renderizador terminou sem responder
+tr: 渲染器未响应就已结束
+
+pt: Ler em voz alta (Ctrl+Shift+U)
+tr: 朗读 (Ctrl+Shift+U)
+
+pt: lendo em voz alta os primeiros {} caracteres — Ctrl+Shift+U ou Esc para parar
+tr: 正在朗读前 {} 个字符 — 按 Ctrl+Shift+U 或 Esc 停止
+
+pt: lendo em voz alta — Ctrl+Shift+U ou Esc para parar
+tr: 正在朗读 — 按 Ctrl+Shift+U 或 Esc 停止
+
+pt: leitura interrompida
+tr: 朗读已停止
+
+pt: leitura concluída
+tr: 朗读完成
+
+pt: a voz do Windows não está disponível
+tr: Windows 语音不可用
+
+pt: A impressão anterior ainda está aberta.
+tr: 上一个打印任务仍处于打开状态。
+
+pt: Preparando a impressão…
+tr: 正在准备打印…
+
+pt: A prévia mostra as primeiras {} páginas; todas serão impressas.
+tr: 预览仅显示前 {} 页；所有页面都会打印。
+
+pt: Abrindo o documento… A primeira abertura depois de instalar ou atualizar leva alguns segundos enquanto o Windows verifica os arquivos novos. É normal e não se repete.
+tr: 正在打开文档… 安装或更新后第一次打开需要几秒钟，因为 Windows 正在检查新文件。这是正常现象，不会再次发生。

@@ -2,27 +2,30 @@
 
 ## Abrir um documento
 
-Há três formas:
+![Tela inicial, sem documento aberto](../imagens/windows/inicio.png)
 
-1. pela linha de comando: `cps documento.pdf`;
-2. pelo botão **Abrir** no topo da janela;
-3. com `Ctrl+O`.
+Há várias formas:
 
-Se o CountPDFSimple for o leitor padrão, abrir um PDF pelo gerenciador de arquivos ou com
-`xdg-open documento.pdf` também funciona.
+1. pelo botão **Abrir PDF** da tela inicial ou **Abrir** no topo da janela;
+2. com `Ctrl+O`;
+3. no Explorador de Arquivos, botão direito num PDF → **Abrir com → CountPDFSimple** (ou duplo
+   clique, se ele for o seu leitor padrão);
+4. pela linha de comando: `cps documento.pdf`.
+
+No Linux, com o CountPDFSimple como leitor padrão, `xdg-open documento.pdf` também funciona.
 
 A aplicação é de **instância única**: abrir de novo apenas traz a janela existente para a frente.
 Arrastar e soltar arquivos ainda não é suportado.
 
 ## A janela
 
-![Janela do leitor com a página aberta](../imagens/leitor.png)
+![Janela do leitor com a página aberta](../imagens/windows/leitor.png)
 
 | Área | Conteúdo |
 |---|---|
 | barra superior, esquerda | painel lateral, **Abrir**, copiar, modo mão |
-| barra superior, centro | nome do arquivo |
-| barra superior, direita | campo de página, menu de opções (Atalhos), ajuste à largura, zoom, página anterior/próxima |
+| barra superior, centro | nome do arquivo, campo de página |
+| barra superior, direita | apresentar, imprimir, **Aparência**, menu ☰, ajuste à largura, zoom, página anterior/próxima |
 | centro | as páginas, empilhadas numa única rolagem |
 | rodapé | página atual / total e mensagens curtas |
 

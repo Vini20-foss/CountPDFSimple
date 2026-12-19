@@ -18,6 +18,8 @@ mod linux {
 
     use transporte::{Mapeamento, Memfd};
 
+    use render::javascript::Conteudo;
+
     use super::MAX_ARQUIVO;
 
     pub type Canal = OwnedFd;
@@ -58,32 +60,32 @@ mod linux {
         transporte::receber(canal, buf)
     }
 
-    /// Detector próprio de JavaScript (EP-CPS-24, R-36) e depois o poppler, que assume o fd.
+    /// Detector próprio de conteúdo ativo (EP-CPS-24, R-36) e depois o poppler, que assume o fd.
     pub fn abrir(
         pdf: Recebido,
         senha: Option<&str>,
-    ) -> (Result<poppler::Document, glib::Error>, bool) {
-        let js = javascript_no_arquivo(pdf.as_fd());
+    ) -> (Result<poppler::Document, glib::Error>, Conteudo) {
+        let achado = conteudo_no_arquivo(pdf.as_fd());
         let raw = pdf.into_raw_fd();
-        (poppler::Document::from_fd(raw, senha), js)
+        (poppler::Document::from_fd(raw, senha), achado)
     }
 
-    /// Mapeia o documento somente leitura e procura JavaScript. Roda já confinado; usa só
+    /// Mapeia o documento somente leitura e procura conteúdo ativo. Roda já confinado; usa só
     /// `fstat`, `mmap` e `munmap`, que estão na allowlist do seccomp. Qualquer falha devolve
-    /// `false` e o resultado do poppler continua valendo.
-    fn javascript_no_arquivo(fd: BorrowedFd<'_>) -> bool {
+    /// nada achado e o resultado do poppler continua valendo.
+    fn conteudo_no_arquivo(fd: BorrowedFd<'_>) -> Conteudo {
         let mut st = std::mem::MaybeUninit::<libc::stat>::uninit();
         // SAFETY: fd válido emprestado; `st` é um buffer do tamanho de `stat`.
         if unsafe { libc::fstat(fd.as_raw_fd(), st.as_mut_ptr()) } != 0 {
-            return false;
+            return Conteudo::default();
         }
         // SAFETY: fstat retornou 0, então preencheu `st`.
         let tamanho = unsafe { st.assume_init() }.st_size;
         let Ok(tamanho) = u64::try_from(tamanho) else {
-            return false;
+            return Conteudo::default();
         };
         if tamanho == 0 || tamanho > MAX_ARQUIVO {
-            return false;
+            return Conteudo::default();
         }
         let tamanho = tamanho as usize;
         // SAFETY: mapeamento novo, privado e só de leitura; o endereço é escolhido pelo kernel.
@@ -98,14 +100,14 @@ mod linux {
             )
         };
         if base == libc::MAP_FAILED {
-            return false;
+            return Conteudo::default();
         }
         // SAFETY: `base` aponta para `tamanho` bytes legíveis até o munmap abaixo, e nada mais
         // escreve no mapeamento privado. (Se outro processo truncar o arquivo durante a
         // leitura, o acesso gera SIGBUS e o renderizador morre: falha fechada, a GUI mostra
         // erro.)
         let bytes = unsafe { std::slice::from_raw_parts(base.cast::<u8>(), tamanho) };
-        let achou = render::javascript::contem_javascript(bytes);
+        let achou = render::javascript::examinar(bytes);
         // SAFETY: desfaz exatamente o mapeamento criado acima; `bytes` não é usado depois.
         unsafe { libc::munmap(base, tamanho) };
         achou
@@ -119,6 +121,8 @@ mod windows {
     use std::os::windows::io::{AsHandle, FromRawHandle, RawHandle};
 
     use transporte::{ACESSO_LEITURA_SECAO, MapeamentoSecao, Secao};
+
+    use render::javascript::Conteudo;
 
     use super::MAX_ARQUIVO;
 
@@ -181,17 +185,17 @@ mod windows {
     pub fn abrir(
         pdf: Recebido,
         senha: Option<&str>,
-    ) -> (Result<poppler::Document, glib::Error>, bool) {
+    ) -> (Result<poppler::Document, glib::Error>, Conteudo) {
         // SAFETY: a GUI pôs este número aqui por contrato, para este pedido; passa a ser nosso.
         let arquivo = unsafe { std::fs::File::from_raw_handle(pdf as usize as RawHandle) };
         let mut bytes = Vec::new();
         let lido = arquivo.take(MAX_ARQUIVO + 1).read_to_end(&mut bytes);
         if lido.is_err() || bytes.is_empty() || bytes.len() as u64 > MAX_ARQUIVO {
             let erro = glib::Error::new(glib::FileError::Failed, "PDF ilegível ou grande demais");
-            return (Err(erro), false);
+            return (Err(erro), Conteudo::default());
         }
-        let js = render::javascript::contem_javascript(&bytes);
+        let achado = render::javascript::examinar(&bytes);
         let dados = glib::Bytes::from_owned(bytes);
-        (poppler::Document::from_bytes(&dados, senha), js)
+        (poppler::Document::from_bytes(&dados, senha), achado)
     }
 }

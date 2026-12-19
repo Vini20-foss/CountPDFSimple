@@ -14,3 +14,4 @@ fuzz/corpus
 /dist
 /capturas/
 /relatorio-vm/
+__pycache__/

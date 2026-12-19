@@ -1,0 +1,537 @@
+# CountPDFSimple — English (fallback language). Format: see crates/gui/src/idioma.rs.
+pt: Abra um PDF para apresentar.
+tr: Open a PDF to present.
+
+pt: Abra um PDF para começar. O renderizador roda isolado e recebe apenas o descritor do arquivo.
+tr: Open a PDF to begin. Pages are drawn by an isolated process that only receives the file itself.
+
+pt: Abra um PDF para imprimir.
+tr: Open a PDF to print.
+
+pt: Abrir
+tr: Open
+
+pt: Abrir PDF
+tr: Open PDF
+
+pt: Abrir no GitHub
+tr: Open on GitHub
+
+pt: Afasta a página para ver mais conteúdo de uma vez.
+tr: Zooms out to see more of the page at once.
+
+pt: Ajustar à largura
+tr: Fit to width
+
+pt: Ajuste de visão (página)
+tr: Vision adjustment (page)
+
+pt: Ajuste de visão (só a página na tela)
+tr: Vision adjustment (only the page on screen)
+
+pt: Alterna entre mover a página e selecionar texto.
+tr: Switches between moving the page and selecting text.
+
+pt: Alto contraste
+tr: High contrast
+
+pt: Aparência
+tr: Appearance
+
+pt: Aparência: tema, ajuste de visão e idioma
+tr: Appearance: theme, vision adjustment and language
+
+pt: Apresentar
+tr: Present
+
+pt: Apresentar em tela cheia (F5)
+tr: Present full screen (F5)
+
+pt: Apresentação em andamento
+tr: Presentation in progress
+
+pt: Apresentação — {}
+tr: Presentation — {}
+
+pt: Aproxima a página para ler detalhes.
+tr: Zooms in to read details.
+
+pt: Arquivos anexados podem esconder programas ou scripts (por exemplo .exe, .cmd, .vbs ou .ps1) com nome de documento.
+tr: Attached files can hide programs or scripts (for example .exe, .cmd, .vbs or .ps1) behind a document name.
+
+pt: Arraste sobre o texto da página para selecioná-lo e clique aqui.
+tr: Drag over the text on the page to select it, then click here.
+
+pt: Atalhos
+tr: Keyboard shortcuts
+
+pt: Aumentar zoom
+tr: Zoom in
+
+pt: Automático (do sistema)
+tr: Automatic (system)
+
+pt: Avança uma página no documento.
+tr: Goes forward one page in the document.
+
+pt: Avançar sozinho
+tr: Advance automatically
+
+pt: Avançar sozinho (P)
+tr: Advance automatically (P)
+
+pt: Avanço manual
+tr: Manual advance
+
+pt: Buscando ({}/{})… {} pág. ({} ocorr.)
+tr: Searching ({}/{})… {} p. ({} matches)
+
+pt: Buscando…
+tr: Searching…
+
+pt: Buscar no PDF…
+tr: Search the PDF…
+
+pt: Buscar no documento
+tr: Search the document
+
+pt: Cancelar
+tr: Cancel
+
+pt: Claro
+tr: Light
+
+pt: Clique e selecione o arquivo na janela que aparecer.
+tr: Click and choose the file in the window that appears.
+
+pt: Clique em uma página para ir até ela.
+tr: Click a page to go to it.
+
+pt: Clique para abrir o menu e escolha uma opção.
+tr: Click to open the menu and choose an option.
+
+pt: Clique para abrir ou fechar. Ctrl+F abre o painel já na busca.
+tr: Click to open or close. Ctrl+F opens the panel straight to search.
+
+pt: Clique uma vez. Para voltar ao tamanho real, use Ctrl+0.
+tr: Click once. To return to actual size, use Ctrl+0.
+
+pt: Clique, ou segure Ctrl e gire a roda do mouse para baixo.
+tr: Click, or hold Ctrl and turn the mouse wheel down.
+
+pt: Clique, ou segure Ctrl e gire a roda do mouse para cima.
+tr: Click, or hold Ctrl and turn the mouse wheel up.
+
+pt: Clique, ou use a seta para a direita do teclado.
+tr: Click, or use the right arrow key.
+
+pt: Clique, ou use a seta para a esquerda do teclado.
+tr: Click, or use the left arrow key.
+
+pt: Começar da página {}
+tr: Start from page {}
+
+pt: Começar do início
+tr: Start from the beginning
+
+pt: Copia o texto selecionado para colar em outro programa.
+tr: Copies the selected text to paste into another program.
+
+pt: Copiar (Ctrl+C)
+tr: Copy (Ctrl+C)
+
+pt: Copiar seleção (Ctrl+C)
+tr: Copy selection (Ctrl+C)
+
+pt: Copiar texto
+tr: Copy text
+
+pt: Ctrl+O  abrir PDF\nCtrl+P  imprimir\nF5  apresentar em tela cheia (na apresentação: → avança, ← volta, P pausa, + e − mudam o tempo, Esc sai)\nCtrl+B / F9  painel lateral\nCtrl+F  buscar texto no painel lateral\nCtrl+C / botão direito → Copiar  copiar texto selecionado\nCtrl+Shift+U / botão direito → Ler em voz alta  ler a seleção (de novo ou Esc para)\narrastar com botão esquerdo  selecionar texto na página\nShift+arrastar (ou modo mão / botão do meio)  mover documento\nCtrl++ / Ctrl+- / Ctrl+0 / Ctrl+roda  zoom\n↑ / ↓ / roda  rolar\n← / →  página anterior/próxima\nPgUp / PgDn  rolar uma tela\nHome / End  primeira/última página
+tr: Ctrl+O  open PDF\nCtrl+P  print\nF5  present full screen (while presenting: → next, ← back, P pause, + and − change the time, Esc exits)\nCtrl+B / F9  side panel\nCtrl+F  search text in the side panel\nCtrl+C / right click → Copy  copy selected text\nCtrl+Shift+U / right click → Read aloud  read the selection (again or Esc stops)\ndrag with left button  select text on the page\nShift+drag (or hand mode / middle button)  move the document\nCtrl++ / Ctrl+- / Ctrl+0 / Ctrl+wheel  zoom\n↑ / ↓ / wheel  scroll\n← / →  previous/next page\nPgUp / PgDn  scroll one screen\nHome / End  first/last page
+
+pt: Deuteranopia (verde)
+tr: Deuteranopia (green)
+
+pt: Dicas ao passar o mouse
+tr: Tips on mouse hover
+
+pt: Digite e pressione Enter
+tr: Type and press Enter
+
+pt: Digite o número da página e pressione Enter. Home e End vão à primeira e à última.
+tr: Type the page number and press Enter. Home and End go to the first and last page.
+
+pt: Digite o termo; os resultados aparecem enquanto você digita. Clique em um para ir até ele.
+tr: Type the term; results appear as you type. Click one to go to it.
+
+pt: Digite para buscar
+tr: Type to search
+
+pt: Diminuir zoom
+tr: Zoom out
+
+pt: Durante a apresentação: → ou Espaço avança, ← volta, P pausa, + e − mudam o tempo, Esc sai. As páginas aparecem com as cores originais do documento.
+tr: While presenting: → or Space goes forward, ← goes back, P pauses, + and − change the time, Esc exits. Pages are shown in the document's original colors.
+
+pt: Encontra uma palavra em todas as páginas e destaca onde ela aparece.
+tr: Finds a word on every page and highlights where it appears.
+
+pt: Entendi
+tr: Got it
+
+pt: Enviado para impressão: {} página(s).
+tr: Sent to the printer: {} page(s).
+
+pt: Escolhe um arquivo PDF do computador para ler.
+tr: Chooses a PDF file on your computer to read.
+
+pt: Escuro
+tr: Dark
+
+pt: Esta cópia do CountPDFSimple está numa pasta que outros programas podem alterar. Para sua segurança, instale-o pelo instalador oficial.
+tr: This copy of CountPDFSimple is in a folder that other programs can change. For your safety, install it with the official installer.
+
+pt: Este documento contém arquivos anexados e vídeo ou áudio. Por segurança, esse recurso não está disponível no momento.
+tr: This document contains attached files and video or audio. For safety, this feature is not available at the moment.
+
+pt: Este documento contém arquivos anexados. Por segurança, esse recurso não está disponível no momento.
+tr: This document contains attached files. For safety, this feature is not available at the moment.
+
+pt: Este documento contém vídeo ou áudio. Por segurança, esse recurso não está disponível no momento.
+tr: This document contains video or audio. For safety, this feature is not available at the moment.
+
+pt: Este texto vai para uma issue pública no GitHub. Ele não leva conteúdo, nome nem caminho do documento. Confira abaixo; no GitHub, basta clicar em "Create".
+tr: This text goes to a public issue on GitHub. It does not include the document's content, name or location. Check it below; on GitHub, just click "Create".
+
+pt: Faz a página ocupar toda a largura da janela.
+tr: Makes the page fill the whole width of the window.
+
+pt: Fechar
+tr: Close
+
+pt: Fim da apresentação
+tr: End of presentation
+
+pt: Idioma
+tr: Language
+
+pt: Impressão cancelada.
+tr: Printing canceled.
+
+pt: Impressão em andamento.
+tr: Printing in progress.
+
+pt: Impressão enviada com {} página(s) em branco: {}
+tr: Print job sent with {} blank page(s): {}
+
+pt: Imprimir
+tr: Print
+
+pt: Imprimir (Ctrl+P)
+tr: Print (Ctrl+P)
+
+pt: Imprimir…
+tr: Print…
+
+pt: Imprimir… (Ctrl+P)
+tr: Print… (Ctrl+P)
+
+pt: Ir para a página
+tr: Go to page
+
+pt: Leitor de PDF com o desenho das páginas feito num processo isolado, sem acesso à rede nem aos seus arquivos.
+tr: PDF reader that draws pages in an isolated process, with no access to the network or to your files.
+
+pt: Leitura confortável
+tr: Comfortable reading
+
+pt: Ligado, arraste para mover a página. Desligado, arraste sobre o texto para selecionar.
+tr: On: drag to move the page. Off: drag over the text to select it.
+
+pt: Limpar seleção (Esc)
+tr: Clear selection (Esc)
+
+pt: Mais opções
+tr: More options
+
+pt: Mais tempo por página (+)
+tr: More time per page (+)
+
+pt: Menos tempo por página (−)
+tr: Less time per page (−)
+
+pt: Miniaturas
+tr: Thumbnails
+
+pt: Modo mão
+tr: Hand mode
+
+pt: Mostra a página atual e leva você a qualquer outra.
+tr: Shows the current page and takes you to any other.
+
+pt: Mostra as miniaturas das páginas e a busca no documento.
+tr: Shows page thumbnails and document search.
+
+pt: Mostra cada página em tamanho pequeno; as que têm resultados da busca ficam marcadas.
+tr: Shows each page in a small size; pages with search results are marked.
+
+pt: Mostra o documento aberto.
+tr: Shows the open document.
+
+pt: Nenhum documento aberto
+tr: No document open
+
+pt: Nenhuma página contém o termo
+tr: No page contains the term
+
+pt: Neon
+tr: Neon
+
+pt: Não foi possível abrir: {}
+tr: Could not open: {}
+
+pt: Não foi possível apresentar: {}
+tr: Could not present: {}
+
+pt: Não foi possível guardar a preferência: {}
+tr: Could not save the preference: {}
+
+pt: Não foi possível imprimir: {}
+tr: Could not print: {}
+
+pt: Não foi possível mostrar esta página.
+tr: This page could not be shown.
+
+pt: Não foi possível preparar a apresentação ({}). Pressione Esc para sair.
+tr: Could not prepare the presentation ({}). Press Esc to exit.
+
+pt: Não foi possível preparar a impressão: {}
+tr: Could not prepare printing: {}
+
+pt: O CountPDFSimple está aberto como administrador. Por segurança, ele não abre documentos assim: feche e abra de novo pelo atalho.
+tr: CountPDFSimple is running as administrator. For safety, it does not open documents this way: close it and open it again from the shortcut.
+
+pt: O CountPDFSimple fechou inesperadamente da última vez ({}). Se quiser, use Relatar problema.
+tr: CountPDFSimple closed unexpectedly last time ({}). If you like, use Report a problem.
+
+pt: O JavaScript deste documento foi desativado, por segurança.
+tr: This document's JavaScript has been turned off, for safety.
+
+pt: O JavaScript do documento nunca é executado por este leitor.
+tr: This reader never runs the document's JavaScript.
+
+pt: O JavaScript também foi desativado.
+tr: JavaScript has also been turned off.
+
+pt: O Windows não aceitou uma proteção do CountPDFSimple ao carregar componentes. Use Relatar problema para nos avisar.
+tr: Windows did not accept one of CountPDFSimple's protections when loading components. Please use Report a problem to let us know.
+
+pt: O idioma muda quando o CountPDFSimple for aberto de novo.
+tr: The language will change the next time CountPDFSimple is opened.
+
+pt: O texto e as imagens das páginas continuam disponíveis normalmente. Se você não tem certeza da origem deste arquivo, recomendamos não abri-lo em outros programas.
+tr: The text and images on the pages remain available as usual. If you are not sure where this file came from, we recommend not opening it in other programs.
+
+pt: Painel lateral
+tr: Side panel
+
+pt: Pausado · {} s por página
+tr: Paused · {} s per page
+
+pt: Pausar (P)
+tr: Pause (P)
+
+pt: Pedimos desculpas pelo incômodo. Para proteger você e o seu computador, o CountPDFSimple não abre, não salva e não reproduz conteúdo embutido em documentos PDF no momento.
+tr: We apologize for the inconvenience. To protect you and your computer, CountPDFSimple does not open, save or play content embedded in PDF documents at the moment.
+
+pt: Por segurança, o CountPDFSimple não abre documentos como administrador. Feche esta janela e abra o leitor pelo atalho do menu Iniciar ou da área de trabalho.
+tr: For safety, CountPDFSimple does not open documents as administrator. Close this window and open the reader from the Start menu or desktop shortcut.
+
+pt: Preparando a apresentação…
+tr: Preparing the presentation…
+
+pt: Protanopia (vermelho)
+tr: Protanopia (red)
+
+pt: Pré-visualização — {}
+tr: Preview — {}
+
+pt: Próxima página
+tr: Next page
+
+pt: Próxima página (→)
+tr: Next page (→)
+
+pt: Página
+tr: Page
+
+pt: Página anterior
+tr: Previous page
+
+pt: Página anterior (←)
+tr: Previous page (←)
+
+pt: Página {} de {}
+tr: Page {} of {}
+
+pt: Recomeçar ao chegar ao fim
+tr: Start over at the end
+
+pt: Recursos indisponíveis por segurança
+tr: Features unavailable for safety
+
+pt: Relatar problema
+tr: Report a problem
+
+pt: Reúne a lista de atalhos, informações do programa e as dicas.
+tr: Holds the list of shortcuts, program information and the tips.
+
+pt: Role com a roda do mouse, use Ctrl+roda para zoom e arraste sobre o texto para selecionar.
+tr: Scroll with the mouse wheel, use Ctrl+wheel to zoom and drag over the text to select it.
+
+pt: Saiba mais
+tr: Learn more
+
+pt: Sair da apresentação (Esc)
+tr: Exit presentation (Esc)
+
+pt: Sem ajuste
+tr: No adjustment
+
+pt: Sobre
+tr: About
+
+pt: Tema
+tr: Theme
+
+pt: Tempo por página (segundos)
+tr: Time per page (seconds)
+
+pt: Termo muito longo
+tr: Term too long
+
+pt: Tons de cinza
+tr: Grayscale
+
+pt: Tritanopia (azul/amarelo)
+tr: Tritanopia (blue/yellow)
+
+pt: Troca de página depois do tempo escolhido
+tr: Turns the page after the chosen time
+
+pt: Volta uma página no documento.
+tr: Goes back one page in the document.
+
+pt: Vídeo e áudio embutidos são um caminho conhecido para explorar falhas de tocadores de mídia.
+tr: Embedded video and audio are a known way to exploit flaws in media players.
+
+pt: arquivo de {} bytes excede o limite
+tr: file of {} bytes exceeds the limit
+
+pt: copiado para a área de transferência ({} caractere(s))
+tr: copied to the clipboard ({} character(s))
+
+pt: demais páginas não listadas
+tr: remaining pages not listed
+
+pt: documento recusado (código {})
+tr: document refused (code {})
+
+pt: extraindo texto selecionado…
+tr: extracting the selected text…
+
+pt: nenhum texto na área selecionada
+tr: no text in the selected area
+
+pt: nenhum texto selecionado (arraste com o mouse sobre o texto)
+tr: no text selected (drag the mouse over the text)
+
+pt: não abriu o navegador ({}); use "Copiar texto" no relato
+tr: the browser did not open ({}); use "Copy text" in the report
+
+pt: o caminho não é um arquivo regular
+tr: the path is not a regular file
+
+pt: preparando o relato (testando o renderizador)…
+tr: preparing the report (testing the renderer)…
+
+pt: pág.
+tr: page
+
+pt: pág. {}  •  {} achado(s)
+tr: p. {}  •  {} match(es)
+
+pt: renderizador encerrou ({}) — reabra o documento
+tr: the renderer stopped ({}) — reopen the document
+
+pt: renderizador recusou (código {})
+tr: the renderer refused (code {})
+
+pt: resposta inesperada ao abrir
+tr: unexpected reply when opening
+
+pt: rolagem contínua limitada a 2 000 páginas; use o campo pág. para saltar
+tr: continuous scrolling is limited to 2,000 pages; use the page field to jump
+
+pt: selecionado ({} car.): "{}" — Ctrl+C ou botão direito → Copiar
+tr: selected ({} chars): "{}" — Ctrl+C or right click → Copy
+
+pt: sem detalhes disponíveis
+tr: no details available
+
+pt: sem prévia: {}
+tr: no preview: {}
+
+pt: {} página(s) destacada(s) ({} ocorr.)
+tr: {} page(s) highlighted ({} matches)
+
+pt: {} página(s), com as cores originais do documento. Impressora, papel e orientação você escolhe no próximo passo; cada página é ajustada à área imprimível.
+tr: {} page(s), in the document's original colors. You choose the printer, paper and orientation in the next step; each page is fitted to the printable area.
+
+pt: {} s por página
+tr: {} s per page
+
+pt: Área de leitura
+tr: Reading area
+
+pt: Abrindo o documento…
+tr: Opening the document…
+
+pt: texto chegou sem descritor
+tr: text arrived without a descriptor
+
+pt: Aguarde: outro documento ainda está abrindo
+tr: Please wait: another document is still opening
+
+pt: o renderizador terminou sem responder
+tr: the renderer ended without responding
+
+pt: Ler em voz alta (Ctrl+Shift+U)
+tr: Read aloud (Ctrl+Shift+U)
+
+pt: lendo em voz alta os primeiros {} caracteres — Ctrl+Shift+U ou Esc para parar
+tr: reading aloud the first {} characters — Ctrl+Shift+U or Esc to stop
+
+pt: lendo em voz alta — Ctrl+Shift+U ou Esc para parar
+tr: reading aloud — Ctrl+Shift+U or Esc to stop
+
+pt: leitura interrompida
+tr: reading stopped
+
+pt: leitura concluída
+tr: reading finished
+
+pt: a voz do Windows não está disponível
+tr: the Windows voice is not available
+
+pt: A impressão anterior ainda está aberta.
+tr: The previous print is still open.
+
+pt: Preparando a impressão…
+tr: Preparing to print…
+
+pt: A prévia mostra as primeiras {} páginas; todas serão impressas.
+tr: The preview shows the first {} pages; all of them will be printed.
+
+pt: Abrindo o documento… A primeira abertura depois de instalar ou atualizar leva alguns segundos enquanto o Windows verifica os arquivos novos. É normal e não se repete.
+tr: Opening the document… The first time after installing or updating takes a few seconds while Windows checks the new files. This is normal and does not happen again.

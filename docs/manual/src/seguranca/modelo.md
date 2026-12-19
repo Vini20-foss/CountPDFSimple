@@ -65,6 +65,54 @@ Além das sondas, um teste compara a página renderizada **com** e **sem** confi
 igualdade byte a byte. Isso pega o caso oposto: o confinamento bloqueando algo necessário (como
 fontes) e degradando o resultado em silêncio.
 
+## No Windows
+
+No Windows o renderizador não se confina sozinho: a interface o cria **já preso**. Ele nasce
+como AppContainer menos privilegiado (LPAC), sem nenhuma capacidade, e roda numa estação de
+janelas e num desktop só dele. Também ficam valendo:
+
+- job object com um processo, 2 GiB de memória e 300 s de CPU;
+- proibição de processos filhos;
+- mitigações (ASLR forçado, sem código dinâmico, DLLs só do sistema primeiro);
+- herança só dos pipes.
+
+O PDF chega como handle só de leitura, e os bitmaps voltam como seções de memória. A interface
+recusa uma seção só reservada ou apoiada em arquivo antes de ler.
+
+A interface também não abre *named pipes* nem dispositivos como se fossem PDF. A abertura usa
+QoS anônimo, para que quem estiver do outro lado não consiga se passar pelo usuário.
+
+| Tentativa | Resultado exigido | Sonda |
+|---|---|---|
+| ler arquivo do usuário / gravar na pasta dele | negada | `ler`, `escrever` |
+| conectar na rede, inclusive no loopback | negada | `rede` |
+| abrir `\\servidor\…` (SMB) e `\\servidor@porta\…` (WebDAV) | nenhuma conexão chega | `unc` |
+| criar processo / abrir o processo da interface | negada | `exec`, `pai` |
+| memória gravável e executável / acima de 2 GiB | negada | `codigo`, `memoria` |
+| copiar a tela do usuário | negada (WinSta0 e `Default` inacessíveis) | `tela` |
+| gancho de teclado global | negado | `gancho` |
+| ler títulos de janelas e a área de transferência | negada | `janelas`, `area` |
+| ler o registro do usuário (`HKCU`) | negada | `registro` |
+
+Além das sondas, `crates/render/tests/hostil_windows.rs` gera 36 PDFs maliciosos ou
+corrompidos e os entrega ao renderizador confinado pelo protocolo real, com escutas em
+`127.0.0.1` (HTTP/WebDAV e, quando livre, a 445 do SMB). Os casos incluem:
+
+- ações `GoToR`/`GoToE`/`Launch`/`URI`/`SubmitForm` para `\\servidor` e WebDAV;
+- JavaScript, streams, imagens e fontes externas;
+- bomba de 1 GiB;
+- JBIG2, CCITT, JPEG, JPEG 2000 e TrueType com cabeçalhos mentirosos;
+- padrões de ladrilho no limite, recursão, xref em ciclo e criptografia absurda.
+
+O teste exige que:
+
+- nenhuma conexão aconteça;
+- todo bitmap caiba nos tetos;
+- encerrar o renderizador destrave quem espera a resposta.
+
+O que não dá para fechar no Windows: o bloqueio das chamadas ao win32k, porque GLib e cairo
+precisam de `user32`. A estação e o desktop próprios cobrem o mais grave do que ele evitaria.
+
 ## Tetos
 
 | Item | Limite |
@@ -92,6 +140,8 @@ Página acima do teto volta como erro de geometria, sem derrubar o renderizador.
   não tem rede para enviar nada (R-31).
 - **Bibliotecas do sistema.** Falhas no poppler, fontconfig ou glib da distribuição são corrigidas
   pela distribuição; o isolamento limita o impacto, não o elimina (R-30).
+- **Recursão no poppler.** Uma fonte Type3 que chama a si mesma derruba o renderizador (R-45). O
+  processo morto é o confinado; a interface avisa e oferece reabrir.
 - **Detecção de conteúdo ativo** combina o poppler com um detector próprio, que funciona em
   qualquer versão. Em PDF criptografado, a parte comprimida e cifrada só é vista pelo poppler. A
   detecção só avisa: não há caminho que execute JavaScript ou abra anexos.

@@ -202,6 +202,13 @@ fn render_png(pagina_indice: i32, pdf: String, escala: f64, saida: String) {
 }
 
 fn main() {
+    // Primeira coisa: DLL em tempo de execução só da pasta do programa ou do System32. Falha
+    // fechada: sem isso o renderizador não lê nenhum PDF.
+    #[cfg(windows)]
+    if let Err(e) = confinamento::instalacao::restringir_busca_de_dll() {
+        eprintln!("restringir a busca de DLL: {e}");
+        std::process::exit(3);
+    }
     let args = match parse_args(std::env::args().skip(1)) {
         Ok(a) => a,
         Err(e) => {

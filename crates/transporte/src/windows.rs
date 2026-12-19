@@ -24,12 +24,16 @@ use std::ptr;
 use windows_sys::Win32::Foundation::{
     DUPLICATE_CLOSE_SOURCE, DUPLICATE_SAME_ACCESS, DuplicateHandle, HANDLE, INVALID_HANDLE_VALUE,
 };
-use windows_sys::Win32::Storage::FileSystem::{ReadFile, WriteFile};
+use windows_sys::Win32::Storage::FileSystem::{
+    FILE_TYPE_DISK, GetFileType, ReadFile, SECURITY_ANONYMOUS, WriteFile,
+};
 use windows_sys::Win32::System::Memory::{
-    CreateFileMappingW, FILE_MAP_READ, FILE_MAP_WRITE, MEMORY_BASIC_INFORMATION,
-    MEMORY_MAPPED_VIEW_ADDRESS, MapViewOfFile, PAGE_READWRITE, UnmapViewOfFile, VirtualQuery,
+    CreateFileMappingW, FILE_MAP_READ, FILE_MAP_WRITE, MEM_COMMIT, MEMORY_BASIC_INFORMATION,
+    MEMORY_MAPPED_VIEW_ADDRESS, MapViewOfFile, PAGE_GUARD, PAGE_NOACCESS, PAGE_READWRITE,
+    UnmapViewOfFile, VirtualQuery,
 };
 use windows_sys::Win32::System::Pipes::CreatePipe;
+use windows_sys::Win32::System::ProcessStatus::K32GetMappedFileNameW;
 use windows_sys::Win32::System::Threading::{GetCurrentProcess, TerminateProcess};
 
 /// Acesso com que a GUI entrega o PDF ao renderizador: leitura, nada mais.
@@ -352,11 +356,11 @@ pub fn copiar_secao(secao: &OwnedHandle, declarado: usize, maximo: usize) -> io:
         ));
     }
     let vista = Vista::mapear(secao, FILE_MAP_READ)?;
-    let real = vista.tamanho()?;
+    let real = vista.tamanho_legivel()?;
     if declarado > real {
         return Err(io::Error::new(
             io::ErrorKind::InvalidData,
-            format!("seção declarada com {declarado} bytes, mas a vista tem {real}"),
+            format!("seção declarada com {declarado} bytes, mas só {real} estão legíveis"),
         ));
     }
     let mut copia = vec![0u8; declarado];
@@ -383,8 +387,50 @@ impl Vista {
         Ok(Vista { base: vista.Value })
     }
 
+    /// Quantos bytes, a partir do início da vista, estão **confirmados** e legíveis.
+    ///
+    /// A seção vem de processo não confiável: uma seção `SEC_RESERVE` mapeia sem erro, mas ler
+    /// uma página só reservada é violação de acesso (derrubaria a GUI). `VirtualQuery` devolve a
+    /// sequência inicial de páginas com o mesmo estado; só uma sequência `MEM_COMMIT` conta. As
+    /// páginas de uma vista não podem ser desconfirmadas pelo outro processo depois disso
+    /// (`VirtualFree` recusa vistas mapeadas), então a resposta continua valendo na cópia.
+    fn tamanho_legivel(&self) -> io::Result<usize> {
+        // Seção apoiada em arquivo (o renderizador tem um handle de leitura do PDF e poderia
+        // mandá-lo como "bitmap"): a leitura pode falhar no meio (`STATUS_IN_PAGE_ERROR`, por
+        // exemplo com o PDF num compartilhamento de rede hostil) e derrubar a GUI. Bitmaps de
+        // verdade são sempre seções anônimas, que não têm nome de arquivo.
+        let mut nome = [0u16; 8];
+        // SAFETY: `base` é o início de uma vista válida deste processo; o buffer tem 8 unidades.
+        let n = unsafe {
+            K32GetMappedFileNameW(
+                GetCurrentProcess(),
+                self.base,
+                nome.as_mut_ptr(),
+                nome.len() as u32,
+            )
+        };
+        if n != 0 {
+            return Err(io::Error::new(
+                io::ErrorKind::InvalidData,
+                "seção apoiada em arquivo, não em memória",
+            ));
+        }
+        let info = self.consultar()?;
+        if info.State != MEM_COMMIT
+            || info.Protect & (PAGE_NOACCESS | PAGE_GUARD) != 0
+            || info.Protect == 0
+        {
+            return Ok(0);
+        }
+        Ok(info.RegionSize)
+    }
+
     /// Tamanho real da região mapeada (múltiplo da página; ≥ o tamanho da seção).
     fn tamanho(&self) -> io::Result<usize> {
+        Ok(self.consultar()?.RegionSize)
+    }
+
+    fn consultar(&self) -> io::Result<MEMORY_BASIC_INFORMATION> {
         let mut info = std::mem::MaybeUninit::<MEMORY_BASIC_INFORMATION>::uninit();
         // SAFETY: `base` é o início de uma vista válida; `info` tem o tamanho da estrutura.
         let n = unsafe {
@@ -398,7 +444,7 @@ impl Vista {
             return Err(io::Error::last_os_error());
         }
         // SAFETY: VirtualQuery preencheu a estrutura.
-        Ok(unsafe { info.assume_init() }.RegionSize)
+        Ok(unsafe { info.assume_init() })
     }
 }
 
@@ -420,6 +466,70 @@ pub fn encerrar_processo(processo: BorrowedHandle<'_>) -> io::Result<()> {
     Ok(())
 }
 
+/// Abre, só para leitura, o PDF que o usuário escolheu, sem deixar o caminho virar outra coisa.
+///
+/// Um caminho chega pela linha de comando (associação de arquivo, atalho, link) e no Windows
+/// pode não ser arquivo:
+/// - `\\.\pipe\x` ou `\\servidor\pipe\x` conecta num *named pipe*. Com a abertura padrão, quem
+///   serve o pipe pode se passar pelo usuário (`ImpersonateNamedPipeClient`).
+/// - `\\.\COM1`, `CON`, `\\?\GLOBALROOT\…` abrem dispositivos.
+///
+/// Recusa o espaço de dispositivos e o compartilhamento `pipe` antes de abrir. Abre com QoS
+/// anônimo (`SECURITY_SQOS_PRESENT | SECURITY_ANONYMOUS`): o que ainda escapar não consegue se
+/// passar pelo usuário. Exige `FILE_TYPE_DISK` no fim. Pasta de rede (`\\servidor\pasta\x.pdf`)
+/// continua valendo: é escolha do usuário.
+pub fn abrir_documento(caminho: &std::path::Path) -> io::Result<std::fs::File> {
+    recusar_caminho_de_dispositivo(caminho)?;
+    let arquivo = abrir_sem_representacao(caminho)?;
+    // SAFETY: handle válido do arquivo aberto acima.
+    let tipo = unsafe { GetFileType(arquivo.as_raw_handle() as HANDLE) };
+    if tipo != FILE_TYPE_DISK {
+        return Err(io::Error::new(
+            io::ErrorKind::InvalidInput,
+            "o caminho não é um arquivo em disco",
+        ));
+    }
+    Ok(arquivo)
+}
+
+fn recusar_caminho_de_dispositivo(caminho: &std::path::Path) -> io::Result<()> {
+    use std::path::{Component, Prefix};
+    let recusa = |motivo: &str| {
+        Err(io::Error::new(
+            io::ErrorKind::InvalidInput,
+            motivo.to_string(),
+        ))
+    };
+    if let Some(Component::Prefix(p)) = caminho.components().next() {
+        match p.kind() {
+            Prefix::DeviceNS(_) => return recusa("caminho de dispositivo (\\\\.\\)"),
+            Prefix::Verbatim(_) => return recusa("caminho literal fora de disco (\\\\?\\)"),
+            Prefix::UNC(_, compartilhamento) | Prefix::VerbatimUNC(_, compartilhamento)
+                if compartilhamento.eq_ignore_ascii_case("pipe") =>
+            {
+                return recusa("named pipe remoto");
+            }
+            _ => {}
+        }
+    }
+    Ok(())
+}
+
+/// Hoje só lemos, e o Windows só deixa o servidor de um pipe se passar pelo cliente depois de
+/// ler algo dele (erro 1368): ler sozinho já não é explorável. O QoS anônimo fica como defesa
+/// para quando algum código passar a escrever.
+fn opcoes_sem_representacao() -> std::fs::OpenOptions {
+    use std::os::windows::fs::OpenOptionsExt;
+    let mut opcoes = std::fs::OpenOptions::new();
+    // O std acrescenta SECURITY_SQOS_PRESENT; SECURITY_ANONYMOUS é 0.
+    opcoes.read(true).security_qos_flags(SECURITY_ANONYMOUS);
+    opcoes
+}
+
+fn abrir_sem_representacao(caminho: &std::path::Path) -> io::Result<std::fs::File> {
+    opcoes_sem_representacao().open(caminho)
+}
+
 /// O processo atual, para testes e para o renderizador usar como origem.
 pub fn processo_atual() -> BorrowedHandle<'static> {
     // SAFETY: GetCurrentProcess devolve um pseudo-handle sempre válido, que não precisa fechar.
@@ -431,6 +541,235 @@ mod tests {
     use super::*;
     use std::os::windows::io::AsHandle;
     use windows_sys::Win32::System::Threading::CreateEventW;
+
+    /// Servidor de pipe hostil: espera um cliente, tenta se passar por ele e devolve o nível de
+    /// representação obtido (`None` se nem conseguiu).
+    fn servidor_de_pipe_hostil(nome: &str) -> std::thread::JoinHandle<Option<i32>> {
+        use windows_sys::Win32::Security::{
+            GetTokenInformation, RevertToSelf, TOKEN_QUERY, TokenImpersonationLevel,
+        };
+        use windows_sys::Win32::System::Pipes::{
+            ConnectNamedPipe, CreateNamedPipeW, ImpersonateNamedPipeClient, PIPE_TYPE_BYTE,
+            PIPE_WAIT,
+        };
+        use windows_sys::Win32::System::Threading::{GetCurrentThread, OpenThreadToken};
+        let amplo: Vec<u16> = nome.encode_utf16().chain(Some(0)).collect();
+        // SAFETY: nome terminado em zero; pipe de entrada, uma instância.
+        let pipe = unsafe {
+            CreateNamedPipeW(
+                amplo.as_ptr(),
+                windows_sys::Win32::Storage::FileSystem::PIPE_ACCESS_DUPLEX,
+                PIPE_TYPE_BYTE | PIPE_WAIT,
+                1,
+                0,
+                4096,
+                0,
+                ptr::null(),
+            )
+        };
+        assert_ne!(pipe, INVALID_HANDLE_VALUE, "criar pipe");
+        let pipe = pipe as usize;
+        std::thread::spawn(move || {
+            let pipe = pipe as HANDLE;
+            // SAFETY: handle do pipe criado acima; o fio é dono dele até o fim.
+            unsafe {
+                ConnectNamedPipe(pipe, ptr::null_mut());
+                // O Windows só deixa representar depois de ler algo do cliente.
+                let mut byte = 0u8;
+                let mut lidos = 0u32;
+                ReadFile(pipe, &raw mut byte, 1, &mut lidos, ptr::null_mut());
+                let nivel = if ImpersonateNamedPipeClient(pipe) != 0 {
+                    let mut token: HANDLE = ptr::null_mut();
+                    let mut nivel = -1i32;
+                    let mut n = 0u32;
+                    if OpenThreadToken(GetCurrentThread(), TOKEN_QUERY, 1, &mut token) != 0 {
+                        GetTokenInformation(
+                            token,
+                            TokenImpersonationLevel,
+                            (&raw mut nivel).cast(),
+                            4,
+                            &mut n,
+                        );
+                        windows_sys::Win32::Foundation::CloseHandle(token);
+                    }
+                    RevertToSelf();
+                    Some(nivel)
+                } else {
+                    eprintln!(
+                        "servidor do pipe: representação falhou: {}",
+                        io::Error::last_os_error()
+                    );
+                    None
+                };
+                windows_sys::Win32::Foundation::CloseHandle(pipe);
+                nivel
+            }
+        })
+    }
+
+    /// `SecurityImpersonation` (2) ou `SecurityDelegation` (3): o servidor age como o usuário.
+    const AGE_COMO_O_USUARIO: i32 = 2;
+
+    /// Conecta no pipe com as opções dadas (mais escrita) e manda um byte: o pior caso, um
+    /// cliente que escreve. Devolve o nível que o servidor conseguiu.
+    fn representacao_com(nome: &str, mut opcoes: std::fs::OpenOptions) -> Option<i32> {
+        let servidor = servidor_de_pipe_hostil(nome);
+        // Sem cliente o servidor fica preso no ConnectNamedPipe: falha antes do join.
+        let mut cliente = opcoes.write(true).open(nome).expect("conectar no pipe");
+        std::io::Write::write_all(&mut cliente, b"x").expect("escrever no pipe");
+        let nivel = servidor.join().expect("fio do servidor");
+        drop(cliente);
+        nivel
+    }
+
+    #[test]
+    fn abertura_padrao_deixa_o_pipe_se_passar_pelo_usuario() {
+        // Documenta o vetor: é por isso que `abrir_documento` não usa o padrão do std.
+        let nome = format!(r"\\.\pipe\cps-teste-padrao-{}", std::process::id());
+        let nivel = representacao_com(&nome, std::fs::OpenOptions::new());
+        eprintln!("padrão do std: nível de representação obtido pelo servidor = {nivel:?}");
+        assert!(
+            nivel.is_some_and(|n| n >= AGE_COMO_O_USUARIO),
+            "o std mudou o padrão? nível {nivel:?}"
+        );
+    }
+
+    #[test]
+    fn abertura_do_documento_nao_deixa_o_pipe_se_passar_pelo_usuario() {
+        let nome = format!(r"\\.\pipe\cps-teste-anonimo-{}", std::process::id());
+        let nivel = representacao_com(&nome, opcoes_sem_representacao());
+        eprintln!("QoS anônimo: nível de representação obtido pelo servidor = {nivel:?}");
+        assert!(
+            nivel.is_none_or(|n| n < AGE_COMO_O_USUARIO),
+            "o servidor do pipe agiu como o usuário (nível {nivel:?})"
+        );
+    }
+
+    #[test]
+    fn caminhos_de_dispositivo_e_pipe_sao_recusados_sem_abrir() {
+        for c in [
+            r"\\.\pipe\qualquer",
+            r"\\.\COM1",
+            r"\\.\PhysicalDrive0",
+            r"\\?\GLOBALROOT\Device\Null",
+            r"\\?\pipe\qualquer",
+            r"\\servidor\pipe\qualquer",
+            r"\\127.0.0.1\PIPE\qualquer",
+            r"\\?\UNC\servidor\pipe\qualquer",
+        ] {
+            let e = abrir_documento(std::path::Path::new(c)).expect_err(c);
+            assert_eq!(e.kind(), io::ErrorKind::InvalidInput, "{c}: {e}");
+        }
+    }
+
+    #[test]
+    fn dispositivo_por_nome_reservado_e_recusado_depois_de_abrir() {
+        for c in ["NUL", "CONIN$", r"C:\qualquer\NUL"] {
+            assert!(
+                abrir_documento(std::path::Path::new(c)).is_err(),
+                "{c} abriu"
+            );
+        }
+    }
+
+    #[test]
+    fn arquivo_comum_abre_inclusive_com_caminho_literal() {
+        let dir = std::env::temp_dir().join(format!("cps-abrir-{}", std::process::id()));
+        std::fs::create_dir_all(&dir).expect("pasta");
+        let caminho = dir.join("documento [1] ç.pdf");
+        std::fs::write(&caminho, b"%PDF-1.4\n").expect("gravar");
+        let literal = std::path::PathBuf::from(format!(r"\\?\{}", caminho.display()));
+        for c in [&caminho, &literal] {
+            let mut f = abrir_documento(c).unwrap_or_else(|e| panic!("{}: {e}", c.display()));
+            let mut s = String::new();
+            std::io::Read::read_to_string(&mut f, &mut s).expect("ler");
+            assert_eq!(s, "%PDF-1.4\n");
+        }
+        std::fs::remove_dir_all(&dir).expect("limpar");
+    }
+
+    /// Seção hostil: só reservada (`SEC_RESERVE`), sem nenhuma página confirmada. Ler a vista
+    /// dá violação de acesso; `copiar_secao` tem de recusar antes de tocar na memória.
+    #[test]
+    fn secao_so_reservada_e_recusada_sem_ler() {
+        use windows_sys::Win32::System::Memory::SEC_RESERVE;
+        const TAMANHO: usize = 1 << 20;
+        // SAFETY: seção anônima reservada, sem nome.
+        let h = unsafe {
+            CreateFileMappingW(
+                INVALID_HANDLE_VALUE,
+                ptr::null(),
+                PAGE_READWRITE | SEC_RESERVE,
+                0,
+                TAMANHO as u32,
+                ptr::null(),
+            )
+        };
+        assert!(!h.is_null(), "{}", io::Error::last_os_error());
+        // SAFETY: handle novo, de posse nossa.
+        let secao = unsafe { OwnedHandle::from_raw_handle(h as RawHandle) };
+        let erro = copiar_secao(&secao, 4096, TAMANHO).expect_err("tem de recusar");
+        assert_eq!(erro.kind(), io::ErrorKind::InvalidData, "{erro}");
+    }
+
+    /// Seção apoiada num arquivo (o PDF, que o renderizador pode ler) não serve de bitmap.
+    #[test]
+    fn secao_apoiada_em_arquivo_e_recusada() {
+        use windows_sys::Win32::System::Memory::PAGE_READONLY;
+        let caminho = std::env::temp_dir().join(format!("cps-secao-{}.bin", std::process::id()));
+        std::fs::write(&caminho, vec![0xABu8; 8192]).expect("gravar");
+        let arquivo = std::fs::File::open(&caminho).expect("abrir");
+        // SAFETY: handle de arquivo válido; seção só de leitura do arquivo inteiro.
+        let h = unsafe {
+            CreateFileMappingW(
+                arquivo.as_raw_handle() as HANDLE,
+                ptr::null(),
+                PAGE_READONLY,
+                0,
+                0,
+                ptr::null(),
+            )
+        };
+        assert!(!h.is_null(), "{}", io::Error::last_os_error());
+        // SAFETY: handle novo, de posse nossa.
+        let secao = unsafe { OwnedHandle::from_raw_handle(h as RawHandle) };
+        let erro = copiar_secao(&secao, 4096, 1 << 20).expect_err("tem de recusar");
+        assert_eq!(erro.kind(), io::ErrorKind::InvalidData, "{erro}");
+        drop(secao);
+        drop(arquivo);
+        let _ = std::fs::remove_file(&caminho);
+    }
+
+    /// Seção com só a primeira página confirmada: pedir mais que isso é recusado.
+    #[test]
+    fn secao_parcialmente_confirmada_so_vale_ate_onde_foi_confirmada() {
+        use windows_sys::Win32::System::Memory::{MEM_COMMIT, SEC_RESERVE, VirtualAlloc};
+        const TAMANHO: usize = 1 << 20;
+        // SAFETY: como acima.
+        let h = unsafe {
+            CreateFileMappingW(
+                INVALID_HANDLE_VALUE,
+                ptr::null(),
+                PAGE_READWRITE | SEC_RESERVE,
+                0,
+                TAMANHO as u32,
+                ptr::null(),
+            )
+        };
+        assert!(!h.is_null());
+        // SAFETY: handle novo, de posse nossa.
+        let secao = unsafe { OwnedHandle::from_raw_handle(h as RawHandle) };
+        let vista = Vista::mapear(&secao, FILE_MAP_WRITE).expect("mapear");
+        // SAFETY: confirma a primeira página da vista recém-mapeada.
+        let p = unsafe { VirtualAlloc(vista.base, 4096, MEM_COMMIT, PAGE_READWRITE) };
+        assert!(!p.is_null(), "{}", io::Error::last_os_error());
+        drop(vista);
+        assert_eq!(
+            copiar_secao(&secao, 4096, TAMANHO).expect("1 página").len(),
+            4096
+        );
+        assert!(copiar_secao(&secao, 8192, TAMANHO).is_err());
+    }
 
     #[test]
     fn quadro_vai_e_volta_com_anexo() {

@@ -286,16 +286,16 @@ jobs:
           pkgconf --modversion poppler-glib cairo gtk4 libadwaita-1
 
       - name: Leitura para o AppContainer só onde o programa e suas DLLs moram
-        # Instalado, o programa fica em Program Files, que já concede leitura a "ALL APPLICATION
-        # PACKAGES" (S-1-15-2-1). No CI as DLLs estão no MSYS2 e o binário em target/: só estas
-        # duas recebem leitura+execução. O perfil e o TEMP do usuário continuam fechados (as
-        # sondas provam).
+        # Instalado, o programa fica em Program Files, que já concede leitura a "ALL RESTRICTED
+        # APPLICATION PACKAGES" (S-1-15-2-2), o único grupo que o renderizador LPAC enxerga. No CI
+        # as DLLs estão no MSYS2 e o binário em target/: só estas duas recebem leitura+execução.
+        # O perfil e o TEMP do usuário continuam fechados (as sondas provam).
         env:
           MSYS2_ARG_CONV_EXCL: '*'
         run: |
           mkdir -p target
-          icacls "$(cygpath -w /ucrt64)" /grant '*S-1-15-2-1:(OI)(CI)RX' /T /C /Q > /dev/null
-          icacls "$(cygpath -w "$PWD/target")" /grant '*S-1-15-2-1:(OI)(CI)RX'
+          icacls "$(cygpath -w /ucrt64)" /grant '*S-1-15-2-2:(OI)(CI)RX' /T /C /Q > /dev/null
+          icacls "$(cygpath -w "$PWD/target")" /grant '*S-1-15-2-2:(OI)(CI)RX'
 
       - name: Diagnóstico da sandbox (informativo, não decide o resultado)
         # Mostra com qual combinação de mitigações o renderizador confinado sobe nesta versão do

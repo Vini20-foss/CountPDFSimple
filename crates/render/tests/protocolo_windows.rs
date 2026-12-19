@@ -7,7 +7,7 @@
 
 use std::ffi::OsString;
 use std::os::windows::io::AsHandle;
-use std::path::{Path, PathBuf};
+use std::path::PathBuf;
 use std::process::{Command, Stdio};
 
 use confinamento::windows::Processo;
@@ -46,7 +46,8 @@ fn iniciar_confinado() -> (transporte::Canal, Processo) {
     for k in ["TEMP", "TMP", "LOCALAPPDATA"] {
         ambiente.push((k.into(), pasta.clone().into_os_string()));
     }
-    let bin = Path::new(BIN);
+    let bin = std::env::var_os("CPS_RENDER_BIN").map_or_else(|| PathBuf::from(BIN), PathBuf::from);
+    let bin = bin.as_path();
     let filho = confinamento::windows::iniciar(confinamento::windows::Pedido {
         programa: bin,
         argumentos: &["--stdio"],

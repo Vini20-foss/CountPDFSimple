@@ -3,12 +3,20 @@
 //! No Linux o renderizador se confina sozinho; no Windows as barreiras fortes só existem se
 //! quem cria o processo as pedir. `iniciar` cria o renderizador **suspenso** com:
 //!
-//! - **AppContainer** sem nenhuma capacidade: integridade baixa, sem rede, sem acesso aos
-//!   arquivos do usuário (só ao que concede leitura a "ALL APPLICATION PACKAGES", como Program
-//!   Files e as fontes do sistema), sem abrir processos de integridade maior (a GUI);
+//! - **AppContainer menos privilegiado** (LPAC) sem nenhuma capacidade: integridade baixa, sem
+//!   rede, sem acesso aos arquivos do usuário (só ao que concede leitura a "ALL RESTRICTED
+//!   APPLICATION PACKAGES", como Program Files, System32 e as fontes do sistema), sem abrir
+//!   processos de integridade maior (a GUI). Um AppContainer comum também herdaria o que o
+//!   Windows dá a "ALL APPLICATION PACKAGES", e as sondas mostraram que isso inclui ler partes do
+//!   registro do usuário (`HKCU\…\RecentDocs`);
+//! - **estação de janelas e desktop próprios**, criados para cada renderizador, com acesso só
+//!   para o sistema, o usuário e o SID do contêiner. Na `WinSta0`, mesmo em LPAC, o processo
+//!   abria o desktop `Default` e conseguia copiar a tela e instalar gancho de teclado global;
+//!   numa estação própria não há `Default` para abrir, e a `WinSta0` é negada;
 //! - **lista de handles herdáveis** (`PROC_THREAD_ATTRIBUTE_HANDLE_LIST`): só os pipes de stdio,
 //!   mesmo que algum outro handle da GUI esteja marcado herdável;
-//! - **proibição de processos filhos** (`PROC_THREAD_ATTRIBUTE_CHILD_PROCESS_POLICY`);
+//! - **proibição de processos filhos** (`PROC_THREAD_ATTRIBUTE_CHILD_PROCESS_POLICY`), e por
+//!   isso **sem console** (`DETACHED_PROCESS`): o conhost seria um filho;
 //! - **mitigações** (ASLR forçado, término em corrupção de heap, checagem estrita de handles,
 //!   sem pontos de extensão, sem código dinâmico, sem DLL remota ou de integridade baixa,
 //!   System32 primeiro, sem fontes fora do sistema via GDI);
@@ -18,6 +26,10 @@
 //!
 //! Só depois de tudo isso a thread é retomada. O renderizador confere com `verificar` (token de
 //! AppContainer e política de processos filhos) e recusa servir sem eles.
+//!
+//! Fica de fora o bloqueio de chamadas ao win32k (`MITIGACAO_SEM_WIN32K`): GLib e cairo importam
+//! `user32`, e o processo morre ao carregar (0xC0000142). A estação e o desktop próprios cobrem o
+//! que esse bloqueio evitaria de mais grave (tela, teclado, janelas do usuário).
 
 use std::ffi::{OsStr, OsString, c_void};
 use std::io;
@@ -28,16 +40,20 @@ use std::os::windows::io::{
 use std::path::{Path, PathBuf};
 use std::ptr;
 
+use windows_sys::Win32::Foundation::GENERIC_ALL;
 use windows_sys::Win32::Foundation::{
     CloseHandle, HANDLE, HANDLE_FLAG_INHERIT, LocalFree, SetHandleInformation, WAIT_OBJECT_0,
 };
-use windows_sys::Win32::Security::Authorization::ConvertSidToStringSidW;
+use windows_sys::Win32::Security::Authorization::{
+    ConvertSidToStringSidW, ConvertStringSecurityDescriptorToSecurityDescriptorW, SDDL_REVISION_1,
+};
 use windows_sys::Win32::Security::Isolation::{
     CreateAppContainerProfile, DeriveAppContainerSidFromAppContainerName, GetAppContainerFolderPath,
 };
 use windows_sys::Win32::Security::{
     FreeSid, GetTokenInformation, PSID, SECURITY_CAPABILITIES, TOKEN_QUERY, TokenIsAppContainer,
 };
+use windows_sys::Win32::Security::{PSECURITY_DESCRIPTOR, SECURITY_ATTRIBUTES};
 use windows_sys::Win32::System::Com::CoTaskMemFree;
 use windows_sys::Win32::System::JobObjects::{
     AssignProcessToJobObject, CreateJobObjectW, JOB_OBJECT_LIMIT_ACTIVE_PROCESS,
@@ -46,8 +62,13 @@ use windows_sys::Win32::System::JobObjects::{
     JOBOBJECT_BASIC_UI_RESTRICTIONS, JOBOBJECT_EXTENDED_LIMIT_INFORMATION,
     JobObjectBasicUIRestrictions, JobObjectExtendedLimitInformation, SetInformationJobObject,
 };
+use windows_sys::Win32::System::StationsAndDesktops::{
+    CloseDesktop, CloseWindowStation, CreateDesktopW, CreateWindowStationW,
+    GetProcessWindowStation, GetUserObjectInformationW, HDESK, HWINSTA, SetProcessWindowStation,
+    UOI_NAME,
+};
 use windows_sys::Win32::System::Threading::{
-    CREATE_NO_WINDOW, CREATE_SUSPENDED, CREATE_UNICODE_ENVIRONMENT, CreateProcessW,
+    CREATE_SUSPENDED, CREATE_UNICODE_ENVIRONMENT, CreateProcessW, DETACHED_PROCESS,
     DeleteProcThreadAttributeList, EXTENDED_STARTUPINFO_PRESENT, GetCurrentProcess,
     GetExitCodeProcess, GetProcessMitigationPolicy, INFINITE, InitializeProcThreadAttributeList,
     OpenProcessToken, PROC_THREAD_ATTRIBUTE_CHILD_PROCESS_POLICY,
@@ -72,6 +93,12 @@ const MITIGACAO_HEAP_TERMINA: u64 = 1 << 12;
 const MITIGACAO_ASLR_DE_BAIXO: u64 = 1 << 16;
 const MITIGACAO_ASLR_ALTA_ENTROPIA: u64 = 1 << 20;
 const MITIGACAO_HANDLES_ESTRITOS: u64 = 1 << 24;
+/// Bloqueio de chamadas win32k. Testado e **fora** de `MITIGACOES`: a libglib e a libcairo do
+/// MSYS2 importam a user32, cuja inicialização falha sob o bloqueio (0xC0000142 em todo
+/// processo). O que ele cobriria (ver a tela, ganchos de teclado, janelas alheias) é coberto pelo
+/// desktop isolado.
+#[allow(dead_code)]
+const MITIGACAO_SEM_WIN32K: u64 = 1 << 28;
 const MITIGACAO_SEM_PONTOS_DE_EXTENSAO: u64 = 1 << 32;
 const MITIGACAO_SEM_CODIGO_DINAMICO: u64 = 1 << 36;
 const MITIGACAO_SEM_FONTES_DE_FORA: u64 = 1 << 48;
@@ -81,7 +108,7 @@ const MITIGACAO_SYSTEM32_PRIMEIRO: u64 = 1 << 60;
 
 /// Mitigações pedidas na criação. Ficam de fora, de propósito: CFG (os binários do MinGW não
 /// são compilados com ele), só binários da Microsoft (as DLLs do GTK/poppler não são) e o
-/// bloqueio de chamadas win32k (a GLib carrega user32; avaliar depois, com teste).
+/// bloqueio de chamadas win32k (ver `MITIGACAO_SEM_WIN32K`).
 pub const MITIGACOES: u64 = MITIGACAO_FORCAR_RELOCACAO
     | MITIGACAO_HEAP_TERMINA
     | MITIGACAO_ASLR_DE_BAIXO
@@ -96,6 +123,17 @@ pub const MITIGACOES: u64 = MITIGACAO_FORCAR_RELOCACAO
 
 /// `PROCESS_CREATION_CHILD_PROCESS_RESTRICTED`.
 const SEM_PROCESSOS_FILHOS: u32 = 1;
+
+/// `PROC_THREAD_ATTRIBUTE_ALL_APPLICATION_PACKAGES_POLICY` (`ProcThreadAttributeValue(15, …)`);
+/// o windows-sys não o expõe.
+const ATRIBUTO_TODOS_OS_PACOTES: usize = 0x0002_000F;
+/// `PROCESS_CREATION_ALL_APPLICATION_PACKAGES_OPT_OUT`: AppContainer **menos privilegiado**
+/// (LPAC). Sem isso, o processo herda tudo que o Windows concede a "ALL APPLICATION PACKAGES"
+/// (S-1-15-2-1) para os apps da Loja; as sondas mostraram que isso inclui o desktop do usuário
+/// (`OpenDesktop("Default")`: ver a tela e pôr gancho de teclado) e partes do `HKCU` (documentos
+/// recentes). No LPAC só vale o que for dado ao SID do contêiner ou a "ALL RESTRICTED
+/// APPLICATION PACKAGES" (S-1-15-2-2): System32, Fonts e Program Files já dão leitura.
+const SAIR_DE_TODOS_OS_PACOTES: u32 = 1;
 
 /// Todas as restrições de interface do job (`JOB_OBJECT_UILIMIT_*`, 0x1 a 0x80): handles de
 /// janela de outros processos, ler e escrever a área de transferência, parâmetros do sistema,
@@ -123,6 +161,8 @@ pub struct Pedido<'a> {
 pub struct Processo {
     processo: OwnedHandle,
     _job: OwnedHandle,
+    /// Depois do job: ao cair, o job mata o processo e só então o desktop é fechado.
+    _desktop: Desktop,
     id: u32,
 }
 
@@ -239,6 +279,179 @@ pub fn pasta_do_conteiner() -> io::Result<PathBuf> {
     // SAFETY: memória alocada pelo COM para nós.
     unsafe { CoTaskMemFree(caminho.cast()) };
     Ok(PathBuf::from(resultado))
+}
+
+/// SID em texto (`S-1-15-2-…`).
+fn sid_em_texto(sid: &Sid) -> io::Result<String> {
+    let mut texto: *mut u16 = ptr::null_mut();
+    // SAFETY: SID válido; `texto` recebe uma string alocada com LocalAlloc.
+    if unsafe { ConvertSidToStringSidW(sid.0, &mut texto) } == 0 {
+        return Err(io::Error::last_os_error());
+    }
+    // SAFETY: string terminada em zero, válida até o LocalFree logo abaixo.
+    let resultado = unsafe {
+        let mut n = 0;
+        while *texto.add(n) != 0 {
+            n += 1;
+        }
+        String::from_utf16_lossy(std::slice::from_raw_parts(texto, n))
+    };
+    // SAFETY: liberando como a documentação de ConvertSidToStringSidW pede.
+    unsafe { LocalFree(texto.cast()) };
+    Ok(resultado)
+}
+
+/// Estação de janelas e desktop vazios e exclusivos de um renderizador
+/// (`<estação sem nome>\CountPDFSimple-…`), como o sandbox do Chromium faz. Tela, ganchos de
+/// teclado, área de transferência e janelas que o processo enxerga são os desta estação, não os do
+/// usuário. Fechados quando o `Processo` cai.
+///
+/// Por que uma estação própria, e não só um desktop novo na `WinSta0`: as sondas mostraram que,
+/// na `WinSta0`, o processo confinado (mesmo LPAC) abre o desktop `Default` e volta para ele. Numa
+/// estação própria não existe `Default`, e voltar exigiria abrir a `WinSta0`, o que é negado (as
+/// sondas `tela`, `gancho` e `janelas` tentam).
+#[derive(Debug)]
+struct Desktop {
+    handle: HDESK,
+    estacao: HWINSTA,
+    /// `<estação>\<desktop>`, terminado em zero, para o `lpDesktop` do `STARTUPINFO`.
+    caminho: Vec<u16>,
+}
+
+// SAFETY: os handles de estação e desktop são objetos do kernel sem afinidade de thread para
+// fechar.
+unsafe impl Send for Desktop {}
+// SAFETY: só leitura do nome; o handle só é usado no Drop.
+unsafe impl Sync for Desktop {}
+
+impl Desktop {
+    fn criar(sid: &Sid) -> io::Result<Desktop> {
+        static SEQUENCIA: std::sync::atomic::AtomicU32 = std::sync::atomic::AtomicU32::new(0);
+        let n = SEQUENCIA.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
+        let nome = format!("CountPDFSimple-{}-{n}", std::process::id());
+        // Só o SYSTEM, o dono (o usuário) e este AppContainer; rótulo de integridade baixa para
+        // o processo (integridade baixa) conseguir se ligar a ele.
+        let sddl = format!(
+            "D:P(A;;GA;;;SY)(A;;GA;;;OW)(A;;GA;;;{})S:(ML;;NW;;;LW)",
+            sid_em_texto(sid)?
+        );
+        let sddl = amplo(OsStr::new(&sddl));
+        let mut descritor: PSECURITY_DESCRIPTOR = ptr::null_mut();
+        // SAFETY: SDDL terminado em zero; `descritor` recebe memória do LocalAlloc.
+        if unsafe {
+            ConvertStringSecurityDescriptorToSecurityDescriptorW(
+                sddl.as_ptr(),
+                SDDL_REVISION_1,
+                &mut descritor,
+                ptr::null_mut(),
+            )
+        } == 0
+        {
+            return Err(io::Error::last_os_error());
+        }
+        let atributos = SECURITY_ATTRIBUTES {
+            nLength: size_of::<SECURITY_ATTRIBUTES>() as u32,
+            lpSecurityDescriptor: descritor,
+            bInheritHandle: 0,
+        };
+        let nome_amplo = amplo(OsStr::new(&nome));
+        let resultado = criar_estacao_e_desktop(&nome_amplo, &atributos);
+        // SAFETY: descritor do ConvertString…, liberado com LocalFree como a documentação pede.
+        unsafe { LocalFree(descritor) };
+        let (estacao, handle) = resultado?;
+        let mut desktop = Desktop {
+            handle,
+            estacao,
+            caminho: Vec::new(),
+        };
+        // Em erro, `desktop` cai e fecha os dois handles.
+        let nome_estacao = nome_de_objeto(estacao)?;
+        desktop.caminho = amplo(OsStr::new(&format!("{nome_estacao}\\{nome}")));
+        Ok(desktop)
+    }
+}
+
+/// Cria a estação de janelas e, dentro dela, o desktop. `CreateDesktopW` cria na estação **do
+/// processo atual**, então a GUI entra na estação nova só durante a chamada e volta à sua. Um
+/// trinco serializa isso entre renderizadores iniciados ao mesmo tempo.
+fn criar_estacao_e_desktop(
+    nome: &[u16],
+    atributos: &SECURITY_ATTRIBUTES,
+) -> io::Result<(HWINSTA, HDESK)> {
+    static TROCA: std::sync::Mutex<()> = std::sync::Mutex::new(());
+    let _vez = TROCA.lock().unwrap_or_else(|e| e.into_inner());
+    // SAFETY: nome terminado em zero; atributos válidos durante as chamadas. A estação original
+    // é restaurada em todos os caminhos antes de retornar.
+    unsafe {
+        // Sem nome: o Windows dá um nome à estação (criar com nome escolhido é negado a um
+        // usuário comum). O nome é lido de volta para o `lpDesktop`.
+        let estacao = CreateWindowStationW(ptr::null(), 0, WINSTA_TODO_ACESSO, atributos);
+        if estacao.is_null() {
+            return Err(contexto("criar estação de janelas"));
+        }
+        let original = GetProcessWindowStation();
+        if SetProcessWindowStation(estacao) == 0 {
+            let erro = contexto("entrar na estação de janelas");
+            CloseWindowStation(estacao);
+            return Err(erro);
+        }
+        let desktop = CreateDesktopW(
+            nome.as_ptr(),
+            ptr::null(),
+            ptr::null(),
+            0,
+            GENERIC_ALL,
+            atributos,
+        );
+        let erro = contexto("criar desktop");
+        SetProcessWindowStation(original);
+        if desktop.is_null() {
+            CloseWindowStation(estacao);
+            return Err(erro);
+        }
+        Ok((estacao, desktop))
+    }
+}
+
+/// `WINSTA_ALL_ACCESS` (winuser.h); o windows-sys não o expõe.
+const WINSTA_TODO_ACESSO: u32 = 0x37F;
+
+/// Nome de uma estação de janelas ou desktop (`GetUserObjectInformationW(UOI_NAME)`).
+fn nome_de_objeto(objeto: HWINSTA) -> io::Result<String> {
+    let mut nome = [0u16; 256];
+    let mut usado = 0u32;
+    // SAFETY: handle válido; buffer de `size_of_val(&nome)` bytes.
+    let ok = unsafe {
+        GetUserObjectInformationW(
+            objeto,
+            UOI_NAME,
+            nome.as_mut_ptr().cast(),
+            size_of_val(&nome) as u32,
+            &mut usado,
+        )
+    };
+    if ok == 0 {
+        return Err(contexto("nome da estação de janelas"));
+    }
+    let fim = nome.iter().position(|&c| c == 0).unwrap_or(nome.len());
+    Ok(String::from_utf16_lossy(&nome[..fim]))
+}
+
+/// Último erro do sistema com o nome da etapa (o tipo continua o do sistema).
+fn contexto(etapa: &str) -> io::Error {
+    let e = io::Error::last_os_error();
+    io::Error::new(e.kind(), format!("{etapa}: {e}"))
+}
+
+impl Drop for Desktop {
+    fn drop(&mut self) {
+        // SAFETY: handles criados em `criar`, nossos. Somem quando o último processo ligado a
+        // eles sai.
+        unsafe {
+            CloseDesktop(self.handle);
+            CloseWindowStation(self.estacao);
+        }
+    }
 }
 
 /// Bloco de ambiente Unicode: `NOME=valor\0...\0\0`, ordenado sem distinção de maiúsculas.
@@ -447,6 +660,7 @@ pub fn iniciar(pedido: Pedido<'_>) -> io::Result<Processo> {
 pub fn iniciar_com(mut pedido: Pedido<'_>, ajustes: Ajustes) -> io::Result<Processo> {
     let sid = sid_do_conteiner()?;
     let job = criar_job(ajustes.restricoes_interface)?;
+    let mut desktop = Desktop::criar(&sid)?;
     // Sem stderr, o NUL: um handle padrão nulo vira exceção na inicialização do runtime C com
     // a mitigação de handles estritos.
     if pedido.erro.is_none() {
@@ -476,8 +690,9 @@ pub fn iniciar_com(mut pedido: Pedido<'_>, ajustes: Ajustes) -> io::Result<Proce
     };
     let mitigacoes: u64 = ajustes.mitigacoes;
     let filhos: u32 = SEM_PROCESSOS_FILHOS;
+    let lpac: u32 = SAIR_DE_TODOS_OS_PACOTES;
 
-    let mut atributos = Atributos::novos(4)?;
+    let mut atributos = Atributos::novos(5)?;
     // SAFETY: todos os valores abaixo vivem até o fim desta função, depois do CreateProcessW.
     unsafe {
         atributos.definir(
@@ -500,6 +715,11 @@ pub fn iniciar_com(mut pedido: Pedido<'_>, ajustes: Ajustes) -> io::Result<Proce
             (&raw const filhos).cast(),
             size_of::<u32>(),
         )?;
+        atributos.definir(
+            ATRIBUTO_TODOS_OS_PACOTES,
+            (&raw const lpac).cast(),
+            size_of::<u32>(),
+        )?;
     }
 
     // SAFETY: estrutura só de inteiros e ponteiros; zero é válido (preenchida abaixo).
@@ -513,6 +733,7 @@ pub fn iniciar_com(mut pedido: Pedido<'_>, ajustes: Ajustes) -> io::Result<Proce
         .as_ref()
         .map_or(ptr::null_mut(), |h| h.as_raw_handle() as HANDLE);
     debug_assert!(!inicio.StartupInfo.hStdError.is_null());
+    inicio.StartupInfo.lpDesktop = desktop.caminho.as_mut_ptr();
     inicio.lpAttributeList = atributos.ptr();
 
     let programa = amplo(pedido.programa.as_os_str());
@@ -521,6 +742,10 @@ pub fn iniciar_com(mut pedido: Pedido<'_>, ajustes: Ajustes) -> io::Result<Proce
     let diretorio = amplo(pedido.diretorio.as_os_str());
     // SAFETY: estrutura de saída, preenchida pelo CreateProcessW.
     let mut info: PROCESS_INFORMATION = unsafe { std::mem::zeroed() };
+    // Sem console nenhum (DETACHED_PROCESS), não um console oculto (CREATE_NO_WINDOW): em builds
+    // recentes do Windows 11 (visto na 26300) o conhost.exe de um console nasce como filho do
+    // próprio processo, a proibição de filhos o barra e o processo morre com 0xC0000142 antes da
+    // primeira instrução. O stdio vem dos pipes (STARTF_USESTDHANDLES), não do console.
     // SAFETY: todas as strings terminam em zero e vivem até o retorno; a linha de comando é
     // mutável como a API exige; a lista de atributos foi inicializada acima.
     let ok = unsafe {
@@ -532,7 +757,7 @@ pub fn iniciar_com(mut pedido: Pedido<'_>, ajustes: Ajustes) -> io::Result<Proce
             1,
             EXTENDED_STARTUPINFO_PRESENT
                 | CREATE_SUSPENDED
-                | CREATE_NO_WINDOW
+                | DETACHED_PROCESS
                 | CREATE_UNICODE_ENVIRONMENT,
             ambiente.as_ptr().cast(),
             diretorio.as_ptr(),
@@ -570,6 +795,7 @@ pub fn iniciar_com(mut pedido: Pedido<'_>, ajustes: Ajustes) -> io::Result<Proce
     Ok(Processo {
         processo,
         _job: job,
+        _desktop: desktop,
         id: info.dwProcessId,
     })
 }

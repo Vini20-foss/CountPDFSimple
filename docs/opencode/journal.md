@@ -367,3 +367,254 @@
 - @log instalado (b038484) com backup em `~/claude/claude_execs/countpdfsimple/trabalho/backup-20261211-220522/`;
   binários e SVG idênticos ao build; `kbuildsycoca6` rodado; renderizador instalado: sonda chmod ok e
   16 páginas idênticas. Falta conferência visual do menu e da janela pelo usuário.
+
+## 13–14/12/2026 — fork Windows: confinamento no Windows 11 real e bancada local (86c1225)
+
+- @log decisão do mantenedor: fork exclusivo Windows, GTK 4 + libadwaita com tema Fluent, poppler
+  mantido, código Linux continua compilando atrás de `cfg`. Prioridade: compatibilidade e UX
+  Windows, **sem afrouxar o confinamento**.
+- @log bancada: MSYS2 UCRT64 (rust 1.100.1) para gui/render; rustup `+1.99` MSVC para
+  confinamento/transporte/telemetria/protocolo e `fmt`. ASLR do sistema nunca desligado: exceção
+  só por executável do MSYS2 (`scripts/windows/excecao-aslr-msys2.ps1`, Pester).
+- @log Git Bash da ferramenta falha nesta máquina (fork 0xC0000142): scripts rodam por
+  `C:\msys64\usr\bin\bash.exe -l` com `MSYSTEM=UCRT64`, `CHERE_INVOKING=1` (EP-CPS-36).
+- @log `cps.exe` de debug aberto com `Start-Process` gerou várias caixas "reinstale o programa"
+  na tela do usuário (DLLs fora do PATH). Regra: abrir só pelo bash do MSYS2 com `nohup`
+  (EP-CPS-37). O instalador (etapa 5) elimina a causa: DLLs ao lado do executável.
+
+## 14–15/12/2026 — teste ofensivo e endurecimento no Windows
+
+- @log renderizador passou a AppContainer **LPAC** (`ATRIBUTO_TODOS_OS_PACOTES`): no AppContainer
+  comum a sonda leu `HKCU\…\RecentDocs` pelo SID S-1-15-2-1. ACL da bancada e da CI migrada para
+  S-1-15-2-2 ("todos os pacotes restritos"); o script remove a regra antiga (Pester 32/32).
+- @log estação de janelas e desktop próprios por renderizador: na `WinSta0`, mesmo em LPAC, ele
+  abria o `Default`, copiava a tela e instalava gancho de teclado. Estação nomeada foi negada
+  (EP-CPS-34); a sem nome funciona e o nome é lido de volta. Bloqueio de win32k fica de fora
+  (0xC0000142, EP-CPS-35).
+- @log `copiar_secao` exige `MEM_COMMIT` e recusa seção apoiada em arquivo;
+  `transporte::abrir_documento` recusa `\\.\`, `\\?\` e `\\…\pipe\`, abre com
+  `SECURITY_ANONYMOUS` e exige `FILE_TYPE_DISK` (EP-CPS-38).
+- @log `crates/render/tests/hostil_windows.rs`: 39 PDFs hostis gerados (ações UNC/WebDAV,
+  `Launch`, JS, bombas, decodificadores, recursão, xref em ciclo, anexo `.cmd`, vídeo RichMedia)
+  com escutas em 127.0.0.1 e na 445: **nenhuma conexão**. Achado: recursão de fonte Type3 derruba
+  o poppler (0xC0000005) mesmo com pilha de 8 MiB; contido no processo confinado, GUI mostra
+  "renderizador encerrou — reabra o documento" (R-45, EP-CPS-39).
+- @log sondas de fuga 14/14 (tela, teclado, área de transferência, registro, janelas, UNC, rede):
+  todas negadas. Rede sob LPAC: `WSAStartup` 10107 virou pânico, sonda agora o captura.
+- @log relato e telemetria: allowlist de campos; `casar_sem_caixa` corrige troca de nome com
+  "İ"/"Ω" (índices de `to_lowercase` não batem com o original).
+
+## 15/12/2026 — aviso de anexos/mídia e modo apresentação (9fd38a8)
+
+- @log pedido do mantenedor: avisar **com educação** que, por segurança, abrir anexos e vídeos
+  não está disponível, sem tentar o usuário a abrir em outro programa.
+- @log detector próprio (`render::javascript::examinar` → `Conteudo { javascript, anexos, midia }`)
+  acha `EmbeddedFile(s)`/`FileAttachment` e `RichMedia`/`Movie`/`Screen`/`Sound`/`Rendition`/`3D`,
+  inclusive em object streams e com nomes escapados. Achado: anexo preso a anotação
+  `FileAttachment` dava `anexos=0` pelo poppler (EP-CPS-40); agora `anexos=1`. Protocolo ganhou
+  `Aberto.midia` (C-01).
+- @log faixa curta + "Saiba mais" (`gui/src/conteudo_ativo.rs`); teste garante que o texto nunca
+  sugere salvar, extrair ou abrir em outro programa.
+- @log modo apresentação (`gui/src/apresentacao.rs`): F5, tela cheia, manual/automático 1–3600 s,
+  pausa, repetir, início ou página atual; outro renderizador confinado numa thread com pré-busca
+  das vizinhas; contagem só começa quando a página aparece; inibe protetor de tela. Teste achou
+  estouro em `ajustar_intervalo(i64::MAX)` (EP-CPS-41). Preferências novas no formato estrito.
+- @log verificado: clippy `-D warnings`, gui 58, render 34, protocolo 25, hostil 2/2 (39 casos),
+  sondas 14/14; o mantenedor testou o app e aprovou. Commit 9fd38a8.
+
+## 15/12/2026 — instalador (etapa 5): início
+
+- @log levantamento: das medidas do modelo de ameaça (`windows-plano.md`), só a 5 (renderizador
+  por caminho absoluto ao lado do `cps.exe`) existia. Faltavam 2 (autoverificação), 3 (busca de
+  DLL restrita) e 4 (ambiente saneado), além do pacote e do Inno Setup.
+- @log `Program Files` já concede RX a "TODOS OS PACOTES DE APLICATIVOS RESTRITOS" por padrão:
+  o renderizador LPAC roda instalado sem mudar ACL nenhuma.
+- @log dependências: `cps-render.exe` puxa 56 DLLs do UCRT64 (inclusive curl, nss e openssl,
+  trazidos pelo poppler), `cps.exe` 61. Inno Setup não está instalado (download pendente de
+  autorização do mantenedor).
+- @log `confinamento::instalacao`: `restringir_busca_de_dll` (`SetDefaultDllDirectories`
+  pasta do programa + System32, `SetDllDirectoryW("")`), `processo_elevado`, `pasta_gravavel`
+  (cria arquivo oculto com `FILE_FLAG_DELETE_ON_CLOSE`), `arquivo_gravavel` (violação de
+  compartilhamento conta como gravável: o acesso já foi concedido) e `locais_graveis`. Testes 3/3,
+  inclusive DLL plantada no diretório atual que deixa de carregar.
+- @log `gui/src/instalacao.rs`: remove `GIO_*`, `GTK_*`, `GDK_PIXBUF_*`, `GSETTINGS_*`, `GST_*`,
+  `GOBJECT_*`, `GI_*`, `FONTCONFIG_*`, `FC_*`, `XDG_DATA_DIRS`, `XDG_CONFIG_DIRS` e
+  `PANGOCAIRO_BACKEND` antes do GTK; `conferir()` devolve `Protegida`/`Elevado`/`Gravavel(n)`/
+  `NaoConferida` (debug só confere com `CPS_VERIFICAR_INSTALACAO=1`, que só liga).
+- @log medidas 3 e 4 ligadas: `cps.exe` e `cps-render.exe` chamam `restringir_busca_de_dll` antes
+  de tudo (o renderizador sai com código 3 se falhar: falha fechada); o `cps.exe` limpa o ambiente
+  e guarda o estado da autoverificação (`instalacao::definir_estado`). Faixa permanente com as
+  cores de alerta do libadwaita (`--warning-bg-color`); relato ganhou a linha "Instalação".
+- @log `cps.exe` de release passou a programa de janela (`windows_subsystem = "windows"`): antes
+  abriria uma janela preta de console junto. Debug continua de console.
+- @log ícone do Windows `dados/windows/cps.ico` gerado do SVG oficial verde por
+  `scripts/windows/gerar-icone.ps1` (rsvg-convert + montagem própria do .ico, Pester). Embutido no
+  `cps.exe` por `crates/gui/build.rs` com o `windres` do toolchain (sem crate nova), com
+  VERSIONINFO em pt-BR. O mesmo ícone no instalador, no desinstalador, nos atalhos e na janela.
+  Primeira versão com PNG em todos os tamanhos saiu como ruído (EP-CPS-43).
+- @log `scripts/windows/montar-pacote.sh`: pasta com prefixo `bin/lib/share/etc`, fecho de DLLs por
+  `ldd`, conferência estática por `objdump -p` (toda DLL importada está em `bin/` ou no System32),
+  `arquivos.sha384`. Primeira montagem: 111 MB, 86 arquivos em `bin`.
+- @log **decisão:** sem o módulo SVG do GdkPixbuf. Teste com a pasta montada, `PATH` só do System32
+  e sem o módulo: ícones simbólicos idênticos (o GTK 4.24 desenha SVG simbólico sozinho), PDF
+  aberto pelo renderizador isolado. Saem `librsvg` e `libxml2` (11 MB e um parser de SVG inteiro
+  na GUI). Com `strip` nos dois executáveis (15 MB de símbolos): 85 MB, 82 DLLs.
+- @log mantidos de propósito: `share/poppler` (12 MB, texto CJK sem fonte embutida) e as DLLs
+  que o poppler importa (curl, nss, openssl): são importações diretas, sem elas o carregador
+  falha. Não são usadas (renderizador sem rede, sem assinatura digital).
+- @log Inno Setup 6.7.3 instalado por usuário via winget (autorizado pelo mantenedor; hash do
+  pacote conferido pelo winget). `scripts/windows/instalador/CountPDFSimple.iss`: por máquina em
+  Program Files sem escolha de pasta, atalho no menu Iniciar (marcado) e na área de trabalho
+  (desmarcado) opcionais, "Abrir com" para PDF opcional sem tomar o padrão, abrir no fim como
+  usuário comum, apaga `bin/lib/share/etc` antigos antes de atualizar, LZMA2 ultra sólido.
+- @log **decisão do mantenedor:** hash forte em SHA-384 ou pós-quântico. Entregue: `SHA384SUMS`
+  (confere com `Get-FileHash -Algorithm SHA384` em qualquer Windows) e `SHA3-512SUMS` (família
+  Keccak, independente da SHA-2). Com Grover, SHA-384 mantém ~192 bits contra pré-imagem.
+  Assinatura pós-quântica (ML-DSA/SLH-DSA) exige chave e processo de guarda: fica para decisão
+  (R-50).
+- @log resultado: instalador **22,1 MB** (85 MB descomprimidos), ícone e VERSIONINFO conferidos,
+  `sha384sum -c` e SHA3-512 pelo openssl conferem. `gerar-instalador.ps1` orquestra tudo;
+  `conferir-instalacao.ps1` (sem administrador) compara a instalação com o manifesto SHA-384,
+  tenta escrever em cada pasta e lista atalhos e "Abrir com". Ensaio na pasta gravável do pacote:
+  acusou as 5 pastas, como esperado. Pester 45/45.
+- @log pendente: o mantenedor instala (precisa de administrador); depois `conferir-instalacao.ps1`
+  e as sondas com `CPS_RENDER_BIN` no renderizador instalado; desinstalar e conferir a remoção.
+- @log suítes depois das proteções e do instalador: fmt e clippy `-D warnings` limpos (MSVC e MSYS2);
+  confinamento 7, transporte 25, protocolo 14, telemetria 19, gui 62, render 34, protocolo_windows
+  2/2, sondas 14/14, hostil 39 casos sem rede; Pester 45/45. Manual: seção Windows em Instalação
+  (conferir hash, tarefas opcionais, desinstalar, aviso amarelo), Bancada (gerar e conferir) e
+  Arquivos instalados. Verificador de links do manual não rodado (sem Python nesta máquina).
+- @log instalação real feita pelo mantenedor (15/12, 22:25). `conferir-instalacao.ps1`: 1227
+  arquivos idênticos ao pacote (SHA-384), 105 pastas e os dois executáveis sem escrita para o
+  usuário comum, atalhos do menu e da área de trabalho apontando para `bin\cps.exe`. Achados:
+  desinstalador `unins000.*` contava como "sobrando" (agora esperado) e "Abrir com" ausente
+  (EP-CPS-46). Sondas contra o renderizador **instalado** (`CPS_RENDER_BIN`): sonda 14/14,
+  protocolo 2/2, hostil 2/2 sem rede.
+- @log travamento em modo administrador pelo "Abrir agora" do instalador (EP-CPS-47): opção
+  retirada, leitor elevado recusa documentos, falhas passam a ser registradas (`falha.rs`, 4
+  testes). Gui 66 testes.
+- @log mantenedor apontou falta de tradução para idiomas populosos e de escrita diferente (chinês,
+  russo, coreano...). Interface hoje só em pt-BR, com textos fixos no código (~350 frases de
+  interface em 14 arquivos). Inno Setup instalado traz Russian, Korean, Japanese, Arabic, Hebrew,
+  Thai etc., mas **não** chinês simplificado (arquivo não oficial, precisa baixar).
+- @log **decisão do mantenedor:** idioma segue o do sistema; sem tradução, inglês; escolha manual
+  no aplicativo. Feito: `crates/gui/src/idioma.rs` (sem crate nova; só a feature
+  `Win32_Globalization` do `windows-sys` que o projeto já usava). Origem pt-BR no código, frases
+  marcadas com `t`/`tf`/`n_`, catálogos `crates/gui/traducoes/<código>.txt` embutidos no
+  executável (um arquivo trocado no disco não muda o que o leitor mostra). Detecção por
+  `GetUserPreferredUILanguages` (lista do Windows, na ordem); `zh-TW/HK/MO` não recebem
+  simplificado; `pt-PT` usa pt-BR. Menu Aparência → Idioma ("Automático" e cada idioma no próprio
+  nome); vale na próxima abertura, e o aviso sai já no idioma escolhido.
+- @log 9 idiomas: pt-BR, inglês (reserva), espanhol, chinês simplificado, russo, coreano,
+  japonês, árabe (da direita para a esquerda) e hindi. 165 frases cada. Teste
+  `catalogos_completos` lê o código-fonte e exige toda frase em todo catálogo, com o mesmo número
+  de `{}`, sem sobra. `exportar_frases` (ignorado) gera o modelo para um idioma novo.
+- @log frases montadas por pedaços ("arquivos anexados e vídeo") viraram frases inteiras: juntar
+  com " e " não funciona em outras línguas. Relato e mensagens técnicas internas seguem em pt-BR
+  (são lidos pelo mantenedor).
+- @log `LANG` definido antes do GTK no Windows (no Linux só `LANGUAGE`, para não cair em locale
+  inexistente): diálogos do GTK traduzidos e direção RTL. Pacote leva `.mo` de GTK/libadwaita/
+  GLib/gdk-pixbuf dos 8 idiomas (85 → 91 MB descomprimidos; instalador 22,1 → 22,4 MB).
+  Conferido na tela, pasta montada: japonês (faixa, botões, PDF aberto) e árabe com a janela
+  espelhada e escrita ligada corretamente.
+- @log instalador: segue o idioma do Windows (`LanguageDetectionMethod=uilanguage`,
+  `ShowLanguageDialog=no`), inglês primeiro como reserva; pt-BR, es, ru, ko, ja e ar com textos
+  próprios das tarefas. Chinês simplificado e hindi não vêm com o Inno Setup (arquivos não
+  oficiais, precisariam de download): nesses sistemas o instalador sai em inglês e o leitor no
+  idioma deles. Gui 73 testes, clippy limpo. Traduções feitas sem revisão de falante nativo.
+- @log mantenedor reinstalou: o leitor caiu de novo ao abrir um PDF (23:14, 9 s depois do fim do
+  instalador). Sobrou só a marca `sessao-aberta`: sem `ultima-falha.txt` (não foi pânico do Rust),
+  sem evento do Windows (serviço WerSvc desativado nesta máquina) e sem nenhuma linha de
+  telemetria da sessão. Não reproduzido: instalado aberto por linha de comando, pelo atalho via
+  Explorer, pelo botão Abrir (diálogo do Windows) com `teste.pdf` e com um PDF de 20 páginas —
+  tudo abriu normalmente.
+- @log conclusão: a queda é nativa (C, GTK/GLib ou DLL), que o gancho de pânico não vê. Feito em
+  `falha.rs`: filtro `SetUnhandledExceptionFilter` grava código da exceção, nome da DLL e
+  deslocamento; writer do GLib grava o erro fatal (antes do `abort`) e guarda os últimos 4
+  avisos/críticos, que vão junto. Tudo higienizado (aspas tipográficas e `file://` tratados para
+  o nome do arquivo não escapar). Testes derrubam um processo filho de verdade (acesso a ponteiro
+  nulo e `g_error!`) e conferem o arquivo. Gui 77 testes, clippy limpo. Novo instalador gerado;
+  próxima queda mostra o motivo no início seguinte.
+- @log **causa achada (23:40).** O mantenedor deixou aberta a janela "travada": rodapé com
+  "Não foi possível abrir: receber: O pipe foi finalizado (os error 109)". Não era queda: o
+  vigia (`plataforma.rs`, prazo de 10 s) matou o renderizador, e `abrir()` chamava `iniciar()`
+  na thread da interface, então a janela ficou congelada até lá ("Não está respondendo"; fechar
+  nessa hora deixou só a marca de sessão das vezes anteriores). Só acontece logo depois de
+  instalar (as duas vezes 10–11 s após o fim do instalador; minutos depois, sempre abriu em
+  ~0,4 s): DLLs recém-copiadas e as 338 fontes do Windows fora do cache do disco, e o contêiner
+  não tem cache do fontconfig (relê todas as fontes a cada início).
+- @log correção: abertura em thread própria com resultado pela main loop (pedido mais novo
+  vence; resultado antigo descartado, o Drop encerra o renderizador dele), "Abrindo o
+  documento…" no rodapé; prazo do primeiro pedido 60 s (`TIMEOUT_INICIO`), depois volta a 10 s;
+  quando o vigia mata, a mensagem diz "o renderizador não respondeu em N s" (teste do vigia
+  confere). Confinamento e limites do job inalterados (CPU 300 s, 2 GiB). Gui 77 testes, clippy
+  limpo, pasta montada abre normalmente. Novo instalador gerado.
+- @log 16/12 mantenedor confirmou: instalado, primeira abertura demorou um pouco mais e abriu
+  (EP-CPS-51 resolvido no uso real). Relatou um idioma com "caracteres inválidos" e pediu revisão
+  das traduções pelo Google Tradutor.
+- @log causa dos caracteres: catálogos íntegros (sem mojibake, UTF-8 sem BOM); era fonte. Hindi
+  inteiro em quadradinhos (o Pango do Windows não acha devanágari sozinho) e chinês com dois
+  desenhos na mesma frase (a Segoe UI puxa ideogramas de fonte japonesa por vínculo do Windows,
+  sem os simplificados: 页, 这, 进). `gtk-font-name` não adiantou (o libadwaita passa por cima);
+  feito CSS com prioridade de usuário e lista de fontes por idioma (`Idioma::fontes_windows`),
+  com a fonte do idioma antes da Segoe UI no chinês, japonês e coreano. Conferido na tela: hindi,
+  chinês, japonês, coreano, russo, espanhol e árabe corretos.
+- @log textos que escapavam da tradução: botão "Relatar problema", "Digite e pressione Enter"
+  (resumo da busca) e "texto chegou sem descritor". Agora 167 frases.
+- @log revisão: hindi, chinês, japonês, coreano e árabe traduzidos de volta para o português no
+  Google Tradutor (só os textos da interface); russo, inglês e espanhol lidos direto. Corrigido:
+  hindi "Claro/Escuro" (गहरी = "profunda" → लाइट/डार्क); japonês, coreano, russo e árabe
+  "Ajuste de visão" saía como "correção de cor/da visão" (estreito, e no russo soa como óculos)
+  → 見え方の調整, 보기 조정, Настройка отображения, ضبط الألوان; coreano "Miniaturas" = 미리보기
+  ("pré-visualização", igual à da impressão) → 썸네일; árabe عرض (largura/exibição/apresentação)
+  desambiguado (العرض التقديمي, الاتساع); russo concordância "2000 страницами". Chinês sem
+  correção. Gui 78 testes, clippy e fmt limpos, novo instalador.
+- @log R-55, dois reforços: prévia da seleção por `previa_segura` (48 caracteres, tira controle,
+  marcas bidi e de largura zero, limita acentos combinantes a 3 por letra; cópia inteira) e uma
+  abertura pendente por vez (`Tela::abrindo`, liberado também se a thread morrer sem resposta).
+  Duas frases novas nos 8 catálogos (169). Gui 79 testes, clippy e fmt limpos.
+- @log leitura em voz alta (R-56): `voz.rs` com SAPI 5 por COM cru (feature `Win32_System_Com` do
+  windows-sys, sem crate nova; Cargo.lock igual), menu do botão direito e Ctrl+Shift+U, Esc para.
+  Testado no pacote com o guia do Wireshark: "lendo em voz alta" → "leitura concluída"; Esc →
+  "leitura interrompida" com a seleção mantida. Com teste.pdf (só desenho, `pdftotext` vazio)
+  achado EP-CPS-54. 6 frases novas e a linha de atalhos nos 8 catálogos. Gui 81 testes.
+- @log exploração da impressão (R-57) no app instalado, versão igual ao pacote (hash conferido).
+  PDFs hostis gerados por script no scratchpad: `altas-40.pdf` (40 × 20 × 780 pt), `pagina-lenta.pdf`
+  (8 níveis de XObject × 10), `geometria-extrema.pdf` (3 pt, 5000 × 7000 pt, A4). Medidas: +1 GB em
+  6 s; renderizador e memória presos depois de fechar, somando por abertura; Ctrl+P com a prévia
+  aberta não duplica; janela "Não respondendo" 60 s; páginas extremas recusadas. Fora do app,
+  `cps-render --png` na página lenta: memória sobe ~14 MB/s e aborta aos 60 s com exceção C++.
+- @log correção: `impressao.rs` com `Trabalhador` em thread própria, `Servico` solto no `closed`,
+  fechos com `downgrade`, `escala_previa` com altura máxima, 30 páginas de prévia, `MAX_ESCALA`
+  nas escalas, tamanho em escala 1 para páginas grandes, reinício com o arquivo no início, uma
+  impressão por vez. 3 frases novas nos 8 catálogos. Gui 84 testes. Repetido no pacote: 85 MB,
+  0 amostras sem resposta em 90 s, página 2 impressa depois da ruim, X/Cancelar/Esc soltam o
+  renderizador.
+- @log primeira abertura lenta depois de instalar (pedido do usuário: explicar, não parecer defeito).
+  Conferido: o perfil do contêiner do renderizador (`Packages\countpdfsimple.renderizador`) não guarda
+  arquivo nenhum; a espera é verificação do antivírus e disco frio, não falha. Feito: aviso na barra
+  depois de 4 s (`AVISO_DEMORA`, só se a mesma abertura segue pendente), `aquecer_renderizador` ao
+  abrir sem documento (uma vez por processo, nunca elevado), seção no manual e linha em problemas.
+  Gui 84 testes.
+
+- @log 18/12, fechamento da rodada: o usuário instalou e testou o instalador novo e pediu commit,
+  documentação em dia, capturas da interface e um pacote zip para o GitHub. Commit `edaf37c` (48
+  arquivos). O CHANGELOG tinha entradas repetidas (uma cópia caíra na seção 0.1.0 e outra no
+  segundo "Corrigido"); limpo antes do commit, só com acréscimos no diff.
+- @log documentação: README e Introdução reescritos para o fork Windows (AppContainer LPAC, job,
+  handle, seção de memória; antes diziam "Linux" e "ainda não imprime"). Guia do usuário com ler
+  em voz alta, idioma, prévia de impressão de 30 páginas, atalhos novos e 17 capturas em
+  `docs/manual/src/imagens/windows/` (26 links de imagem conferidos).
+- @log capturas: feitas no app instalado com um PDF de demonstração gerado por script (texto
+  fictício e gráfico colorido, nada do usuário). Janela por `PrintWindow` (PW_RENDERFULLCONTENT),
+  que pega a janela mesmo coberta e sem outras janelas por cima. Popovers do GTK são janelas
+  à parte que o `PrintWindow` não desenha; e `CopyFromScreen` pegou junto a janela do app Claude
+  (descartada na hora). Menus saíram da captura da ferramenta de automação, que não inclui essa
+  janela. O popover do GTK fecha quando a janela perde o foco entre passos da automação: temas,
+  ajuste de visão e idioma foram trocados gravando `preferencias.txt` e reabrindo (preferências do
+  usuário guardadas antes e devolvidas no fim). Achado: R-58 (contador "4 / 1" em árabe).
+- @log R-58 corrigido a pedido do usuário: `idioma::contador` monta "atual / total" dentro de um
+  isolamento LTR (U+2066 … U+2069); usado no rodapé e na barra da apresentação, os dois únicos
+  lugares que juntavam número com número (busca e prévia de impressão já vêm de frases traduzidas
+  com texto em volta). Teste novo, gui 85 testes, clippy limpo. Pacote recompilado e aberto em
+  árabe: "1 / 4"; em português, igual a antes. Instalador novo gerado (EP-CPS-59).

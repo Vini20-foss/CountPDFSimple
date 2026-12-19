@@ -50,7 +50,7 @@ Mensagem máxima de 64 KiB; pixels e texto nunca vão no socket.
 
 ### Respostas (renderizador → GUI)
 
-`Aberto { paginas, javascript, anexos }`, `Tamanho`, `Tile`, `Miniatura`, `TextoSelecionado`, `Achados` (com `pagina_largura`/
+`Aberto { paginas, javascript, anexos, midia }`, `Tamanho`, `Tile`, `Miniatura`, `TextoSelecionado`, `Achados` (com `pagina_largura`/
 `pagina_altura` no tile), `Pagina` (inteira) e `Erro { codigo }` (1 abrir, 2 sem documento,
 3 página, 4 geometria, 5 bitmap, 6 resposta acima do teto).
 

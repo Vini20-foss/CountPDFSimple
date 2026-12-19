@@ -75,7 +75,8 @@ fn serve_documento_por_socket_com_fd_e_memfd_selado() {
         Resposta::Aberto {
             paginas: 1,
             javascript: false,
-            anexos: 0
+            anexos: 0,
+            midia: false
         }
     );
     assert!(anexo.is_none(), "Aberto não deve trazer fd");
@@ -349,7 +350,8 @@ fn detecta_javascript_no_documento() {
         Resposta::Aberto {
             paginas: 1,
             javascript: true,
-            anexos: 0
+            anexos: 0,
+            midia: false
         },
         "o renderizador precisa sinalizar JavaScript ao abrir"
     );

@@ -1,4 +1,4 @@
-# Verificacao do CountPDFSimple numa VM Windows (substitui o job "windows" do CI quando os
+﻿# Verificacao do CountPDFSimple numa VM Windows (substitui o job "windows" do CI quando os
 # minutos do GitHub Actions acabam). Faz o mesmo que o CI: MSYS2 UCRT64, leitura para o
 # AppContainer so no MSYS2 e em target\, diagnostico da sandbox, testes, sondas e capturas.
 #
@@ -17,8 +17,8 @@ $ErrorActionPreference = 'Stop'
 $raiz = Split-Path -Parent (Split-Path -Parent $PSScriptRoot)
 $pacotes = 'rust gcc pkgconf poppler cairo gtk4 libadwaita python-gobject python-cairo' -split ' ' |
     ForEach-Object { "mingw-w64-ucrt-x86_64-$_" }
-# S-1-15-2-1 = ALL APPLICATION PACKAGES: o que o renderizador confinado e.
-$todosOsPacotes = '*S-1-15-2-1'
+# S-1-15-2-2 = ALL RESTRICTED APPLICATION PACKAGES: o unico grupo que o renderizador (LPAC) enxerga.
+$todosOsPacotes = '*S-1-15-2-2'
 
 $principal = New-Object Security.Principal.WindowsPrincipal([Security.Principal.WindowsIdentity]::GetCurrent())
 if (-not $principal.IsInRole([Security.Principal.WindowsBuiltInRole]::Administrator)) {

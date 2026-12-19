@@ -1,10 +1,11 @@
 # Instalação
 
-Há três caminhos. Os requisitos completos e as distribuições testadas estão em
+Os requisitos completos e os sistemas testados estão em
 [Requisitos e compatibilidade](../sistema/requisitos.md).
 
 | Caminho | Para quem | Precisa de |
 |---|---|---|
+| [Instalador do Windows](#windows) | Windows 10 (1809 ou mais novo) e Windows 11, 64 bits | uma conta de administrador, uma vez |
 | [Pacote `.deb`](#pacote-deb) | Ubuntu 24.04+, Debian 13 | `apt` |
 | [Binário pronto (`.tar.gz`)](#binário-pronto-targz) | qualquer distro com glibc 2.39+ (Fedora 40+, Arch, openSUSE Tumbleweed…) | GTK 4, libadwaita e poppler-glib da distro |
 | [Código-fonte](#a-partir-do-código-fonte) | outras arquiteturas, glibc mais antiga, quem quer compilar | Rust 1.99 e cabeçalhos de desenvolvimento |
@@ -12,7 +13,118 @@ Há três caminhos. Os requisitos completos e as distribuições testadas estão
 Os binários prontos ficam na página **Releases** do repositório, para `x86_64` e `aarch64`
 (arm64), sempre acompanhados de um `SHA256SUMS`.
 
-## Conferir o download
+## Windows
+
+Baixe da página **Releases** três arquivos: `CountPDFSimple-<versão>-instalador-x64.exe`,
+`SHA384SUMS` e `SHA3-512SUMS`.
+
+### 1. Conferir o instalador antes de abrir
+
+O hash é a impressão digital do arquivo: se um único byte mudar no caminho (download
+corrompido ou arquivo trocado por alguém), o hash muda por completo. No PowerShell, na pasta do
+download:
+
+```powershell
+(Get-FileHash .\CountPDFSimple-0.1.0-instalador-x64.exe -Algorithm SHA384).Hash.ToLower()
+Get-Content .\SHA384SUMS
+```
+
+As duas linhas têm de começar pela mesma sequência de 96 letras e números. Se forem diferentes,
+**não abra** o instalador: apague-o e baixe de novo pela página oficial.
+
+O SHA-384 é da família SHA-2, com margem de segurança grande mesmo contra computadores quânticos
+(o melhor ataque quântico conhecido reduz a força à metade: continua acima de 190 bits). Quem
+quiser uma segunda conferência, de outra família (SHA-3), pode usar o `SHA3-512SUMS`. Precisa do
+PowerShell 7.4 ou mais novo (`pwsh`) e de um Windows com SHA-3 (Windows 11 24H2 ou mais novo):
+
+```powershell
+[Security.Cryptography.SHA3_512]::IsSupported    # tem de responder True
+[Convert]::ToHexString([Security.Cryptography.SHA3_512]::HashData(
+    [IO.File]::ReadAllBytes("$PWD\CountPDFSimple-0.1.0-instalador-x64.exe"))).ToLower()
+Get-Content .\SHA3-512SUMS
+```
+
+Se responder `False`, o seu Windows não tem SHA-3; a conferência pelo SHA-384 já basta.
+
+> O instalador ainda não tem assinatura digital de código. Por isso, nos primeiros downloads, o
+> Windows pode mostrar "O Windows protegeu o computador". Depois de conferir o hash, clique em
+> **Mais informações → Executar assim mesmo**.
+
+### 2. Instalar
+
+Abra o instalador e aceite o pedido de administrador. Ele instala em
+`C:\Program Files\CountPDFSimple`, uma pasta que só administradores podem alterar: assim nenhum
+outro programa sem permissão consegue trocar o leitor. Por isso não dá para escolher outra pasta.
+
+Na tela **Tarefas adicionais** você escolhe:
+
+| Opção | Já vem marcada? |
+|---|---|
+| Atalho no menu Iniciar | sim |
+| Atalho na área de trabalho | não |
+| Mostrar o CountPDFSimple em "Abrir com" para arquivos PDF | sim |
+
+Nenhuma delas muda o seu leitor padrão de PDF. Para usar o CountPDFSimple como padrão, escolha-o em
+**Configurações → Aplicativos → Aplicativos padrão**, ou clique com o botão direito num PDF →
+**Abrir com → Escolher outro aplicativo** e marque "Sempre".
+
+Para atualizar, rode o instalador da versão nova por cima: os arquivos da anterior são apagados
+antes, e as suas preferências ficam.
+
+### A primeira abertura demora alguns segundos
+
+Logo depois de instalar ou atualizar, a primeira vez que o leitor abre e mostra um PDF pode levar
+alguns segundos a mais. **É esperado, inofensivo e não se repete.** Nessa primeira vez:
+
+- o antivírus do Windows (Microsoft Defender ou outro) verifica cada arquivo novo do leitor antes
+  de deixá-lo rodar, e o renderizador carrega dezenas de bibliotecas;
+- nada disso está na memória do Windows ainda, então tudo vem do disco;
+- o renderizador roda isolado, num processo separado sem acesso aos seus arquivos e sem rede, e
+  esse processo é preparado pela primeira vez.
+
+Nas aberturas seguintes os arquivos já foram verificados e estão na memória, e o PDF abre na hora.
+
+O leitor ajuda de duas formas:
+
+- se você abre o leitor sem documento, ele já prepara o renderizador isolado em segundo plano
+  enquanto você escolhe o PDF;
+- se a abertura passa de 4 segundos, a barra de status avisa que é a primeira abertura depois de
+  instalar e que é normal. A janela continua respondendo enquanto isso.
+
+Não dá para pular essa espera com segurança: ela vem justamente da verificação do antivírus e do
+isolamento do renderizador, e desligar qualquer um dos dois deixaria o leitor menos protegido.
+O leitor espera até 60 segundos na primeira abertura. Se passar disso, ele mostra "o renderizador
+não respondeu" e você pode abrir o documento de novo, que dessa vez é rápido. Se a demora se
+repetir em toda abertura, use **Relatar problema**.
+
+Abra o leitor pelo atalho, nunca com "Executar como administrador": como administrador ele não
+abre documentos, por segurança.
+
+### Idioma
+
+O CountPDFSimple usa o idioma do Windows. Há tradução para português do Brasil, inglês, espanhol,
+chinês simplificado, russo, coreano, japonês, árabe e hindi; em qualquer outro idioma ele abre em
+inglês. Para escolher outro, use o botão **Aparência** (ou o menu ☰) → **Idioma**; cada idioma
+aparece escrito nele mesmo. A troca vale na próxima vez que o leitor for aberto.
+
+| Árabe (da direita para a esquerda) | Japonês, com o tema escuro |
+|---|---|
+| ![Interface em árabe](../imagens/windows/idioma-arabe.png) | ![Interface em japonês](../imagens/windows/idioma-japones.png) |
+
+### 3. Desinstalar
+
+**Configurações → Aplicativos → Aplicativos instalados → CountPDFSimple → Desinstalar.** Os
+arquivos do programa, os atalhos e o "Abrir com" saem. As suas preferências e a telemetria local,
+em `%LOCALAPPDATA%\CountPDFSimple`, ficam; apague essa pasta se quiser.
+
+### Se aparecer um aviso amarelo no topo da janela
+
+"Esta cópia do CountPDFSimple está numa pasta que outros programas podem alterar" quer dizer que o
+leitor está rodando de um lugar desprotegido (uma cópia da pasta, por exemplo). Desinstale essa
+cópia e use o instalador oficial. "O CountPDFSimple está aberto como administrador": feche e abra
+de novo pelo atalho, sem "Executar como administrador".
+
+## Conferir o download (Linux)
 
 Antes de instalar, confira na pasta onde estão os arquivos baixados:
 
