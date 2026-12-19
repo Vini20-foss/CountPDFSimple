@@ -9,7 +9,8 @@ marcado como **a medir na fase 0**.
 
 Ordem de tentativa no Linux, depois deste plano:
 
-1. **Camada 1 — voz do sistema** (feita): speech-dispatcher pelo socket do usuário.
+1. **Camada 1 — voz do sistema** (feita): speech-dispatcher pelo socket do usuário. Pulada
+   quando a preferência "usar sempre a voz interna" está ligada (desligada por padrão).
 2. **Camada 2 — voz própria** (este plano): um processo `cps-voz` confinado, com o motor
    espeak-ng embutido e os idiomas que o usuário instalou.
 3. Nenhuma das duas: o rodapé diz o que falta e aponta o manual.
@@ -248,8 +249,9 @@ A tela Ajuda › Vozes lista: camada em uso (sistema ou interna), idiomas instal
 
 1. ~~Base com pt+en ou só o núcleo?~~ **Decidido: base com pt e en** (≈ 0,8 MB, a medir na
    fase 0); os outros 7 idiomas da interface vão à parte.
-2. **Preferência "usar sempre a voz interna"** mesmo com o speech-dispatcher presente (troca
-   qualidade das vozes do sistema por confinamento)? Proposta: sim, desligada por padrão.
+2. ~~Preferência "usar sempre a voz interna"?~~ **Decidido: sim, desligada por padrão.**
+   Ligada, a GUI pula a camada 1 e lê só pelo `cps-voz` confinado. Fica em Ajuda › Vozes e é
+   gravada com as outras preferências (entra na fase 2).
 3. **Tocar o áudio**: A (GTK/GStreamer) como recomendado, ou B já de início?
 4. **Flatpak**: embutir a camada 2 como única voz (sem pedir `xdg-run/speech-dispatcher`) ou
    oferecer as duas?
