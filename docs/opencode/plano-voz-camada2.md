@@ -135,7 +135,7 @@ Três caminhos, a decidir com a medição da fase 0:
 | B. libpulse-simple / PipeWire direto na GUI | controle fino, baixa latência | dependência nova na GUI e código de áudio nosso |
 | C. Processo `cps-som` separado | isola o áudio | mais um processo sem confinamento possível (precisa do socket do PulseAudio) |
 
-Recomendação: **A**, com `Recommends: libgtk-4-media-gstreamer` no `.deb`. Se o módulo faltar,
+**Decidido (2026-12-19): A**, com `Recommends: libgtk-4-media-gstreamer` no `.deb`. Se o módulo faltar,
 a mensagem diz o pacote. B fica como alternativa se A não tocar de memória.
 
 ### 3.5 Idioma de cada trecho
@@ -252,6 +252,7 @@ A tela Ajuda › Vozes lista: camada em uso (sistema ou interna), idiomas instal
 2. ~~Preferência "usar sempre a voz interna"?~~ **Decidido: sim, desligada por padrão.**
    Ligada, a GUI pula a camada 1 e lê só pelo `cps-voz` confinado. Fica em Ajuda › Vozes e é
    gravada com as outras preferências (entra na fase 2).
-3. **Tocar o áudio**: A (GTK/GStreamer) como recomendado, ou B já de início?
+3. ~~Tocar o áudio~~ **Decidido: A (GTK/GStreamer)**; B (libpulse-simple) só se a fase 0
+   mostrar que A não toca de memória.
 4. **Flatpak**: embutir a camada 2 como única voz (sem pedir `xdg-run/speech-dispatcher`) ou
    oferecer as duas?
