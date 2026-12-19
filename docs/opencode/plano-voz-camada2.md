@@ -185,7 +185,7 @@ de outra versão (a confirmar na fase 0 com 1.51 × 1.52). Por isso:
 
 ### 4.4 O que vai no pacote base e o que vai à parte
 
-Proposta (decisão do mantenedor, seção 8):
+**Decidido (2026-12-19):** base com pt e en.
 
 - **Base, em todo pacote Linux**: o motor + o núcleo de dados + **pt e en** (≈ 0,8 MB).
 - **À parte**: es, ru, zh (cmn), ja, ko, ar, hi; depois, sob pedido, qualquer uma das 112.
@@ -246,7 +246,8 @@ A tela Ajuda › Vozes lista: camada em uso (sistema ou interna), idiomas instal
 
 ## 8. Decisões que ficam com o mantenedor
 
-1. **Base com pt+en** (≈ 0,8 MB) ou só o núcleo, com tudo à parte?
+1. ~~Base com pt+en ou só o núcleo?~~ **Decidido: base com pt e en** (≈ 0,8 MB, a medir na
+   fase 0); os outros 7 idiomas da interface vão à parte.
 2. **Preferência "usar sempre a voz interna"** mesmo com o speech-dispatcher presente (troca
    qualidade das vozes do sistema por confinamento)? Proposta: sim, desligada por padrão.
 3. **Tocar o áudio**: A (GTK/GStreamer) como recomendado, ou B já de início?
