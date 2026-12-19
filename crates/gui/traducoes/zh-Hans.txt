@@ -619,3 +619,33 @@ tr: 不是版本 {} 的语言包（文件已损坏、被篡改或来自其他程
 
 pt: o pacote {} é da versão {} da voz; este leitor usa a {} — baixe o pacote novo
 tr: 语言包 {} 属于语音版本 {}；本阅读器使用 {} — 请下载新的语言包
+
+pt: Chave Pix (aleatória)
+tr: Pix 密钥（随机）
+
+pt: Copiar Pix copia e cola
+tr: 复制 Pix 复制粘贴码
+
+pt: Copiar chave
+tr: 复制密钥
+
+pt: Doe qualquer valor para nos ajudar
+tr: 捐赠任意金额来支持我们
+
+pt: Licença e créditos
+tr: 许可证与致谢
+
+pt: Pix: aponte a câmera do app do seu banco para o código ou use a chave aleatória abaixo.
+tr: Pix（巴西）：用银行应用的相机扫描二维码，或使用下面的随机密钥。
+
+pt: QR Code do Pix para doação
+tr: 用于捐赠的 Pix 二维码
+
+pt: Versão {}
+tr: 版本 {}
+
+pt: chave copiada
+tr: 密钥已复制
+
+pt: código Pix copiado
+tr: Pix 码已复制

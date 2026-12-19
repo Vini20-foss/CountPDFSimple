@@ -16,7 +16,7 @@ powershell="$(cygpath -u "$SYSTEMROOT")/System32/WindowsPowerShell/v1.0/powershe
 captura() { "$powershell" -NoProfile -ExecutionPolicy Bypass -File "$(cygpath -w "$raiz/scripts/windows/captura.ps1")" -Saida "$(cygpath -w "$saida/$1")" "${@:2}"; }
 
 abrir() {
-    CPS_DEPURAR_DICAS=1 "$cps" "$pdf" > "$saida/cps-$1.log" 2>&1 &
+    CPS_DEPURAR_DICAS=1 CPS_SEM_DOACAO=1 "$cps" "$pdf" > "$saida/cps-$1.log" 2>&1 &
     sleep 12
 }
 fechar() {

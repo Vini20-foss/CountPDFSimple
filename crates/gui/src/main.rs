@@ -12,6 +12,7 @@ mod apresentacao;
 mod conteudo_ativo;
 mod cores;
 mod dicas;
+mod doacao;
 mod falha;
 mod idioma;
 mod impressao;
@@ -3249,17 +3250,22 @@ fn montar(app: &adw::Application, sombra: telemetria::Telemetria) -> Rc<Tela> {
     let sobre = gtk::gio::SimpleAction::new("sobre", None);
     let janela_sobre = tela.janela.clone();
     sobre.connect_activate(move |_, _| {
-        let janela = adw::AboutDialog::builder()
-            .application_name("CountPDFSimple")
-            .application_icon(ID_APP)
-            .developer_name("error")
-            .version(env!("CARGO_PKG_VERSION"))
-            .comments(idioma::t(
-                "Leitor de PDF com o desenho das páginas feito num processo isolado, sem acesso \
-                 à rede nem aos seus arquivos.",
-            ))
-            .build();
-        janela.present(Some(&janela_sobre));
+        let descricao = idioma::t(
+            "Leitor de PDF com o desenho das páginas feito num processo isolado, sem acesso \
+             à rede nem aos seus arquivos.",
+        );
+        let pai = janela_sobre.clone();
+        // Sobre mostra a doação (Pix); licença e créditos ficam no diálogo padrão.
+        doacao::sobre(&janela_sobre, ID_APP, descricao, move || {
+            adw::AboutDialog::builder()
+                .application_name("CountPDFSimple")
+                .application_icon(ID_APP)
+                .developer_name("error")
+                .version(env!("CARGO_PKG_VERSION"))
+                .comments(descricao)
+                .build()
+                .present(Some(&pai));
+        });
     });
     app.add_action(&sobre);
 
@@ -3286,6 +3292,16 @@ fn montar(app: &adw::Application, sombra: telemetria::Telemetria) -> Rc<Tela> {
     }
     tela.janela.present();
     tela.atualizar_controles();
+    // Primeira abertura: o pedido de doação aparece uma vez; depois, só em Sobre.
+    {
+        let mut p = preferencias::carregar();
+        let desligado = std::env::var("CPS_SEM_DOACAO").ok();
+        if doacao::mostrar_na_abertura(p.doacao_vista, desligado.as_deref()) {
+            doacao::mostrar(&tela.janela);
+            p.doacao_vista = true;
+            let _ = preferencias::salvar(&p);
+        }
+    }
     tela
 }
 

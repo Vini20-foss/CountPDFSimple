@@ -619,3 +619,33 @@ tr: not a language pack for version {} (file corrupted, tampered with or from an
 
 pt: o pacote {} é da versão {} da voz; este leitor usa a {} — baixe o pacote novo
 tr: the {} pack is for voice version {}; this reader uses {} — download the new pack
+
+pt: Chave Pix (aleatória)
+tr: Pix key (random)
+
+pt: Copiar Pix copia e cola
+tr: Copy Pix copy-and-paste code
+
+pt: Copiar chave
+tr: Copy key
+
+pt: Doe qualquer valor para nos ajudar
+tr: Donate any amount to help us
+
+pt: Licença e créditos
+tr: License and credits
+
+pt: Pix: aponte a câmera do app do seu banco para o código ou use a chave aleatória abaixo.
+tr: Pix (Brazil): point your bank app's camera at the code or use the random key below.
+
+pt: QR Code do Pix para doação
+tr: Pix QR code for donations
+
+pt: Versão {}
+tr: Version {}
+
+pt: chave copiada
+tr: key copied
+
+pt: código Pix copiado
+tr: Pix code copied

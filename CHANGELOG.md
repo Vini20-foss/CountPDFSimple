@@ -9,6 +9,12 @@ O formato segue o [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/), e
 
 ### Adicionado
 
+- **Doação por Pix**, no Windows e no Linux: na primeira abertura, uma vez, e sempre em ☰ →
+  Sobre, com "Doe qualquer valor para nos ajudar", o QR Code, a chave aleatória e os botões
+  Copiar chave e Copiar Pix copia e cola. Pix estático sem valor fixo, imagem embutida no
+  programa (sem rede). Sobre passou a ser um diálogo próprio; licença e créditos seguem no
+  diálogo padrão, pelo botão Licença e créditos. `CPS_SEM_DOACAO=1` pula a janela da primeira
+  abertura (usado nos scripts de captura de tela).
 - **Ler em voz alta no Linux**, pela voz do sistema (speech-dispatcher, a mesma do leitor de tela
   Orca), sem dependência nova e sem rede. Texto puro conferido antes de ler, só o serviço do
   próprio usuário, e parar ou fechar o leitor cala só a leitura dele. Sem o serviço, o rodapé

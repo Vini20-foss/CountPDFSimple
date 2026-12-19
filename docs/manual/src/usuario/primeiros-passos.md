@@ -42,3 +42,19 @@ ação abre um renderizador novo.
 
 > PDFs protegidos por senha ainda não são suportados: o documento é recusado e a interface mostra
 > o código do erro (veja [Códigos de erro](../referencia/codigos-de-erro.md)).
+
+## Doar
+
+Na primeira vez que o leitor abre, uma janela pede: **Doe qualquer valor para nos ajudar**. Ela
+aparece uma vez só; depois, a mesma doação fica em ☰ → **Sobre**, junto do nome, da versão e do
+botão **Licença e créditos**.
+
+A doação é por **Pix** (pagamento instantâneo do Brasil), sem valor fixo:
+
+- aponte a câmera do app do seu banco para o QR Code; **ou**
+- use **Copiar chave** e pague com a chave aleatória `964c1623-a8cf-42b2-b596-fbd99cf09ec9`; **ou**
+- use **Copiar Pix copia e cola** e cole o código no app do banco.
+
+O leitor não acessa a rede para isso: o QR Code é uma imagem dentro do próprio programa, e quem
+faz o pagamento é o app do seu banco, que mostra o nome de quem recebe antes de você confirmar.
+A chave é aleatória: o código não contém e-mail, telefone nem CPF.

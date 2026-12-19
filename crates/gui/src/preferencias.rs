@@ -23,6 +23,8 @@ pub struct Preferencias {
     pub apresentacao: Apresentacao,
     /// `None` = automático (segue o sistema; sem tradução, inglês).
     pub idioma: Option<Idioma>,
+    /// O pedido de doação (Pix) já apareceu na abertura; depois dele, só em Sobre.
+    pub doacao_vista: bool,
     /// Linux: a leitura em voz alta como está nas preferências (voz interna, idioma).
     #[cfg(target_os = "linux")]
     pub leitura: Leitura,
@@ -107,6 +109,11 @@ pub fn de_texto(texto: &str) -> Preferencias {
                     p.apresentacao.repetir = b;
                 }
             }
+            "doacao_vista" => {
+                if let Some(b) = sim_nao(valor) {
+                    p.doacao_vista = b;
+                }
+            }
             #[cfg(target_os = "linux")]
             "voz_interna" => {
                 if let Some(b) = sim_nao(valor) {
@@ -143,13 +150,14 @@ pub fn para_texto(p: &Preferencias) -> String {
     #[allow(unused_mut)]
     let mut texto = format!(
         "tema={}\nvisao={}\napresentacao_automatico={}\napresentacao_intervalo={}\n\
-         apresentacao_repetir={}\nidioma={}\n",
+         apresentacao_repetir={}\nidioma={}\ndoacao_vista={}\n",
         p.tema.id(),
         p.visao.id(),
         sn(a.automatico),
         a.intervalo_s,
         sn(a.repetir),
-        p.idioma.map_or("auto", Idioma::id)
+        p.idioma.map_or("auto", Idioma::id),
+        sn(p.doacao_vista)
     );
     #[cfg(target_os = "linux")]
     texto.push_str(&format!(
@@ -224,6 +232,7 @@ mod tests {
                 repetir: true,
             },
             idioma: Some(Idioma::Ko),
+            doacao_vista: true,
             #[cfg(target_os = "linux")]
             leitura: Leitura {
                 voz_interna: true,

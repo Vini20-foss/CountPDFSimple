@@ -619,3 +619,33 @@ tr: バージョン {} の言語パックではありません（破損・改ざ
 
 pt: o pacote {} é da versão {} da voz; este leitor usa a {} — baixe o pacote novo
 tr: 言語パック {} は音声バージョン {} 用です。このリーダーは {} を使用します — 新しいパックをダウンロードしてください
+
+pt: Chave Pix (aleatória)
+tr: Pix キー（ランダム）
+
+pt: Copiar Pix copia e cola
+tr: Pix コピー＆ペーストコードをコピー
+
+pt: Copiar chave
+tr: キーをコピー
+
+pt: Doe qualquer valor para nos ajudar
+tr: 金額は問いません。寄付でご支援ください
+
+pt: Licença e créditos
+tr: ライセンスとクレジット
+
+pt: Pix: aponte a câmera do app do seu banco para o código ou use a chave aleatória abaixo.
+tr: Pix（ブラジル）：銀行アプリのカメラでコードを読み取るか、下のランダムキーを使ってください。
+
+pt: QR Code do Pix para doação
+tr: 寄付用の Pix QR コード
+
+pt: Versão {}
+tr: バージョン {}
+
+pt: chave copiada
+tr: キーをコピーしました
+
+pt: código Pix copiado
+tr: Pix コードをコピーしました

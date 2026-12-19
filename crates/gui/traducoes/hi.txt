@@ -619,3 +619,33 @@ tr: यह संस्करण {} का भाषा पैक नहीं �
 
 pt: o pacote {} é da versão {} da voz; este leitor usa a {} — baixe o pacote novo
 tr: पैक {} आवाज़ संस्करण {} का है; यह रीडर {} उपयोग करता है — नया पैक डाउनलोड करें
+
+pt: Chave Pix (aleatória)
+tr: Pix कुंजी (यादृच्छिक)
+
+pt: Copiar Pix copia e cola
+tr: Pix कॉपी-पेस्ट कोड कॉपी करें
+
+pt: Copiar chave
+tr: कुंजी कॉपी करें
+
+pt: Doe qualquer valor para nos ajudar
+tr: हमारी मदद के लिए कोई भी राशि दान करें
+
+pt: Licença e créditos
+tr: लाइसेंस और श्रेय
+
+pt: Pix: aponte a câmera do app do seu banco para o código ou use a chave aleatória abaixo.
+tr: Pix (ब्राज़ील): अपने बैंक ऐप का कैमरा कोड पर रखें या नीचे दी गई यादृच्छिक कुंजी का उपयोग करें।
+
+pt: QR Code do Pix para doação
+tr: दान के लिए Pix QR कोड
+
+pt: Versão {}
+tr: संस्करण {}
+
+pt: chave copiada
+tr: कुंजी कॉपी हो गई
+
+pt: código Pix copiado
+tr: Pix कोड कॉपी हो गया

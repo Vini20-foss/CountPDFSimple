@@ -619,3 +619,33 @@ tr: no es un paquete de idioma de la versión {} (archivo dañado, alterado o de
 
 pt: o pacote {} é da versão {} da voz; este leitor usa a {} — baixe o pacote novo
 tr: el paquete {} es de la versión {} de la voz; este lector usa la {} — descargue el paquete nuevo
+
+pt: Chave Pix (aleatória)
+tr: Clave Pix (aleatoria)
+
+pt: Copiar Pix copia e cola
+tr: Copiar código Pix copia y pega
+
+pt: Copiar chave
+tr: Copiar clave
+
+pt: Doe qualquer valor para nos ajudar
+tr: Done cualquier valor para ayudarnos
+
+pt: Licença e créditos
+tr: Licencia y créditos
+
+pt: Pix: aponte a câmera do app do seu banco para o código ou use a chave aleatória abaixo.
+tr: Pix (Brasil): apunte la cámara de la app de su banco al código o use la clave aleatoria de abajo.
+
+pt: QR Code do Pix para doação
+tr: Código QR de Pix para donaciones
+
+pt: Versão {}
+tr: Versión {}
+
+pt: chave copiada
+tr: clave copiada
+
+pt: código Pix copiado
+tr: código Pix copiado

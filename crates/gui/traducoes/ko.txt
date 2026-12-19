@@ -619,3 +619,33 @@ tr: 버전 {}의 언어 팩이 아닙니다(파일이 손상되었거나 변조�
 
 pt: o pacote {} é da versão {} da voz; este leitor usa a {} — baixe o pacote novo
 tr: {} 팩은 음성 버전 {}용입니다. 이 뷰어는 {}을 사용합니다 — 새 팩을 내려받으세요
+
+pt: Chave Pix (aleatória)
+tr: Pix 키(무작위)
+
+pt: Copiar Pix copia e cola
+tr: Pix 복사·붙여넣기 코드 복사
+
+pt: Copiar chave
+tr: 키 복사
+
+pt: Doe qualquer valor para nos ajudar
+tr: 금액에 상관없이 후원해 주세요
+
+pt: Licença e créditos
+tr: 라이선스 및 크레딧
+
+pt: Pix: aponte a câmera do app do seu banco para o código ou use a chave aleatória abaixo.
+tr: Pix(브라질): 은행 앱 카메라로 코드를 비추거나 아래의 무작위 키를 사용하세요.
+
+pt: QR Code do Pix para doação
+tr: 후원용 Pix QR 코드
+
+pt: Versão {}
+tr: 버전 {}
+
+pt: chave copiada
+tr: 키가 복사되었습니다
+
+pt: código Pix copiado
+tr: Pix 코드가 복사되었습니다

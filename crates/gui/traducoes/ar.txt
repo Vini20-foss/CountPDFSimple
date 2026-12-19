@@ -619,3 +619,33 @@ tr: ليست حزمة لغة للإصدار {} (ملف تالف أو معدَّ�
 
 pt: o pacote {} é da versão {} da voz; este leitor usa a {} — baixe o pacote novo
 tr: الحزمة {} من إصدار الصوت {}؛ يستخدم هذا القارئ الإصدار {} — نزّل الحزمة الجديدة
+
+pt: Chave Pix (aleatória)
+tr: مفتاح Pix (عشوائي)
+
+pt: Copiar Pix copia e cola
+tr: نسخ رمز Pix للنسخ واللصق
+
+pt: Copiar chave
+tr: نسخ المفتاح
+
+pt: Doe qualquer valor para nos ajudar
+tr: تبرّع بأي مبلغ لمساعدتنا
+
+pt: Licença e créditos
+tr: الترخيص والشكر
+
+pt: Pix: aponte a câmera do app do seu banco para o código ou use a chave aleatória abaixo.
+tr: Pix (البرازيل): وجّه كاميرا تطبيق مصرفك إلى الرمز أو استخدم المفتاح العشوائي أدناه.
+
+pt: QR Code do Pix para doação
+tr: رمز QR لـ Pix للتبرعات
+
+pt: Versão {}
+tr: الإصدار {}
+
+pt: chave copiada
+tr: تم نسخ المفتاح
+
+pt: código Pix copiado
+tr: تم نسخ رمز Pix

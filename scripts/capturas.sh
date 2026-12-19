@@ -19,7 +19,7 @@ cargo build --release --manifest-path "$raiz/Cargo.toml"
 Xvfb :97 -screen 0 1600x1000x24 >/dev/null 2>&1 &
 xvfb=$!
 sleep 1
-export DISPLAY=:97 GDK_BACKEND=x11 GSK_RENDERER=cairo GTK_A11Y=none NO_AT_BRIDGE=1 CPS_TELEMETRIA=0
+export DISPLAY=:97 GDK_BACKEND=x11 GSK_RENDERER=cairo GTK_A11Y=none NO_AT_BRIDGE=1 CPS_TELEMETRIA=0 CPS_SEM_DOACAO=1
 
 capturar() { # $1 = arquivo de saída; $2 = busca (vazio = nenhuma)
     dbus-run-session -- sh -c '

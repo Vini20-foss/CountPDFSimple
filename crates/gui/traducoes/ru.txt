@@ -619,3 +619,33 @@ tr: это не языковой пакет версии {} (файл повре
 
 pt: o pacote {} é da versão {} da voz; este leitor usa a {} — baixe o pacote novo
 tr: пакет {} от версии голоса {}; эта программа использует {} — скачайте новый пакет
+
+pt: Chave Pix (aleatória)
+tr: Ключ Pix (случайный)
+
+pt: Copiar Pix copia e cola
+tr: Копировать код Pix «копировать и вставить»
+
+pt: Copiar chave
+tr: Копировать ключ
+
+pt: Doe qualquer valor para nos ajudar
+tr: Пожертвуйте любую сумму, чтобы помочь нам
+
+pt: Licença e créditos
+tr: Лицензия и благодарности
+
+pt: Pix: aponte a câmera do app do seu banco para o código ou use a chave aleatória abaixo.
+tr: Pix (Бразилия): наведите камеру банковского приложения на код или используйте случайный ключ ниже.
+
+pt: QR Code do Pix para doação
+tr: QR-код Pix для пожертвований
+
+pt: Versão {}
+tr: Версия {}
+
+pt: chave copiada
+tr: ключ скопирован
+
+pt: código Pix copiado
+tr: код Pix скопирован
