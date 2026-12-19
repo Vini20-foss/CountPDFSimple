@@ -1,0 +1,20 @@
+Voz interna do CountPDFSimple (Linux)
+=====================================
+
+O programa cps-voz e os dados em espeak-ng-data/ vêm do eSpeak NG 1.52.0
+(https://github.com/espeak-ng/espeak-ng, commit 4870adfa25b1a32b4361592f1be8a40337c58d6c),
+compilado sem saída de áudio, sem fila assíncrona e sem MBROLA/Klatt/sonic.
+
+  eSpeak NG ..................... GPL-3.0-or-later
+    Copyright (C) 2005 to 2013 Jonathan Duddington
+    Copyright (C) 2013-2017 Reece H. Dunn, e colaboradores do eSpeak NG
+  ucd-tools (dentro do motor) ... GPL-3.0-or-later
+    Copyright (C) 2012-2018, 2021 Reece H. Dunn
+  speechPlayer (dentro do motor)  GPL-3.0-or-later
+    Copyright 2014 NV Access Limited
+  Tabelas do Unicode Character Database usadas pelo ucd-tools: licença Unicode,
+    texto completo em COPYING.UCD, nesta pasta.
+
+O CountPDFSimple também é GPL-3.0-or-later (arquivo LICENSE do projeto); o texto da GPL-3.0
+acompanha o pacote. Código-fonte do motor: o endereço e o commit acima; o script que o compila
+é scripts/voz/construir-espeak.sh no código-fonte do CountPDFSimple.

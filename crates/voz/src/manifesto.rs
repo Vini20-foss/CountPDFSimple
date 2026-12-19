@@ -27,7 +27,8 @@ pub const OFICIAL: Manifesto = Manifesto {
     pacotes: &PACOTES,
 };
 
-// Gerado por `scripts/voz/empacotar-idiomas.sh` (espeak-ng 1.52.0, commit 4870adf).
+// Gerado por `scripts/voz/empacotar-idiomas.sh` (espeak-ng 1.52.0, commit 4870adf, com
+// scripts/voz/espeak-ng-ordem-estavel.patch: ko e ja mudaram com ele, os outros não).
 const PACOTES: [(Idioma, &str); 7] = [
     (
         Idioma::Es,
@@ -51,11 +52,11 @@ const PACOTES: [(Idioma, &str); 7] = [
     ),
     (
         Idioma::Ko,
-        "06e8789ae08821069f0cf36b3f8029753ba261c62683e08b1b3f55c7077eea47a76d7b41fc4c969dcc6ce2eaa1489a3d",
+        "1e4eae76367d844b7d99627adea4ab37f4cd76e3e04f1b6f293649a3a830e0d87eb2be1c93eefe6f038cf3a09c707eaf",
     ),
     (
         Idioma::Ja,
-        "5d09cf52746270250c730200fa1c8351ac2ae591c163a77dfef48b3b618d5b98715461cf835b2e2704e647f48ef1fcdd",
+        "7d5dbec543aaae06b3bbb878072c475e969c88048d0ca8fbed3d00652349ebc94a444094b3da72be7d532692ad146b93",
     ),
 ];
 

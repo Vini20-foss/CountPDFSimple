@@ -9,6 +9,7 @@
 #        <saída>/SHA384SUMS.
 # Imprime a tabela de hashes de crates/voz/src/manifesto.rs e confere contra a compilada: se
 # o motor mudou, cole a tabela nova no manifesto e rode de novo. Só Linux.
+# CPS_VOZ_CONFERIR=0: só avisa se algum pacote divergir (builds de distro, que instalam a base).
 set -euo pipefail
 
 raiz="$(cd "$(dirname "$0")/../.." && pwd)"
@@ -21,5 +22,11 @@ bin="$raiz/target/debug/cps-voz-pacote"
 mkdir -p "$saida"
 echo "Tabela para crates/voz/src/manifesto.rs:"
 "$bin" gerar "$dados" "$saida"
-"$bin" conferir "$saida"
+if [ "${CPS_VOZ_CONFERIR:-1}" = 0 ]; then
+    # Builds de distro (PKGBUILD, Flatpak) instalam só a base; os pacotes que valem são os do
+    # Release, conferidos no CI. Aqui a divergência só é relatada, sem falhar o build.
+    "$bin" conferir "$saida" || echo "aviso: pacotes deste build diferem do manifesto (CPS_VOZ_CONFERIR=0)" >&2
+else
+    "$bin" conferir "$saida"
+fi
 echo "base: $(du -sh "$saida/base/espeak-ng-data" | cut -f1) em $saida/base/espeak-ng-data"

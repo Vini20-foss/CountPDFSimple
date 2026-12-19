@@ -266,7 +266,7 @@ A janela Leitura em voz alta › "Vozes…" lista: camada em uso (sistema ou int
 | **1. `crates/voz` + `cps-voz` — feita** | FFI, perfil de confinamento, protocolo, memfd | testes: socket mata o `cps-voz`; leitura fora da pasta da voz negada; texto com `<speak>` e `[[a]]` lido literalmente; teto de áudio respeitado; sondas como as do renderizador |
 | **2. Integração na GUI — feita** | fallback camada 1 → 2, idioma por escrita, menu "Idioma da leitura", mensagens | teste Xvfb + PulseAudio nulo (como na camada 1): lê, `Esc` para, fechar a janela para, sem speechd usa a camada 2 |
 | **3. Pacotes de idioma — feita** | gerador de `.cpsvoz` + manifesto em `crates/voz/src/manifesto.rs`, "Instalar idioma…", extração no cache | pacote adulterado (1 byte) recusado; pacote de outra versão (hash fora do manifesto) recusado com a mensagem certa; os 9 idiomas leem uma frase |
-| 4. Empacotamento e manual | `.deb`/`.tar.gz`/Flatpak com o base; assets no Release; manual | `desktop-file-validate`, `empacotar.sh`, `funcional.sh` verdes; manual revisado por alguém de fora |
+| **4. Empacotamento e manual — feita** (falta a revisão de fora) | `.deb`/`.tar.gz`/Arch/Flatpak com o base; assets no Release; manual | `desktop-file-validate`, `empacotar.sh`, `funcional.sh` verdes; manual revisado por alguém de fora |
 | 5. Endurecimento | fuzz do `cps-voz` com texto aleatório dentro do confinamento (o espeak-ng já tem `tests/fuzzing`); os vetores de CVE com ASan; vigilância de CVE do espeak-ng no checklist de release | 24 h de fuzz sem fuga do confinamento (travar ou morrer dentro dele é aceito e reiniciado) |
 
 ### 6.1 O que a fase 1 entregou
@@ -379,6 +379,52 @@ Aceite:
 Achado no teste: um pacote certo com nome de outra versão é **aceito** (o hash decide). É o
 comportamento desejado, porque um arquivo renomeado por engano continua valendo.
 
+### 6.4 O que a fase 4 entregou
+
+- `make voz` + `make install VOZ=1`: `cps-voz` em `LIBEXECDIR`, base em
+  `share/countpdfsimple/voz/espeak-ng-data`, `CREDITOS.txt` e `COPYING.UCD`. Sem `VOZ=1`, o
+  install é o de antes. O `make install` não gera mais caches com `DESTDIR` (o
+  `update-desktop-database` do Arch cria um `intent.cache` que conflitava com o do sistema).
+- `.deb` e `.tar.gz` (`scripts/empacotar.sh`) com a voz; o `.deb` recomenda
+  `libgtk-4-media-gstreamer` e `gstreamer1.0-plugins-good` e leva os créditos do motor no
+  `copyright`. Dependências pelo `dpkg-shlibdeps`: o `cps-voz` só pede libc, libm e libgcc.
+- `empacotamento/arch/PKGBUILD` (+ `.SRCINFO`): tag do Git, motor por commit,
+  `/usr/lib/countpdfsimple`, `!lto`, `check()` com protocolo, transporte, confinamento e voz.
+- `empacotamento/flatpak/org.countpdfsimple.CPS.yml`: GNOME 51, poppler 26.12.0 fixado por
+  SHA-256, sem rede, sem pastas, sem speech-dispatcher, `pulseaudio` só para a voz. Rede só no
+  build, para o `cargo fetch --locked` (para o Flathub falta o `cargo-sources.json`).
+- `dados/org.countpdfsimple.CPS.metainfo.xml` (AppStream, `appstreamcli validate` passa).
+- Release: os `.cpsvoz` publicados uma vez, um `SHA384SUMS` para todos os arquivos, bundle
+  `.flatpak` para x86_64 e aarch64, e a tag é recusada se a versão não estiver no metainfo.
+- Testes de pacote: `scripts/voz/fumaca.py` (a voz **instalada** fala, pelo protocolo da GUI),
+  `scripts/pacote/conferir-instalado.sh`, `conferir-flatpak.sh` e `testar-arch.sh`; os três
+  entram no CI (`.deb` no Ubuntu e no Debian; PKGBUILD no job do Arch; job `flatpak (pacote)`).
+
+Achados no caminho:
+
+| Achado | Correção |
+|---|---|
+| `ja` (e, por acaso, não `ko`) saía diferente no Arch: o compilador de dicionários do eSpeak NG trunca o nome dos grupos de regras em 2 bytes, e grupos de mesmo nome eram desempatados pelo **endereço no heap** (`compiledict.c`, `rgroup_sorter`) | `scripts/voz/espeak-ng-ordem-estavel.patch`: desempate pela ordem da fonte. Os hashes de ko e ja mudaram; os 7 pacotes saem iguais no Ubuntu 24.04, no Arch e no SDK do GNOME 51 |
+| o `cmake/deps.cmake` do 1.52.0 baixa o sonic do GitHub na configuração, mesmo com `USE_LIBSONIC=OFF` | `SONIC_LIB`/`SONIC_INC` preenchidos com um valor sem uso; o motor compila sem rede (`unshare -n`) com os mesmos 363 arquivos de dados |
+| o pedido de doação da primeira abertura (modal) tomaria o teclado no `funcional.sh` e no `medir.sh` | `CPS_SEM_DOACAO=1` nos dois |
+| o artefato `voz-pacotes` tinha o mesmo nome nos 4 jobs da matriz | um nome por job |
+
+Aceite:
+
+| Critério | Resultado |
+|---|---|
+| `empacotar.sh` | gera `.tar.gz` e `.deb` com a voz, sem caches |
+| `.deb` num Debian 13 limpo (`apt install` com Recommends) | conferidor 0 falhas: arquivos, `desktop-file-validate`, `appstreamcli`, voz instalada falando pt e en (2,53 s e 2,68 s de áudio), `funcional.sh` 8/8; `apt remove` sem restos |
+| `.tar.gz` num Debian 13 limpo | `install.sh`, conferidor 0 falhas, `--remover` sem restos |
+| PKGBUILD num `archlinux:latest` limpo | `makepkg` + `check()`, namcap só com o aviso padrão de Rust (`ld-linux`), conferidor e `funcional.sh` verdes, `pacman -Rns` sem restos |
+| Flatpak (bundle instalado) | `conferir-flatpak.sh` 0 falhas: permissões, arquivos, voz no sandbox (mesmo áudio dos outros formatos), `funcional.sh` 8/8 com o renderizador confinado dentro do sandbox |
+| manual | `mdbook build` + verificação de links: 26 páginas, 0 problemas |
+| revisão do manual por alguém de fora | **pendente**: não dá para fazer daqui |
+
+O CI do GitHub não rodou nesta fase: desde o início do branch, todos os jobs são recusados por
+cobrança da conta ("recent account payments have failed or your spending limit needs to be
+increased"). Os testes acima foram feitos em containers limpos nesta máquina.
+
 ## 7. Riscos
 
 | Risco | Efeito | Resposta |
@@ -390,6 +436,7 @@ comportamento desejado, porque um arquivo renomeado por engano continua valendo.
 | Usuário acha a instalação de idioma difícil | camada 2 inútil para ele | manual por distribuição + janela "Vozes…" + mensagem que diz exatamente qual idioma falta |
 | Japonês com kanji lido mal pelo espeak-ng | leitura pobre | dizer no manual; recomendar a camada 1 com outra voz do sistema |
 | Pacotes presos à versão do motor | troca de motor quebra idiomas instalados | aviso claro e pacotes novos no mesmo Release |
+| Pacotes de idioma não reprodutíveis entre distros (achado na fase 4) | quem refaz os pacotes não consegue conferir os do Release | patch de ordem estável no motor; `testar-arch.sh` e o build do Flatpak comparam os 7 pacotes com o manifesto; o release refaz nas duas arquiteturas |
 
 ## 8. Decisões que ficam com o mantenedor
 

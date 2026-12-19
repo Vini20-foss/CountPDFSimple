@@ -16,6 +16,12 @@ Instalar só para você (~/.local, sem sudo):
 Remover:
     sudo ./install.sh --remover        (ou ./install.sh --usuario --remover)
 
+Leitura em voz alta: usa a voz do sistema (speech-dispatcher) se houver; senão, a voz
+interna que vem no pacote (português e inglês). Outros idiomas: baixe o .cpsvoz do idioma na
+página do Release e use Leitura em voz alta > Instalar idioma... no aplicativo. Para tocar a
+voz interna o GTK precisa do GStreamer com o plugin "good" (Debian/Ubuntu:
+libgtk-4-media-gstreamer e gstreamer1.0-plugins-good; Arch: gst-plugins-good).
+
 Conferir a integridade do download antes de instalar (na pasta do arquivo baixado):
     sha256sum -c SHA256SUMS --ignore-missing
     gh attestation verify countpdfsimple-*.tar.gz --repo Vini20-foss/CountPDFSimple

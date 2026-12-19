@@ -9,6 +9,17 @@ O formato segue o [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/), e
 
 ### Adicionado
 
+- **Pacotes do Linux com a voz interna**: `.deb` e `.tar.gz` passam a levar o `cps-voz` e a base
+  (pt e en); o `.deb` recomenda também `libgtk-4-media-gstreamer` e `gstreamer1.0-plugins-good`,
+  que tocam a voz. **PKGBUILD do Arch** (`empacotamento/arch`, compila a tag com `makepkg`,
+  `/usr/lib/countpdfsimple`) e **manifesto Flatpak** (`empacotamento/flatpak`, GNOME 51, poppler
+  compilado no manifesto, sem rede e sem acesso a pastas; só a voz interna). Metainfo do
+  AppStream para lojas de aplicativos. `make voz` + `make install VOZ=1` para quem compila.
+- Os pacotes de idioma (`.cpsvoz`) passam a ser publicados no Release, com `SHA384SUMS`; o
+  release refaz os pacotes nas duas arquiteturas e falha se um byte divergir do manifesto.
+- `scripts/pacote/conferir-instalado.sh` (confere uma instalação de pacote, com a voz falando de
+  verdade por `scripts/voz/fumaca.py`) e `scripts/pacote/testar-arch.sh` (PKGBUILD num Arch
+  limpo: makepkg, namcap, instalar, conferir, remover); os dois entram no CI.
 - **Doação por Pix**, no Windows e no Linux: na primeira abertura, uma vez, e sempre em ☰ →
   Sobre, com "Doe qualquer valor para nos ajudar", o QR Code, a chave aleatória e os botões
   Copiar chave e Copiar Pix copia e cola. Pix estático sem valor fixo, imagem embutida no
@@ -25,7 +36,7 @@ O formato segue o [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/), e
   só leitura da pasta da voz) e devolve o áudio por memória selada; o leitor toca pelo GTK.
   O idioma é escolhido por frase pela escrita do texto, ou fixado no menu Leitura em voz alta,
   que também tem "Usar sempre a voz interna" (desligado por padrão). Idioma que falta é pulado
-  com aviso. Por enquanto só em compilação a partir do código.
+  com aviso.
 - **Idiomas da voz interna à parte** (`.cpsvoz`): pt e en vêm com a voz; es, ru, zh, ar, hi, ko
   e ja são um arquivo cada, instalado por Leitura em voz alta → Instalar idioma… ou copiado para
   `~/.local/share/CountPDFSimple/vozes`. O leitor confere o SHA-384 do arquivo inteiro contra a
@@ -110,6 +121,17 @@ O formato segue o [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/), e
 
 ### Corrigido
 
+- Voz interna: os pacotes de idioma japonês e coreano saíam com bytes diferentes conforme a
+  distribuição em que o motor era compilado (no Arch o `ja` não batia com o manifesto feito no
+  Ubuntu). O compilador de dicionários do eSpeak NG desempatava grupos de regras de mesmo nome
+  pelo endereço de memória; `scripts/voz/espeak-ng-ordem-estavel.patch` desempata pela ordem da
+  fonte, e os 7 pacotes saem iguais no Ubuntu e no Arch (os hashes de ko e ja mudaram). O build
+  do motor também deixou de baixar o sonic do GitHub, que não é usado: compila sem rede.
+- A janela de doação da primeira abertura tomava o teclado nos testes Wayland (`funcional.sh`,
+  `medir.sh`); eles passam `CPS_SEM_DOACAO=1`.
+- O CI enviava o artefato `voz-pacotes` com o mesmo nome nos 4 jobs da matriz; agora é um por job.
+- `install.sh --remover` dizia que as preferências ficavam em `~/.local/state`; ficam em
+  `~/.config/CountPDFSimple`, e a mensagem agora cita também as pastas da voz.
 - No Linux, a página ficava em branco ao abrir qualquer documento ("renderizador encerrou
   (enviar: Broken pipe)"): o renderizador nascia numa thread que terminava logo depois de abrir,
   e o Linux o encerrava junto com ela (EP-CPS-60). Só o Linux era afetado.

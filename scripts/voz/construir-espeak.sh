@@ -28,16 +28,29 @@ if [ "$atual" != "$COMMIT" ]; then
     echo "espeak-ng $TAG aponta para $atual, esperado $COMMIT — recusado" >&2
     exit 1
 fi
+# Correção nossa (espeak-ng-ordem-estavel.patch): o compilador de dicionários desempatava
+# grupos de regras de mesmo nome pelo endereço no heap, e o ja_dict saía em ordem diferente
+# conforme a distro (glibc/alocador). Com ela os pacotes de idioma são reprodutíveis em qualquer
+# Linux. A árvore volta ao commit fixado antes, para o patch entrar sempre sobre o original.
+git -C "$fonte" reset -q --hard "$COMMIT"
+git -C "$fonte" apply "$raiz/scripts/voz/espeak-ng-ordem-estavel.patch"
 
+# SONIC_LIB/SONIC_INC preenchidos: sem eles o cmake/deps.cmake do 1.52.0 baixa o sonic do GitHub
+# na configuração, mesmo com USE_LIBSONIC=OFF (só é usado com ele ligado). Assim o build do
+# motor roda sem rede (makepkg em chroot, Flatpak). Um _deps de configuração antiga sai antes.
+rm -rf "$obra/_deps"
 cmake -S "$fonte" -B "$obra" -DCMAKE_BUILD_TYPE=Release \
     -DBUILD_SHARED_LIBS=OFF \
     -DUSE_ASYNC=OFF -DUSE_LIBPCAUDIO=OFF -DUSE_MBROLA=OFF \
-    -DUSE_KLATT=OFF -DUSE_SPEECHPLAYER=OFF -DUSE_LIBSONIC=OFF >/dev/null
+    -DUSE_KLATT=OFF -DUSE_SPEECHPLAYER=OFF -DUSE_LIBSONIC=OFF \
+    -DSONIC_LIB=nao-usado -DSONIC_INC=nao-usado >/dev/null
 cmake --build "$obra" -j"$(nproc)" >/dev/null
 
 # confere as opções: nada de áudio nem thread no que vai para o processo confinado
 grep -q '^USE_ASYNC:BOOL=OFF' "$obra/CMakeCache.txt"
 grep -q '^USE_LIBPCAUDIO:BOOL=OFF' "$obra/CMakeCache.txt"
+# e nada baixado durante a configuração
+if [ -d "$obra/_deps" ]; then echo "o cmake baixou dependências ($obra/_deps)" >&2; exit 1; fi
 
 mkdir -p "$saida/lib" "$saida/include"
 cp "$obra/src/libespeak-ng/libespeak-ng.a" "$obra/src/ucd-tools/libucd.a" \

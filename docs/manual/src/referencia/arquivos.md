@@ -26,13 +26,19 @@ todos os usuários, e as chaves de "Abrir com" em `HKLM\Software\Classes` e
 
 ## Linux
 
-Caminhos para a instalação de usuário (`PREFIX=~/.local`); num pacote, troque o prefixo por `/usr`.
+Caminhos relativos ao prefixo: `~/.local` na instalação de usuário, `/usr` nos pacotes `.deb` e
+Arch, `/usr/local` no `.tar.gz` instalado com `sudo`, `/app` no Flatpak. No Arch, troque
+`libexec/countpdfsimple` por `lib/countpdfsimple`.
 
 | Arquivo | Função |
 |---|---|
 | `bin/cps` | interface |
 | `libexec/countpdfsimple/cps-render` | renderizador confinado |
+| `libexec/countpdfsimple/cps-voz` | voz interna confinada (só com `VOZ=1`; vem em todos os pacotes) |
+| `share/countpdfsimple/voz/espeak-ng-data/` | base da voz interna: núcleo do motor, português e inglês |
+| `share/countpdfsimple/voz/CREDITOS.txt`, `COPYING.UCD` | origem, versão e licenças do motor eSpeak NG |
 | `share/applications/org.countpdfsimple.CPS.desktop` | entrada do menu e associação a `application/pdf` |
+| `share/metainfo/org.countpdfsimple.CPS.metainfo.xml` | descrição para lojas de aplicativos (AppStream) |
 | `share/icons/hicolor/{16,22,24,32,48,64,128,256,512}x…/apps/org.countpdfsimple.CPS.png` | ícones |
 | `share/icons/hicolor/scalable/apps/org.countpdfsimple.CPS.svg` | ícone vetorial |
 
@@ -42,9 +48,11 @@ Caminhos para a instalação de usuário (`PREFIX=~/.local`); num pacote, troque
 |---|---|
 | `$XDG_STATE_HOME/CountPDFSimple/telemetria.jsonl` (padrão `~/.local/state/…`) | telemetria local (veja [Privacidade](../usuario/privacidade.md)) |
 | `%LOCALAPPDATA%\CountPDFSimple\telemetria.jsonl` | a mesma telemetria, no Windows |
-| `%LOCALAPPDATA%\CountPDFSimple\preferencias.txt` (Linux: `$XDG_CONFIG_HOME/CountPDFSimple/`) | tema e ajuste de visão (`tema=…`, `visao=…`); valores desconhecidos são ignorados |
+| `%LOCALAPPDATA%\CountPDFSimple\preferencias.txt` (Linux: `$XDG_CONFIG_HOME/CountPDFSimple/`) | tema, ajuste de visão, idioma, opções da voz e se o pedido de doação já foi mostrado (`doacao_vista=sim`); valores desconhecidos são ignorados |
+| `$XDG_DATA_HOME/CountPDFSimple/vozes/*.cpsvoz` (padrão `~/.local/share/…`) | pacotes de idioma da voz interna que você instalou (só Linux) |
+| `$XDG_CACHE_HOME/CountPDFSimple/vozes/<chave>/` (padrão `~/.cache/…`) | base da voz + pacotes válidos juntos, só leitura; refeita se apagada (só Linux) |
 
-O leitor não cria outros arquivos: a única configuração gravada é a das preferências acima e
-não há cache em disco. O cache de ladrilhos fica só em memória.
+No Flatpak essas pastas ficam dentro de `~/.var/app/org.countpdfsimple.CPS/`. O cache de
+ladrilhos das páginas fica só em memória.
 
 O identificador da aplicação é `org.countpdfsimple.CPS`.

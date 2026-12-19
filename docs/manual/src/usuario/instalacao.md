@@ -7,11 +7,18 @@ Os requisitos completos e os sistemas testados estão em
 |---|---|---|
 | [Instalador do Windows](#windows) | Windows 10 (1809 ou mais novo) e Windows 11, 64 bits | uma conta de administrador, uma vez |
 | [Pacote `.deb`](#pacote-deb) | Ubuntu 24.04+, Debian 13 | `apt` |
+| [Arch Linux (PKGBUILD)](#arch-linux-pkgbuild) | Arch e derivados | `makepkg` (compila na sua máquina) |
+| [Flatpak](#flatpak) | qualquer distro com Flatpak | `flatpak` (arquivo `.flatpak` do Release; ainda não está no Flathub) |
 | [Binário pronto (`.tar.gz`)](#binário-pronto-targz) | qualquer distro com glibc 2.39+ (Fedora 40+, Arch, openSUSE Tumbleweed…) | GTK 4, libadwaita e poppler-glib da distro |
 | [Código-fonte](#a-partir-do-código-fonte) | outras arquiteturas, glibc mais antiga, quem quer compilar | Rust 1.99 e cabeçalhos de desenvolvimento |
 
 Os binários prontos ficam na página **Releases** do repositório, para `x86_64` e `aarch64`
-(arm64), sempre acompanhados de um `SHA256SUMS`.
+(arm64), sempre acompanhados de um `SHA256SUMS`. Lá também ficam os pacotes de idioma da voz
+interna (`cps-voz-<código>-<versão>.cpsvoz`) e o `SHA384SUMS` deles; veja
+[Ler em voz alta](selecao-e-busca.md#ler-em-voz-alta).
+
+Todos os pacotes do Linux (`.deb`, Arch, Flatpak, `.tar.gz`) trazem a **voz interna** com
+português e inglês, usada quando o sistema não tem o speech-dispatcher.
 
 ## Windows
 
@@ -146,9 +153,61 @@ gh attestation verify countpdfsimple-0.1.0-linux-x86_64.tar.gz --repo Vini20-fos
 sudo apt install ./countpdfsimple_0.1.0_amd64.deb      # arm64: countpdfsimple_0.1.0_arm64.deb
 ```
 
-O `apt` instala sozinho as dependências (GTK 4, libadwaita, poppler-glib). Os arquivos vão para
-`/usr/bin/cps` e `/usr/libexec/countpdfsimple/cps-render`. Para remover:
-`sudo apt remove countpdfsimple`.
+O `apt` instala sozinho as dependências (GTK 4, libadwaita, poppler-glib) e, como recomendados, o
+speech-dispatcher (voz do sistema) e o GStreamer que toca a voz interna
+(`libgtk-4-media-gstreamer`, `gstreamer1.0-plugins-good`). Os arquivos vão para `/usr/bin/cps`,
+`/usr/libexec/countpdfsimple/` (`cps-render` e `cps-voz`) e
+`/usr/share/countpdfsimple/voz/`. Para remover: `sudo apt remove countpdfsimple`.
+
+## Arch Linux (PKGBUILD)
+
+O `PKGBUILD` fica em `empacotamento/arch/` no código-fonte. Ele baixa a versão marcada (tag) do
+Git, compila e gera um pacote do pacman:
+
+```bash
+git clone https://github.com/Vini20-foss/CountPDFSimple.git
+cd CountPDFSimple/empacotamento/arch
+makepkg -si
+```
+
+O `-s` instala as dependências de compilação (Rust, cmake, git, librsvg) e o `-i` instala o
+pacote. Os arquivos vão para `/usr/bin/cps`, `/usr/lib/countpdfsimple/` e
+`/usr/share/countpdfsimple/voz/`. Opcionais: `speech-dispatcher` e `espeak-ng` (voz do sistema) e
+`gst-plugins-good` (para tocar a voz interna):
+
+```bash
+sudo pacman -S --needed --asdeps gst-plugins-good speech-dispatcher espeak-ng
+```
+
+Para remover: `sudo pacman -Rns countpdfsimple`.
+
+## Flatpak
+
+Enquanto o leitor não está no Flathub, baixe da página **Releases** o arquivo
+`countpdfsimple-<versão>-x86_64.flatpak` (ou `-aarch64`), confira-o pelo `SHA256SUMS` e instale.
+O Flatpak baixa sozinho o GNOME 51 do Flathub (cerca de 1 GB, uma vez, compartilhado com outros
+aplicativos GNOME):
+
+```bash
+flatpak remote-add --user --if-not-exists flathub https://dl.flathub.org/repo/flathub.flatpakrepo
+```
+
+```bash
+flatpak install --user ./countpdfsimple-0.1.0-x86_64.flatpak
+```
+
+```bash
+flatpak run org.countpdfsimple.CPS
+```
+
+Para compilar você mesmo, o manifesto está em `empacotamento/flatpak/` (veja
+[Empacotamento](../sistema/empacotamento.md#flatpak)).
+
+O Flatpak roda sem rede e sem acesso às suas pastas: os PDFs chegam pelo seletor de arquivos e
+pelo "Abrir com" do gerenciador de arquivos. A leitura em voz alta usa **só a voz interna**
+(o sandbox não fala com o speech-dispatcher). Os idiomas extras entram por
+**Leitura em voz alta → Instalar idioma…**. Para remover: `flatpak uninstall --user org.countpdfsimple.CPS`. O arquivo `.flatpak` não é
+atualizado sozinho: para a versão nova, baixe e instale o arquivo novo.
 
 ## Binário pronto (`.tar.gz`)
 
@@ -167,7 +226,9 @@ sudo ./install.sh                 # para todos, em /usr/local
 ```
 
 Para remover, use `./install.sh --usuario --remover` ou `sudo ./install.sh --remover`. O
-`install.sh` copia e apaga só os arquivos listados em `MANIFESTO`.
+`install.sh` copia e apaga só os arquivos listados em `MANIFESTO`. Para tocar a voz interna,
+instale também o GStreamer da distro (Debian/Ubuntu: `libgtk-4-media-gstreamer` e
+`gstreamer1.0-plugins-good`; Fedora: `gstreamer1-plugins-good`; Arch: `gst-plugins-good`).
 
 Se o `--verificar` acusar bibliotecas ausentes, instale-as pela distro:
 
@@ -227,6 +288,20 @@ Isso compila em modo release e instala:
 | renderizador | `~/.local/libexec/countpdfsimple/cps-render` |
 | atalho do menu | `~/.local/share/applications/org.countpdfsimple.CPS.desktop` |
 | ícones | `~/.local/share/icons/hicolor/{16x16…512x512,scalable}/apps/` |
+
+### Com a voz interna
+
+A voz interna (motor eSpeak NG confinado, português e inglês) precisa de `git` e `cmake` para
+compilar o motor:
+
+```bash
+make voz
+make install VOZ=1
+```
+
+O `make voz` compila o motor uma vez e gera a base e os pacotes de idioma em
+`target/voz-pacotes/`; os `.cpsvoz` de lá são os mesmos, byte a byte, que os publicados no
+Release.
 
 ### 3. Rodar sem instalar
 

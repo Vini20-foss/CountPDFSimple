@@ -20,13 +20,13 @@ case "$distro" in
         sudo_se_preciso apt-get install -y -q --no-install-recommends \
             build-essential pkg-config ca-certificates curl git file cmake \
             libgtk-4-dev libadwaita-1-dev libpoppler-glib-dev libcairo2-dev \
-            librsvg2-bin desktop-file-utils \
+            librsvg2-bin desktop-file-utils appstream python3 \
             fontconfig fonts-dejavu-core fonts-urw-base35
         ;;
     arch)
         pacman -Syu --noconfirm --needed \
             base-devel git curl file cmake \
-            gtk4 libadwaita poppler-glib cairo librsvg desktop-file-utils \
+            gtk4 libadwaita poppler-glib cairo librsvg desktop-file-utils appstream python \
             fontconfig ttf-dejavu gsfonts \
             rustup
         ;;

@@ -38,7 +38,7 @@ rodada() {
     local rotulo="$1"
     shift
     rm -rf "$estado"
-    XDG_STATE_HOME="$estado" "$@" "$bin/cps" "$pdf" >"$saida/cps-$rotulo.log" 2>&1 &
+    XDG_STATE_HOME="$estado" CPS_SEM_DOACAO=1 "$@" "$bin/cps" "$pdf" >"$saida/cps-$rotulo.log" 2>&1 &
     cps_pid=$!
     if ! sway_esperar_janela "$app_id"; then
         falha "$rotulo: janela com app_id $app_id não apareceu"

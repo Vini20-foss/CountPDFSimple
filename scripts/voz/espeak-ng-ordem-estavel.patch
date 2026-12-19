@@ -1,0 +1,31 @@
+diff --git a/src/libespeak-ng/compiledict.c b/src/libespeak-ng/compiledict.c
+index 9304f4e..7f0f887 100644
+--- a/src/libespeak-ng/compiledict.c
++++ b/src/libespeak-ng/compiledict.c
+@@ -148,6 +148,7 @@ typedef struct {
+ 	void *start;
+ 	size_t length;
+ 	int group3_ix;
++	int order; // position in the source file, for a stable sort
+ } RGROUP;
+ 
+ typedef enum
+@@ -1191,7 +1192,9 @@ static int __cdecl rgroup_sorter(RGROUP *a, RGROUP *b)
+ 	if (ix != 0) return ix;
+ 	ix = strcmp(a->name, b->name);
+ 	if (ix != 0) return ix;
+-	return (uintptr_t)a->start - (uintptr_t)b->start;
++	// Groups whose names are equal after truncation to 2 bytes: keep the source order.
++	// Comparing heap addresses made the output depend on the allocator.
++	return a->order - b->order;
+ }
+ 
+ static void* output_rule_group(int n_rules, char **rules, char *name, size_t *outsize)
+@@ -1374,6 +1377,7 @@ static espeak_ng_STATUS compile_dictrules(CompileContext *ctx, FILE *f_in, FILE
+ 			if (n_rules > 0) {
+ 				strcpy(rgroup[n_rgroups].name, ctx->group_name);
+ 				rgroup[n_rgroups].group3_ix = ctx->group3_ix;
++				rgroup[n_rgroups].order = n_rgroups;
+ 				rgroup[n_rgroups].start = output_rule_group(n_rules, rules, ctx->group_name, &rgroup[n_rgroups].length);
+ 				n_rgroups++;
+ 

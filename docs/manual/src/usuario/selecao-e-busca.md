@@ -82,10 +82,9 @@ Sem o speech-dispatcher, o leitor usa a **voz interna**, se ela estiver instalad
 espeak-ng roda num processo separado, sem rede e sem acesso aos seus arquivos, e o som sai pelo
 GTK (precisa de `libgtk-4-media-gstreamer` e `gstreamer1.0-plugins-good` no Ubuntu e Debian).
 
-> Por enquanto a voz interna só existe para quem compila o leitor: `scripts/voz/construir-espeak.sh`,
-> `cargo build -p voz --features motor` e `scripts/voz/empacotar-idiomas.sh` (que gera a base e
-> os pacotes de idioma em `target/voz-pacotes`). Os pacotes do leitor com a voz e os pacotes de
-> idioma na página de versões ainda vão chegar.
+A voz interna vem em todos os pacotes do Linux (`.deb`, Arch, Flatpak e `.tar.gz`; veja
+[Instalação](instalacao.md)). Os pacotes de idioma ficam na página **Releases** do
+repositório, junto do `SHA384SUMS`.
 
 A voz interna vem com **português e inglês**. Os outros idiomas da interface (espanhol, russo,
 chinês, árabe, hindi, coreano e japonês) são **pacotes à parte**, um arquivo por idioma:
@@ -137,7 +136,8 @@ leitor junta a voz instalada com os pacotes válidos numa pasta própria em
 
 O leitor procura a pasta da voz (`espeak-ng-data`, a que tem o arquivo `phontab`), nesta ordem:
 
-1. `<prefixo>/share/countpdfsimple/voz/espeak-ng-data`, ao lado de onde o leitor está instalado;
+1. `<prefixo>/share/countpdfsimple/voz/espeak-ng-data`, ao lado de onde o leitor está instalado
+   (`/usr` nos pacotes `.deb` e Arch, `/app` no Flatpak);
 2. `~/.local/share/countpdfsimple/voz/espeak-ng-data`;
 3. `/usr/local/share/countpdfsimple/voz/espeak-ng-data`.
 
