@@ -5,7 +5,10 @@ Todas as mudanças notáveis deste projeto são registradas aqui.
 O formato segue o [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/), e o projeto adota o
 [Versionamento Semântico](https://semver.org/lang/pt-BR/).
 
-## [Não lançado]
+## [0.1.0] — 2026-12-20
+
+Primeira versão publicada: instalador do Windows e pacotes do Linux (`.deb`, `.tar.gz`, Arch,
+Flatpak).
 
 ### Adicionado
 
@@ -223,7 +226,7 @@ O formato segue o [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/), e
 - No Flatpak, fontes do host em `/run/host/fonts` ficam fora das regras do Landlock (a
   testar).
 
-## [0.1.0] — base, sem lançamento
+## Base importada — sem lançamento
 
 Estado importado em 11/12/2026.
 
