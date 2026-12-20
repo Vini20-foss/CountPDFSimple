@@ -15,7 +15,11 @@ transporte = { path = "../transporte" }
 poppler-rs = { version = "0.26.0", features = ["v21_12"] }
 cairo-rs = { version = "0.22", features = ["png"] }
 glib = "0.22"
+# Fluxo em memória para abrir documentos com senha (ver `plataforma::abrir_com_senha`).
+gio = "0.22"
 miniz_oxide = "0.8"
+# Zera a senha do documento e o quadro que a trouxe.
+zeroize = "1"
 
 confinamento = { path = "../confinamento" }
 

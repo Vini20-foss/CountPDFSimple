@@ -79,6 +79,15 @@ no Windows e no motor eSpeak). `crates/render/src/javascript.rs` proíbe `unsafe
 14. **Pacotes de voz:** SHA-384 do arquivo inteiro conferido contra manifesto compilado
     **antes** de ler o formato.
 15. **Sem código de rede no aplicativo.**
+16. **Senha de PDF:** tipo `protocolo::Senha` (Debug redigido, zera ao soltar), quadro
+    codificado em `Zeroizing` sem realocar, buffer de recepção do renderizador zerado logo após
+    decodificar, cópia em C feita por nós e zerada, cópia do quadro no transporte do Windows
+    zerada. A GUI lê o `PasswordEntry` sem passar por `GString` e limpa o campo. Senha nunca em
+    status, telemetria, relato, argv, env ou disco. Erro 7 (`ERRO_SENHA`) só para
+    `poppler::Error::Encrypted`. Linux: `PR_SET_DUMPABLE=0` na GUI ao receber senha. Com senha o
+    renderizador abre pela memória com `new_from_stream` (as versões `from_fd` e `from_bytes` do
+    poppler-glib têm falhas no segundo intento de senha); a variante Latin-1 é gerada em Rust
+    porque o `iconv`/gconv não é legível sob o Landlock.
 
 ## 5. Como foi verificado (e como reproduzir)
 
@@ -152,6 +161,10 @@ Ordem aproximada de importância.
     em GNOME/KDE Wayland ainda pouco exercitado; fontes do host dentro do Flatpak podem faltar ao
     renderizador.
 13. **Traduções** sem revisão de falante nativo.
+14. **Senha em memória fora do nosso controle:** cópias internas do poppler (`GooString`) no
+    renderizador confinado; buffers Rust não travados com `mlock` (swap); no Windows a GUI não
+    endurece a DACL do próprio processo, então outro processo do mesmo usuário pode lê-la. O
+    caminho Windows foi só compilado em cruzamento aqui; precisa de teste na VM.
 
 ## 7. Como trata dados sensíveis
 
@@ -165,6 +178,7 @@ Ordem aproximada de importância.
 | Preferências | arquivo texto local, até 4 KiB, chaves desconhecidas ignoradas |
 | Rede | nenhuma; idiomas de voz instalados à mão e conferidos por hash |
 | Doação Pix | QR e chave aleatória embutidos; nenhuma conexão |
+| Senha de PDF | só GUI → renderizador pelo canal privado; zerada após o uso e ao fechar; nunca registrada; até 1 024 bytes; 5 tentativas |
 
 ## 8. Identificadores nos comentários do código
 

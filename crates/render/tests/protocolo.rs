@@ -20,7 +20,9 @@ const PDF: &[u8] = b"%PDF-1.4\n\
 trailer<</Root 1 0 R/Size 4>>\n%%EOF\n";
 
 fn quadro(id: u32, pedido: &Pedido) -> Vec<u8> {
-    protocolo::codificar_pedido(id, pedido).expect("codificar pedido")
+    protocolo::codificar_pedido(id, pedido)
+        .expect("codificar pedido")
+        .to_vec()
 }
 
 fn ler_resposta(sock: &OwnedFd, esperado_id: u32) -> (Resposta, Option<OwnedFd>) {
@@ -492,4 +494,138 @@ fn busca_e_seleciona_texto_por_memfd_selado() {
 
     enviar(&gui, &quadro(4, &Pedido::Encerrar), None).expect("enviar Encerrar");
     assert!(filho.wait().expect("esperar").success());
+}
+
+// ------------------------------------------------------------------ documentos com senha
+
+/// PDFs gerados com qpdf (via pikepdf) em `tests/dados/`. A página diz "Segredo".
+fn dado(nome: &str) -> PathBuf {
+    PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+        .join("tests/dados")
+        .join(nome)
+}
+
+/// Um renderizador para vários `Abrir`: depois de um erro o laço continua, e cada pedido leva
+/// um descritor novo do mesmo arquivo.
+struct Sessao {
+    gui: OwnedFd,
+    filho: std::process::Child,
+    id: u32,
+}
+
+impl Sessao {
+    fn nova() -> Sessao {
+        let (gui, render) = par().expect("socketpair");
+        let mut cmd = Command::new(BIN);
+        cmd.arg("--socket")
+            .arg("3")
+            .stdin(Stdio::null())
+            .stdout(Stdio::null());
+        // SAFETY: pre_exec após fork; dup2 é async-signal-safe.
+        unsafe {
+            cmd.pre_exec(move || {
+                if libc::dup2(render.as_raw_fd(), 3) < 0 {
+                    return Err(std::io::Error::last_os_error());
+                }
+                Ok(())
+            });
+        }
+        let filho = cmd.spawn().expect("iniciar cps-render");
+        Sessao { gui, filho, id: 0 }
+    }
+
+    fn abrir(&mut self, nome: &str, senha: Option<&str>) -> Resposta {
+        self.id += 1;
+        let arquivo = std::fs::File::open(dado(nome)).expect("abrir PDF de teste");
+        let pedido = Pedido::Abrir {
+            senha: senha.map(|s| protocolo::Senha::nova(s.into())),
+        };
+        enviar(&self.gui, &quadro(self.id, &pedido), Some(arquivo.as_fd())).expect("enviar");
+        ler_resposta(&self.gui, self.id).0
+    }
+
+    fn encerrar(mut self) {
+        self.id += 1;
+        enviar(&self.gui, &quadro(self.id, &Pedido::Encerrar), None).expect("Encerrar");
+        assert!(self.filho.wait().expect("esperar").success());
+    }
+}
+
+const PEDE_SENHA: Resposta = Resposta::Erro {
+    codigo: protocolo::ERRO_SENHA,
+};
+
+fn abriu(r: &Resposta) -> bool {
+    matches!(r, Resposta::Aberto { paginas: 1, .. })
+}
+
+#[test]
+fn documento_com_senha_pede_senha_e_abre_com_a_certa() {
+    for (nome, certa) in [
+        ("senha-aes256.pdf", "señha-çÃo 9"),
+        ("senha-aes128.pdf", "abc123"),
+        ("senha-rc4.pdf", "abc123"),
+    ] {
+        let mut s = Sessao::nova();
+        assert_eq!(s.abrir(nome, None), PEDE_SENHA, "{nome}: sem senha");
+        assert_eq!(s.abrir(nome, Some("")), PEDE_SENHA, "{nome}: vazia");
+        assert_eq!(s.abrir(nome, Some("errada")), PEDE_SENHA, "{nome}: errada");
+        // A senha com NUL não chega ao poppler (seria cortada nele): é recusada antes.
+        let com_nul = format!("{certa}\0x");
+        assert_eq!(s.abrir(nome, Some(&com_nul)), PEDE_SENHA, "{nome}: com NUL");
+        let r = s.abrir(nome, Some(certa));
+        assert!(abriu(&r), "{nome}: senha certa deu {r:?}");
+        s.encerrar();
+    }
+}
+
+#[test]
+fn documento_com_senha_abre_e_desenha_a_pagina() {
+    let mut s = Sessao::nova();
+    assert!(abriu(&s.abrir("senha-aes256.pdf", Some("señha-çÃo 9"))));
+    s.id += 1;
+    enviar(
+        &s.gui,
+        &quadro(
+            s.id,
+            &Pedido::Renderizar {
+                pagina: 0,
+                escala: 1.0,
+            },
+        ),
+        None,
+    )
+    .expect("enviar Renderizar");
+    let (resposta, anexo) = ler_resposta(&s.gui, s.id);
+    assert!(
+        matches!(
+            resposta,
+            Resposta::Pagina {
+                largura: 200,
+                altura: 100,
+                ..
+            }
+        ),
+        "{resposta:?}"
+    );
+    assert!(anexo.is_some(), "o bitmap vem num memfd");
+    s.encerrar();
+}
+
+#[test]
+fn senha_so_de_dono_abre_sem_pedir_nada() {
+    // Só restrições (copiar, imprimir): abre sem senha, como em qualquer leitor.
+    let mut s = Sessao::nova();
+    assert!(abriu(&s.abrir("dono-aes256.pdf", None)));
+    s.encerrar();
+}
+
+#[test]
+fn senha_latin1_digitada_em_utf8_abre() {
+    // Em PDFs antigos (até AES-128) a senha é Latin-1; quem digita "ção" manda UTF-8. O
+    // poppler tenta a conversão; o leitor só precisa entregar o texto como foi digitado.
+    let mut s = Sessao::nova();
+    let r = s.abrir("senha-latin1-aes128.pdf", Some("ção"));
+    assert!(abriu(&r), "{r:?}");
+    s.encerrar();
 }

@@ -22,6 +22,8 @@ pub const ERRO_BITMAP: u16 = 5;
 /// A resposta em si ficou fora dos limites do protocolo (ex.: retângulo de busca em
 /// página maior que o teto de coordenadas). Não é erro do PDF nem do pedido.
 pub const ERRO_RESPOSTA: u16 = 6;
+/// O documento pede senha, ou a senha enviada está errada (o poppler não distingue os dois).
+pub const ERRO_SENHA: u16 = protocolo::ERRO_SENHA;
 
 fn responder(sock: &Canal, id: u32, resposta: &Resposta, anexo: Option<&Buffer>) -> io::Result<()> {
     // Uma resposta fora dos limites (página gigante, bitmap acima do teto) não pode
@@ -139,6 +141,8 @@ pub fn servir(sock: Canal) -> io::Result<()> {
         }
         let (id, pedido) = protocolo::decodificar_pedido(&buf[..n])
             .map_err(|e| io::Error::new(io::ErrorKind::InvalidData, e.to_string()))?;
+        // O quadro pode ter trazido a senha do documento: já decodificado, não fica no buffer.
+        zeroize::Zeroize::zeroize(&mut buf[..n]);
 
         match pedido {
             Pedido::Abrir { senha } => {
@@ -147,7 +151,9 @@ pub fn servir(sock: Canal) -> io::Result<()> {
                     continue;
                 };
                 // Detector próprio antes do poppler (EP-CPS-24, R-36).
-                let (aberto, proprio) = plataforma::abrir(anexo, senha.as_deref());
+                let (aberto, proprio) = plataforma::abrir(anexo, senha.as_ref());
+                // A senha não é mais necessária (o poppler guardou a dele): zerada aqui.
+                drop(senha);
                 match aberto {
                     Ok(d) => {
                         let paginas = d.n_pages().max(1) as u32;
@@ -171,6 +177,7 @@ pub fn servir(sock: Canal) -> io::Result<()> {
                             None,
                         )?;
                     }
+                    Err(e) if e.matches(poppler::Error::Encrypted) => erro(&sock, id, ERRO_SENHA)?,
                     Err(_) => erro(&sock, id, ERRO_ABRIR)?,
                 }
             }

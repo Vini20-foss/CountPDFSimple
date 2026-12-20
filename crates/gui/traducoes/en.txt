@@ -649,3 +649,24 @@ tr: key copied
 
 pt: código Pix copiado
 tr: Pix code copied
+
+pt: Documento protegido
+tr: Protected document
+
+pt: Senha
+tr: Password
+
+pt: Senha do documento
+tr: Document password
+
+pt: Senha incorreta para “{}”. Tente de novo.
+tr: Wrong password for “{}”. Try again.
+
+pt: documento protegido por senha
+tr: password-protected document
+
+pt: senha incorreta
+tr: wrong password
+
+pt: “{}” é protegido por senha.
+tr: “{}” is password-protected.

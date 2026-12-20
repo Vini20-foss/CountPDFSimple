@@ -7,7 +7,8 @@
 | a primeira abertura depois de instalar ou atualizar demora alguns segundos | o Windows verifica os arquivos novos e prepara o renderizador isolado | é normal e acontece uma vez; veja [Instalação](instalacao.md#a-primeira-abertura-demora-alguns-segundos) |
 | "o renderizador não respondeu em 60 s" na primeira abertura | computador muito ocupado durante essa preparação | abra o documento de novo |
 | a janela não abre | já existe uma janela aberta | a segunda chamada só traz a primeira para a frente |
-| "documento recusado (código 1)" | PDF corrompido ou com senha | senhas ainda não são suportadas |
+| "documento recusado (código 1)" | PDF corrompido | tente outra cópia do arquivo |
+| "senha incorreta" depois de várias tentativas | cinco senhas erradas seguidas | abra o documento de novo; confira maiúsculas e o teclado (o ícone de olho mostra o que foi digitado) |
 | "arquivo de N bytes excede o limite" | arquivo acima de 512 MiB | limite fixo desta versão |
 | o renderizador não sobe (`confinamento: …` na saída de erro) | kernel sem Landlock ABI ≥ 4 ou sem seccomp | veja [Requisitos](../sistema/requisitos.md); o leitor não abre documentos sem confinamento, de propósito |
 | área em branco durante o zoom | ladrilho ainda a caminho | aguarde ou role um pouco |

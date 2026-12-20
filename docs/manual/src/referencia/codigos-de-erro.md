@@ -5,12 +5,13 @@ e **nunca** carrega texto do PDF.
 
 | Código | Significado | Causa comum |
 |---|---|---|
-| 1 | falha ao abrir o documento | PDF corrompido ou protegido por senha |
+| 1 | falha ao abrir o documento | PDF corrompido |
 | 2 | sem documento | pedido de página antes de `Abrir` |
 | 3 | página inválida | número de página fora do intervalo |
 | 4 | geometria | página com lado acima de 16 384 px na escala pedida |
 | 5 | bitmap | falha ao criar ou selar o memfd do bitmap |
 | 6 | resposta acima do teto | resposta maior que 64 KiB (por exemplo, busca numa página gigante) |
+| 7 | senha necessária ou incorreta | PDF protegido por senha de usuário; a interface pede a senha em vez de mostrar o código |
 
 Um erro não derruba o renderizador: o documento continua aberto para os próximos pedidos.
 

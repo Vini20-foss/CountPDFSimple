@@ -87,9 +87,18 @@ impl Drop for Sessao {
 }
 
 impl Sessao {
-    pub fn abrir(bin: &std::path::Path, arquivo: &File) -> Result<Sessao, String> {
+    pub fn abrir(
+        bin: &std::path::Path,
+        arquivo: &File,
+        senha: Option<&protocolo::Senha>,
+    ) -> Result<Sessao, String> {
         let (conexao, mut filho) = plataforma::iniciar_renderizador(bin, PRAZO)?;
-        match conexao.trocar(1, &Pedido::Abrir { senha: None }, Some(arquivo)) {
+        let pedido = Pedido::Abrir {
+            senha: senha.cloned(),
+        };
+        let aberto = conexao.trocar(1, &pedido, Some(arquivo));
+        drop(pedido);
+        match aberto {
             Ok((Resposta::Aberto { paginas, .. }, _)) => Ok(Sessao {
                 conexao,
                 filho: RefCell::new(filho),
@@ -249,6 +258,8 @@ enum Trabalho {
 struct Trabalhador {
     bin: PathBuf,
     arquivo: File,
+    /// Senha do documento, a mesma com que a janela o abriu; zerada quando a impressão fecha.
+    senha: Option<protocolo::Senha>,
     sessao: Option<Sessao>,
     reinicios: u32,
 }
@@ -265,7 +276,11 @@ impl Trabalhador {
             (&self.arquivo)
                 .seek(SeekFrom::Start(0))
                 .map_err(|e| format!("voltar ao início do PDF: {e}"))?;
-            self.sessao = Some(Sessao::abrir(&self.bin, &self.arquivo)?);
+            self.sessao = Some(Sessao::abrir(
+                &self.bin,
+                &self.arquivo,
+                self.senha.as_ref(),
+            )?);
         }
         Ok(self.sessao.as_ref().expect("sessão aberta"))
     }
@@ -332,7 +347,11 @@ struct Servico {
 
 impl Servico {
     /// Sobe a thread e o primeiro renderizador; devolve quando o documento abriu (ou não).
-    async fn iniciar(bin: PathBuf, arquivo: File) -> Result<Servico, String> {
+    async fn iniciar(
+        bin: PathBuf,
+        arquivo: File,
+        senha: Option<protocolo::Senha>,
+    ) -> Result<Servico, String> {
         let (pedidos, fila) = mpsc::channel::<Trabalho>();
         let (pronto, aberto) = async_channel::bounded(1);
         std::thread::Builder::new()
@@ -341,6 +360,7 @@ impl Servico {
                 let mut trabalhador = Trabalhador {
                     bin,
                     arquivo,
+                    senha,
                     sessao: None,
                     reinicios: 0,
                 };
@@ -434,6 +454,7 @@ pub fn imprimir(
     status: &gtk::Label,
     bin: PathBuf,
     arquivo: File,
+    senha: Option<protocolo::Senha>,
     titulo: &str,
 ) {
     let Some(vez) = Vez::pegar() else {
@@ -445,7 +466,7 @@ pub fn imprimir(
     let status = status.clone();
     let titulo = titulo.to_string();
     gtk::glib::spawn_future_local(async move {
-        match Servico::iniciar(bin, arquivo).await {
+        match Servico::iniciar(bin, arquivo, senha).await {
             Ok(servico) => {
                 status.set_text("");
                 mostrar_previa(&janela, &status, servico, &titulo, vez);

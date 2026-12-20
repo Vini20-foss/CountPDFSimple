@@ -649,3 +649,24 @@ tr: ключ скопирован
 
 pt: código Pix copiado
 tr: код Pix скопирован
+
+pt: Documento protegido
+tr: Защищённый документ
+
+pt: Senha
+tr: Пароль
+
+pt: Senha do documento
+tr: Пароль документа
+
+pt: Senha incorreta para “{}”. Tente de novo.
+tr: Неверный пароль для «{}». Попробуйте ещё раз.
+
+pt: documento protegido por senha
+tr: документ защищён паролем
+
+pt: senha incorreta
+tr: неверный пароль
+
+pt: “{}” é protegido por senha.
+tr: «{}» защищён паролем.

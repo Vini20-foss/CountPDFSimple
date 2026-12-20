@@ -649,3 +649,24 @@ tr: 密钥已复制
 
 pt: código Pix copiado
 tr: Pix 码已复制
+
+pt: Documento protegido
+tr: 受保护的文档
+
+pt: Senha
+tr: 密码
+
+pt: Senha do documento
+tr: 文档密码
+
+pt: Senha incorreta para “{}”. Tente de novo.
+tr: “{}”的密码错误。请重试。
+
+pt: documento protegido por senha
+tr: 受密码保护的文档
+
+pt: senha incorreta
+tr: 密码错误
+
+pt: “{}” é protegido por senha.
+tr: “{}”受密码保护。

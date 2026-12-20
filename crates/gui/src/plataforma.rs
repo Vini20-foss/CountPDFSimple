@@ -24,7 +24,8 @@ fn buffer_de_recepcao() -> Vec<u8> {
     vec![0u8; CABECALHO_LEN + MAX_MENSAGEM]
 }
 
-fn codificar(id: u32, pedido: &Pedido) -> Result<Vec<u8>, String> {
+/// O quadro volta em `Zeroizing`: o `Abrir` pode levar a senha do documento.
+fn codificar(id: u32, pedido: &Pedido) -> Result<zeroize::Zeroizing<Vec<u8>>, String> {
     protocolo::codificar_pedido(id, pedido).map_err(|e| e.to_string())
 }
 
@@ -147,6 +148,17 @@ mod linux {
                 }
             }
         }
+    }
+
+    /// Chamado quando o usuário digita a senha de um documento: daqui em diante este processo
+    /// fica "não despejável" (`PR_SET_DUMPABLE` = 0). Outro processo do mesmo usuário deixa de
+    /// poder se anexar a ele (`ptrace`) ou ler a memória por `/proc/<pid>/mem`, e uma queda não
+    /// gera core dump com a senha. O próprio processo continua lendo o próprio `/proc/self`.
+    /// Fica valendo até o leitor fechar; sem senha nunca é ligado, e nada muda para quem não usa.
+    pub fn proteger_memoria() {
+        // SAFETY: prctl com argumentos inteiros; não toca memória do processo.
+        let r = unsafe { libc::prctl(libc::PR_SET_DUMPABLE, 0, 0, 0, 0) };
+        debug_assert_eq!(r, 0);
     }
 
     /// Para o relato de problema. No Linux o renderizador se confina sozinho ao abrir cada

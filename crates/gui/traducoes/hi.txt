@@ -649,3 +649,24 @@ tr: कुंजी कॉपी हो गई
 
 pt: código Pix copiado
 tr: Pix कोड कॉपी हो गया
+
+pt: Documento protegido
+tr: सुरक्षित दस्तावेज़
+
+pt: Senha
+tr: पासवर्ड
+
+pt: Senha do documento
+tr: दस्तावेज़ का पासवर्ड
+
+pt: Senha incorreta para “{}”. Tente de novo.
+tr: “{}” के लिए पासवर्ड गलत है। फिर से कोशिश करें।
+
+pt: documento protegido por senha
+tr: पासवर्ड से सुरक्षित दस्तावेज़
+
+pt: senha incorreta
+tr: गलत पासवर्ड
+
+pt: “{}” é protegido por senha.
+tr: “{}” पासवर्ड से सुरक्षित है।

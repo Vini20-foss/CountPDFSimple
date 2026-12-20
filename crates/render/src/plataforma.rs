@@ -10,6 +10,106 @@ pub use windows::*;
 /// Teto do arquivo examinado pelo detector (o mesmo limite de documento da GUI).
 const MAX_ARQUIVO: u64 = 512 * 1024 * 1024;
 
+/// A senha do documento num buffer C nosso (terminado em NUL), zerado ao sair de escopo.
+///
+/// O caminho do poppler-rs (`Option<&str>` → `CString` temporária) deixaria uma cópia solta no
+/// heap; aqui a única cópia fora do poppler é esta, e ela some logo depois da abertura.
+/// `Err` quando a senha tem NUL: não há como entregá-la ao poppler e ela não pode estar certa.
+fn senha_em_c(
+    senha: Option<&protocolo::Senha>,
+) -> Result<Option<zeroize::Zeroizing<Vec<u8>>>, glib::Error> {
+    let Some(senha) = senha else {
+        return Ok(None);
+    };
+    if senha.como_str().as_bytes().contains(&0) {
+        return Err(glib::Error::new(
+            poppler::Error::Encrypted,
+            "senha inválida",
+        ));
+    }
+    let mut c = zeroize::Zeroizing::new(Vec::with_capacity(senha.len() + 1));
+    c.extend_from_slice(senha.como_str().as_bytes());
+    c.push(0);
+    Ok(Some(c))
+}
+
+/// Abre um documento **com senha** a partir dos bytes já lidos, pelo único caminho do
+/// poppler-glib que repete a tentativa de senha com segurança.
+///
+/// O poppler-glib tenta a senha duas vezes: convertida para Latin-1 e, se falhar, como veio
+/// (UTF-8). Na segunda tentativa, `new_from_fd` reaproveita um fluxo cujo arquivo já foi fechado
+/// (24.02 e 26.12) e `new_from_bytes` derreferencia um ponteiro nulo (24.02): uma senha errada
+/// derrubaria o renderizador ou viraria "documento danificado". `new_from_stream` com um
+/// `GMemoryInputStream` copia o fluxo com a própria referência e funciona nas duas versões.
+fn abrir_com_senha(
+    bytes: Vec<u8>,
+    senha: &protocolo::Senha,
+) -> Result<poppler::Document, glib::Error> {
+    let dados = glib::Bytes::from_owned(bytes);
+    let c = senha_em_c(Some(senha))?;
+    let primeira = tentar_senha(&dados, ponteiro(&c));
+    drop(c);
+    match primeira {
+        Err(e) if e.matches(poppler::Error::Encrypted) => match senha_latin1_em_c(senha) {
+            Some(latin1) => tentar_senha(&dados, latin1.as_ptr().cast()),
+            None => Err(e),
+        },
+        outro => outro,
+    }
+}
+
+/// A mesma senha em Latin-1, para PDFs antigos (até AES-128), cuja senha é em bytes Latin-1
+/// (na prática, PDFDocEncoding). O poppler-glib tentaria essa conversão sozinho com o `iconv`,
+/// mas o `iconv` carrega módulos (`gconv`) que o confinamento não deixa ler nem executar; por
+/// isso ela é feita aqui. `None` quando não há o que tentar: senha só ASCII (a primeira
+/// tentativa já foi igual) ou com caractere fora do Latin-1.
+fn senha_latin1_em_c(senha: &protocolo::Senha) -> Option<zeroize::Zeroizing<Vec<u8>>> {
+    let texto = senha.como_str();
+    if texto.is_ascii() || texto.chars().any(|ch| u32::from(ch) > 0xFF || ch == '\0') {
+        return None;
+    }
+    let mut c = zeroize::Zeroizing::new(Vec::with_capacity(texto.len() + 1));
+    c.extend(texto.chars().map(|ch| u32::from(ch) as u8));
+    c.push(0);
+    Some(c)
+}
+
+/// Uma tentativa por `new_from_stream`, com um fluxo novo sobre os mesmos bytes.
+fn tentar_senha(
+    dados: &glib::Bytes,
+    senha: *const std::ffi::c_char,
+) -> Result<poppler::Document, glib::Error> {
+    use gio::prelude::*;
+    use glib::translate::{ToGlibPtr, from_glib_full};
+
+    let fluxo = gio::MemoryInputStream::from_bytes(dados);
+    let fluxo: &gio::InputStream = fluxo.upcast_ref();
+    let mut erro = std::ptr::null_mut();
+    // SAFETY: `fluxo` é um GInputStream válido (o poppler guarda a própria referência); `senha`
+    // é uma string C válida que vive além desta chamada; sem cancelamento; `erro` começa nulo.
+    unsafe {
+        let ret = poppler::ffi::poppler_document_new_from_stream(
+            fluxo.to_glib_none().0,
+            dados.len() as i64,
+            senha,
+            std::ptr::null_mut(),
+            &mut erro,
+        );
+        if erro.is_null() {
+            Ok(from_glib_full(ret))
+        } else {
+            Err(from_glib_full(erro))
+        }
+    }
+}
+
+/// Ponteiro para o poppler: nulo sem senha.
+fn ponteiro(senha: &Option<zeroize::Zeroizing<Vec<u8>>>) -> *const std::ffi::c_char {
+    senha
+        .as_ref()
+        .map_or(std::ptr::null(), |c| c.as_ptr().cast())
+}
+
 #[cfg(target_os = "linux")]
 mod linux {
     use std::ffi::CStr;
@@ -63,11 +163,65 @@ mod linux {
     /// Detector próprio de conteúdo ativo (EP-CPS-24, R-36) e depois o poppler, que assume o fd.
     pub fn abrir(
         pdf: Recebido,
-        senha: Option<&str>,
+        senha: Option<&protocolo::Senha>,
     ) -> (Result<poppler::Document, glib::Error>, Conteudo) {
+        use glib::translate::from_glib_full;
+
+        if senha.is_some() {
+            return abrir_da_memoria(pdf, senha);
+        }
         let achado = conteudo_no_arquivo(pdf.as_fd());
+        let c = match super::senha_em_c(senha) {
+            Ok(c) => c,
+            Err(e) => return (Err(e), achado),
+        };
         let raw = pdf.into_raw_fd();
-        (poppler::Document::from_fd(raw, senha), achado)
+        let mut erro = std::ptr::null_mut();
+        // SAFETY: `raw` passa a ser do poppler (ele o fecha); a senha é uma string C válida
+        // (ou nula) que vive até o fim desta chamada; `erro` começa nulo, como o GLib exige.
+        let doc = unsafe {
+            let ret =
+                poppler::ffi::poppler_document_new_from_fd(raw, super::ponteiro(&c), &mut erro);
+            if erro.is_null() {
+                Ok(from_glib_full(ret))
+            } else {
+                Err(from_glib_full(erro))
+            }
+        };
+        drop(c);
+        (doc, achado)
+    }
+
+    /// Com senha, o documento é lido para a memória e aberto de lá (ver `abrir_com_senha`).
+    fn abrir_da_memoria(
+        pdf: Recebido,
+        senha: Option<&protocolo::Senha>,
+    ) -> (Result<poppler::Document, glib::Error>, Conteudo) {
+        use std::io::Read;
+
+        // Só `read(2)`: `read_to_end` do std pediria `statx`/`lseek`, fora da allowlist do
+        // seccomp, e o renderizador morreria.
+        let mut arquivo = std::fs::File::from(pdf);
+        let mut bytes = Vec::new();
+        let mut pedaco = vec![0u8; 64 * 1024];
+        let lido = loop {
+            match arquivo.read(&mut pedaco) {
+                Ok(0) => break Ok(()),
+                Ok(n) if (bytes.len() + n) as u64 > MAX_ARQUIVO => break Err(()),
+                Ok(n) => bytes.extend_from_slice(&pedaco[..n]),
+                Err(e) if e.kind() == std::io::ErrorKind::Interrupted => {}
+                Err(_) => break Err(()),
+            }
+        };
+        if lido.is_err() || bytes.is_empty() {
+            let erro = glib::Error::new(glib::FileError::Failed, "PDF ilegível ou grande demais");
+            return (Err(erro), Conteudo::default());
+        }
+        let achado = render::javascript::examinar(&bytes);
+        let Some(senha) = senha else {
+            unreachable!("só chamado com senha");
+        };
+        (super::abrir_com_senha(bytes, senha), achado)
     }
 
     /// Mapeia o documento somente leitura e procura conteúdo ativo. Roda já confinado; usa só
@@ -184,8 +338,10 @@ mod windows {
     /// abre no poppler a partir da memória.
     pub fn abrir(
         pdf: Recebido,
-        senha: Option<&str>,
+        senha: Option<&protocolo::Senha>,
     ) -> (Result<poppler::Document, glib::Error>, Conteudo) {
+        use glib::translate::{ToGlibPtr, from_glib_full};
+
         // SAFETY: a GUI pôs este número aqui por contrato, para este pedido; passa a ser nosso.
         let arquivo = unsafe { std::fs::File::from_raw_handle(pdf as usize as RawHandle) };
         let mut bytes = Vec::new();
@@ -195,7 +351,27 @@ mod windows {
             return (Err(erro), Conteudo::default());
         }
         let achado = render::javascript::examinar(&bytes);
+        if let Some(senha) = senha {
+            return (super::abrir_com_senha(bytes, senha), achado);
+        }
+        let c: Option<zeroize::Zeroizing<Vec<u8>>> = None;
         let dados = glib::Bytes::from_owned(bytes);
-        (poppler::Document::from_bytes(&dados, senha), achado)
+        let mut erro = std::ptr::null_mut();
+        // SAFETY: `dados` vive até o fim da chamada (o poppler guarda a própria referência); a
+        // senha é uma string C válida (ou nula); `erro` começa nulo, como o GLib exige.
+        let doc = unsafe {
+            let ret = poppler::ffi::poppler_document_new_from_bytes(
+                dados.to_glib_none().0,
+                super::ponteiro(&c),
+                &mut erro,
+            );
+            if erro.is_null() {
+                Ok(from_glib_full(ret))
+            } else {
+                Err(from_glib_full(erro))
+            }
+        };
+        drop(c);
+        (doc, achado)
     }
 }

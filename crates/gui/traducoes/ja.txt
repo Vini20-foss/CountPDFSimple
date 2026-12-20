@@ -649,3 +649,24 @@ tr: キーをコピーしました
 
 pt: código Pix copiado
 tr: Pix コードをコピーしました
+
+pt: Documento protegido
+tr: 保護された文書
+
+pt: Senha
+tr: パスワード
+
+pt: Senha do documento
+tr: 文書のパスワード
+
+pt: Senha incorreta para “{}”. Tente de novo.
+tr: 「{}」のパスワードが違います。もう一度入力してください。
+
+pt: documento protegido por senha
+tr: パスワードで保護された文書
+
+pt: senha incorreta
+tr: パスワードが違います
+
+pt: “{}” é protegido por senha.
+tr: 「{}」はパスワードで保護されています。
