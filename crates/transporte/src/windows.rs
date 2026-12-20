@@ -1,4 +1,4 @@
-//! Transporte Windows (etapa 2 do port, `docs/opencode/windows-plano.md`).
+//! Transporte Windows (`docs/manual/src/desenvolvimento/arquitetura.md`).
 //!
 //! O renderizador roda num AppContainer e não consegue abrir o processo da GUI, então é sempre a
 //! GUI (o *broker*) quem move handles, como no sandbox do Chromium:

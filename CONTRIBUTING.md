@@ -41,8 +41,9 @@ e a comparação de bitmap confinado x livre.
 ## Regras não negociáveis
 
 1. **Nunca afrouxe o confinamento para um teste passar**: allowlist do seccomp, regras do
-   Landlock e falha fechada ficam como estão. Teste de confinamento que falha é **achado**: registre
-   em `docs/opencode/radar.md` e `docs/opencode/error_patterns.md` e investigue a causa.
+   Landlock e falha fechada ficam como estão. Teste de confinamento que falha é **achado**: investigue a causa e
+   registre-o nos limites conhecidos de [`docs/seguranca.md`](docs/seguranca.md) e em
+   [`docs/revisao-por-ia.md`](docs/revisao-por-ia.md).
 2. **Ao mexer na allowlist do seccomp**, compare o bitmap renderizado sob confinamento antes e
    depois, na mesma máquina (`cargo test -p render --test comparacao`). "Não travou" não basta.
 3. **Sem `continue-on-error` nem `|| true`** em testes de segurança, no CI ou em scripts.
@@ -57,7 +58,7 @@ e a comparação de bitmap confinado x livre.
 - Mensagens em português, com o assunto no formato `área: descrição curta` (por exemplo,
   `render: teste compara bitmap confinado com o sem confinamento`). Áreas usadas: `gui`, `render`,
   `confinamento`, `protocolo`, `transporte`, `telemetria`, `ci`, `docs`.
-- Se a mudança corrige um risco ou padrão registrado, cite o código (`R-36`, `EP-CPS-24`).
+- Se a mudança corrige um limite conhecido, diga qual na mensagem, em palavras.
 
 ## Documentação
 
@@ -67,7 +68,7 @@ Atualize no mesmo pull request:
 |---|---|
 | comportamento visível ao usuário | o capítulo correspondente do [manual](docs/manual/src/SUMMARY.md) e o [`CHANGELOG.md`](CHANGELOG.md) |
 | confinamento, protocolo ou limites | [Arquitetura](docs/manual/src/desenvolvimento/arquitetura.md) e [Modelo de segurança](docs/manual/src/seguranca/modelo.md) |
-| um risco conhecido | `docs/opencode/radar.md` |
+| um risco ou limite conhecido | [`docs/seguranca.md`](docs/seguranca.md) (seção 4) e [`docs/revisao-por-ia.md`](docs/revisao-por-ia.md) (seção 6) |
 | a interface (aparência) | as capturas, com `scripts/capturas.sh` |
 
 Para conferir o manual localmente:

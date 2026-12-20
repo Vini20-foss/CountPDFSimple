@@ -1,4 +1,3 @@
-<!-- @v:0.1 @h:cps1 @t:dominio @s:ativo @c:docs/manual/src/seguranca/vetores.md fixes: - deps: docs/plano.md -->
 # Vetores de ataque em PDF
 
 Este documento mapeia o que um PDF pode tentar fazer **fora da renderização** e como o
@@ -46,7 +45,7 @@ detecção falhe, não existe caminho no código que execute JavaScript ou abra 
 ## O que ainda falta
 
 - Classificar o **tipo de ação** de cada link/anotação. A API de alto nível do poppler-rs não expõe
-  `PopplerAction.action_type`; exige FFI mínima em `poppler-sys` no renderizador (radar R-14).
+  `PopplerAction.action_type`; exige FFI mínima em `poppler-sys` no renderizador.
 - Detectar **XFA** e mídia por anotação para avisar (hoje são ignorados sem aviso).
 - Fuzz do decodificador do protocolo e do renderizador com corpus hostil (fase 7). O confinamento
   limita o dano, mas não substitui testar o motor.

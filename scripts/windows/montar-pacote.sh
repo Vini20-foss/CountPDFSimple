@@ -1,11 +1,11 @@
 #!/usr/bin/env bash
-# Monta a pasta do programa para o instalador do Windows (docs/opencode/windows-plano.md,
-# etapa 5), a partir do MSYS2 UCRT64:
+# Monta a pasta do programa para o instalador do Windows (docs/seguranca.md, seção 2.8),
+# a partir do MSYS2 UCRT64:
 #
 #   target/pacote/CountPDFSimple/
 #     bin/      cps.exe, cps-render.exe e só as DLLs que eles (e os módulos abaixo) importam
 #     lib/      módulo PNG do GdkPixbuf, com loaders.cache
-#     share/    esquemas do GTK, ícones Adwaita (sem icon-theme.cache, CI-HANDOFF), ícone do
+#     share/    esquemas do GTK, ícones Adwaita (sem icon-theme.cache), ícone do
 #               app, dados do poppler (CJK), traduções do GTK, licenças
 #     etc/      fonts.conf do fontconfig
 #   target/pacote/arquivos.sha384   hash de cada arquivo da pasta

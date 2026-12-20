@@ -1,5 +1,5 @@
 //! A instalação do leitor no Windows contra malware sem privilégio de administrador
-//! (`docs/opencode/windows-plano.md`, modelo de ameaça, medidas 2 e 4).
+//! (`docs/seguranca.md`, seção 2.8: autoverificação e ambiente saneado).
 //!
 //! - [`limpar_ambiente`]: variáveis de ambiente do usuário são graváveis por qualquer processo
 //!   dele. Várias fazem o GTK, o GLib, o GdkPixbuf ou o fontconfig carregar módulos ou

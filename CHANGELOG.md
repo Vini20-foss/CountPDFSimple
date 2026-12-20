@@ -126,12 +126,12 @@ O formato segue o [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/), e
   Wayland, mas o driver Vulkan da NVIDIA abria uma conexão com o Xwayland sozinho quando achava
   `DISPLAY`, e no X11 um cliente pode observar outro. Numa sessão Wayland o leitor tira `DISPLAY`
   e `XAUTHORITY` do próprio ambiente antes de iniciar o GTK; `CPS_PERMITIR_X11=1` desliga, para
-  diagnóstico. Sessões só X11 continuam como antes (EP-CPS-62).
+  diagnóstico. Sessões só X11 continuam como antes.
 
 - **Windows: cursor do modo mão.** O GTK pedia os cursores `grab`/`grabbing` ao tema de cursores,
   que o pacote do Windows não tem, e mostrava um cursor genérico. O leitor desenha agora a mão
   aberta (modo mão) e a mão fechada (arrastando); abrir outro documento com o modo mão ligado já
-  mostra a mão (EP-CPS-61).
+  mostra a mão.
 
 - Voz interna: os pacotes de idioma japonês e coreano saíam com bytes diferentes conforme a
   distribuição em que o motor era compilado (no Arch o `ja` não batia com o manifesto feito no
@@ -146,7 +146,7 @@ O formato segue o [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/), e
   `~/.config/CountPDFSimple`, e a mensagem agora cita também as pastas da voz.
 - No Linux, a página ficava em branco ao abrir qualquer documento ("renderizador encerrou
   (enviar: Broken pipe)"): o renderizador nascia numa thread que terminava logo depois de abrir,
-  e o Linux o encerrava junto com ela (EP-CPS-60). Só o Linux era afetado.
+  e o Linux o encerrava junto com ela. Só o Linux era afetado.
 - Em árabe, o contador de páginas aparecia invertido ("4 / 1" na página 1 de 4), no rodapé e na
   barra da apresentação.
 - Pré-visualização de impressão: fechar não soltava o renderizador nem a memória das páginas
@@ -208,10 +208,10 @@ O formato segue o [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/), e
 ### Problemas conhecidos
 
 - Um PDF com fonte Type3 que chama a si mesma derruba o renderizador (falha do poppler). Fica
-  contido: a interface avisa e o documento pode ser reaberto (R-45).
+  contido: a interface avisa e o documento pode ser reaberto.
 - PDFs muito grandes (mais de 4096 object streams) podem mostrar o aviso de JavaScript sem ter
-  script; o documento abre normalmente (R-40).
-- No Flatpak, fontes do host em `/run/host/fonts` ficam fora das regras do Landlock (R-37, a
+  script; o documento abre normalmente.
+- No Flatpak, fontes do host em `/run/host/fonts` ficam fora das regras do Landlock (a
   testar).
 
 ## [0.1.0] — base, sem lançamento

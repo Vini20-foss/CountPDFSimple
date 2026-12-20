@@ -1,5 +1,5 @@
 #!/bin/sh
-# Registra o ambiente de execução do CI (docs/CI-HANDOFF.md): kernel, LSMs, ABI do Landlock,
+# Registra o ambiente de execução do CI (docs/manual/src/desenvolvimento/ci.md): kernel, LSMs, ABI do Landlock,
 # estado do seccomp, versões de GTK/libadwaita/poppler e do Rust. Só informa: o que decide
 # aprovação são os testes (o confinamento falha fechado se o kernel não servir).
 # Escreve no stdout e, no GitHub Actions, também no resumo do job.

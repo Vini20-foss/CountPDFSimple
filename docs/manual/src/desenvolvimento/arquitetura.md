@@ -1,4 +1,3 @@
-<!-- @v:1.0 @h:cps1 @t:dominio @s:ativo @c:docs/manual/src/desenvolvimento/arquitetura.md fixes: - deps: docs/manual/src/seguranca/vetores.md -->
 # Arquitetura
 
 ## 1. Princípio
@@ -25,7 +24,7 @@ nunca um caminho, e não tem rede, `exec`, escrita em disco nem acesso a GPU.
   para depuração; modo `--socket <fd>` (Linux) e `--stdio` (Windows) são os usados pela GUI.
 - **`cps-voz`** (`crates/voz`, só Linux): eSpeak NG estático num processo confinado, usado quando
   não há speech-dispatcher ou quando "usar sempre a voz interna" está ligado; devolve PCM em memfd
-  selado (C-12 no `contracts.md`).
+  selado.
 
 O binário do renderizador é lançado com `pre_exec`/`dup2` na posição 3 (Linux); no Windows nasce
 em AppContainer LPAC com pipes no stdio e handle do PDF duplicado pela GUI. Nenhum outro descritor
@@ -82,7 +81,7 @@ confere `fstat` e `F_GET_SEALS` **antes** de mapear. O renderizador não pode ma
 - Pedidos rodam numa thread que possui o socket; respostas voltam por canal e são aplicadas no
   `MainContext` do GTK. A interface nunca bloqueia esperando render.
 - Trocar página/zoom invalida respostas antigas por `id`; tiles obsoletos são descartados (o worker
-  ainda os processa; melhoria em R-21).
+  ainda os processa).
 
 ## 6. Confinamento do renderizador
 
@@ -136,8 +135,8 @@ crates/telemetria     eventos e latências locais (nunca conteúdo)
 crates/voz            cps-voz: voz interna Linux confinada + pacotes .cpsvoz
 crates/gui            cps: GTK4/libadwaita, canvas de tiles, temas/visão, impressão, voz, i18n
 docs/manual           manual mdBook (este manual)
-docs/opencode         notas de engenharia: radar, padrões de erro, relatório do CI
-docs/fase0            verificação experimental e protótipos
+docs/seguranca.md     segurança explicada para leigos, testes e limites
+docs/revisao-por-ia.md guia de revisão: invariantes, pontos frágeis, dados sensíveis
 scripts/              CI, capturas de tela, executor de testes pesados
 Makefile              fmt, clippy -D warnings, test, audit, deny, no-poppler, mutants
 ```

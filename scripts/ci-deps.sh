@@ -1,5 +1,5 @@
 #!/bin/sh
-# Instala as dependências de compilação e teste no CI (docs/CI-HANDOFF.md, "Dependências").
+# Instala as dependências de compilação e teste no CI (docs/manual/src/desenvolvimento/ci.md).
 # Uso: scripts/ci-deps.sh <ubuntu|debian|arch>
 # Fontes: além da DejaVu, as URW base35 (substitutas métricas de Helvetica/Times, as que um
 # desktop com poppler costuma ter). O teste de comparação precisa de texto visível, e fontes

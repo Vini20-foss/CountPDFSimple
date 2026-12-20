@@ -1,5 +1,5 @@
 //! Defesas contra malware **sem** privilégio de administrador na máquina do usuário
-//! (`docs/opencode/windows-plano.md`, modelo de ameaça, medidas 2 e 3).
+//! (`docs/seguranca.md`, seção 2.8: autoverificação e busca de DLL).
 //!
 //! - [`restringir_busca_de_dll`]: a primeira coisa dos dois executáveis. Depois dela, toda DLL
 //!   carregada em tempo de execução (módulos do GdkPixbuf, do GIO, DLLs que o próprio Windows

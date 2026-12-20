@@ -144,7 +144,7 @@ O workflow de release faz o mesmo nas duas arquiteturas e publica um bundle
   instalados manualmente por **Leitura em voz alta → Instalar idioma…** (portal).
 - **Wayland primeiro, X11 só como fallback.** Medido no sandbox: em sessão Wayland,
   `WAYLAND_DISPLAY=wayland-1`, `DISPLAY` vazio e `/tmp/.X11-unix` vazio; numa sessão sem Wayland,
-  `DISPLAY=:0` e `/tmp/.X11-unix/X0` aparecem. O código ainda aplica `EP-CPS-62`
+  `DISPLAY=:0` e `/tmp/.X11-unix/X0` aparecem. O código ainda aplica o isolamento do X11
   (`isolar_do_x11`) como defesa em profundidade.
 - O GNOME SDK não traz poppler-glib; o manifesto compila o poppler 26.12.0 (tarball fixado por
   SHA-256), só a biblioteca glib, sem rede, assinatura digital nem Qt.
@@ -158,7 +158,7 @@ O workflow de release faz o mesmo nas duas arquiteturas e publica um bundle
 - O Flathub também exige que o ID seja de um domínio do projeto ou `io.github.<usuário>.<app>`;
   `org.countpdfsimple.CPS` só serve se o projeto tiver o domínio `countpdfsimple.org`.
 - As fontes do sistema aparecem em `/run/host/fonts`, fora das regras do Landlock; documentos que
-  usem fontes só presentes ali podem sair sem texto (R-37, a testar).
+  usem fontes só presentes ali podem sair sem texto (ainda a testar).
 
 ## Cuidados
 

@@ -78,7 +78,7 @@ renderizador (Landlock + seccomp) por dentro:
   `WAYLAND_DISPLAY=wayland-1`, `DISPLAY` vazio e `/tmp/.X11-unix` vazio/ausente. Sem
   `WAYLAND_DISPLAY` (sessão X11 pura): `DISPLAY=:0` e `/tmp/.X11-unix/X0` presentes. O
   `--socket=fallback-x11` do Flatpak só expõe o X11 quando não há Wayland.
-- **Defesa em profundidade:** no Linux o `cps` aplica o isolamento `EP-CPS-62`
+- **Defesa em profundidade:** no Linux o `cps` aplica o isolamento do X11
   (`isolar_do_x11`): com `WAYLAND_DISPLAY` presente, remove `DISPLAY`/`XAUTHORITY` e fixa
   `GDK_BACKEND=wayland` antes de qualquer thread (desliga com `CPS_PERMITIR_X11=1`). Isso impede
   o ICD Vulkan da NVIDIA de abrir X11 no Wayland nativo e também cobre o Flatpak se o socket X11
@@ -156,10 +156,10 @@ Página acima do teto volta como erro de geometria, sem derrubar o renderizador.
   desenvolvimento. A campanha cobre pânico, SIGSEGV e travamento, não corrupção silenciosa.
 - **Metadados do sistema de arquivos.** `stat`/`access`/`readlink` continuam permitidos: um
   renderizador comprometido descobre se um caminho existe e seu tamanho, mas não lê o conteúdo e
-  não tem rede para enviar nada (R-31).
+  não tem rede para enviar nada.
 - **Bibliotecas do sistema.** Falhas no poppler, fontconfig ou glib da distribuição são corrigidas
-  pela distribuição; o isolamento limita o impacto, não o elimina (R-30).
-- **Recursão no poppler.** Uma fonte Type3 que chama a si mesma derruba o renderizador (R-45). O
+  pela distribuição; o isolamento limita o impacto, não o elimina.
+- **Recursão no poppler.** Uma fonte Type3 que chama a si mesma derruba o renderizador. O
   processo morto é o confinado; a interface avisa e oferece reabrir.
 - **Detecção de conteúdo ativo** combina o poppler com um detector próprio, que funciona em
   qualquer versão. Em PDF criptografado, a parte comprimida e cifrada só é vista pelo poppler. A

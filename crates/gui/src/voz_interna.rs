@@ -2,7 +2,7 @@
 //!
 //! Usada quando o speech-dispatcher não responde, quando a preferência "usar sempre a voz
 //! interna" está ligada e sempre no Flatpak (lá o texto do PDF não sai do sandbox).
-//! Plano: `docs/opencode/plano-voz-camada2.md`.
+//! Visão geral: `docs/seguranca.md`, seção 2.7.
 //!
 //! - A thread da voz ([`crate::voz`]) corta o texto em trechos, escolhe o idioma de cada um pela
 //!   escrita e pede ao `cps-voz` um trecho por vez, no máximo [`ADIANTADOS`] à frente do que

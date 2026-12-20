@@ -1,5 +1,5 @@
 #!/bin/sh
-# Job exploratório (docs/CI-HANDOFF.md, objetivo 4): o Landlock + seccomp do renderizador
+# Job exploratório (docs/manual/src/desenvolvimento/ci.md): o Landlock + seccomp do renderizador
 # funcionam DENTRO do sandbox do Flatpak (bwrap + seccomp do próprio Flatpak)?
 #
 # Não empacota nada ainda: compila e roda os testes de confinamento dentro de `flatpak run`

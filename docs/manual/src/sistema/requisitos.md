@@ -25,8 +25,7 @@ ABI 4 a 8 também são aceitos.
 
 ## Distribuições testadas
 
-Testadas em execução real pelo CI (GitHub Actions); a tabela vem do
-[relatório do CI](../apendices/engenharia.md#relatórios).
+Testadas em execução real pelo CI (GitHub Actions).
 
 | Ambiente | GTK / libadwaita / poppler | Resultado |
 |---|---|---|
