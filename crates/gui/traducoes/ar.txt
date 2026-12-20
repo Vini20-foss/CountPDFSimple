@@ -670,3 +670,9 @@ tr: كلمة المرور غير صحيحة
 
 pt: “{}” é protegido por senha.
 tr: «{}» محمي بكلمة مرور.
+
+pt: A senha tem caracteres que o leitor ainda não consegue usar (fora do alfabeto latino). Tente de novo.
+tr: تحتوي كلمة المرور على أحرف لا يستطيع القارئ استخدامها بعد (خارج الأبجدية اللاتينية). حاول مرة أخرى.
+
+pt: senha com caracteres não suportados
+tr: كلمة مرور بأحرف غير مدعومة

@@ -670,3 +670,9 @@ tr: 암호가 올바르지 않음
 
 pt: “{}” é protegido por senha.
 tr: “{}”은(는) 암호로 보호되어 있습니다.
+
+pt: A senha tem caracteres que o leitor ainda não consegue usar (fora do alfabeto latino). Tente de novo.
+tr: 암호에 아직 사용할 수 없는 문자(라틴 문자 이외)가 있습니다. 다시 시도하세요.
+
+pt: senha com caracteres não suportados
+tr: 지원되지 않는 문자가 포함된 암호

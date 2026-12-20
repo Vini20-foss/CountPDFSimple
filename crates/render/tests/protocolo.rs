@@ -629,3 +629,43 @@ fn senha_latin1_digitada_em_utf8_abre() {
     assert!(abriu(&r), "{r:?}");
     s.encerrar();
 }
+
+/// O poppler em uso é 26.05 ou mais novo: senha que o `g_convert` não converte para Latin-1
+/// derrubaria o renderizador, então ele a recusa com `ERRO_SENHA_NAO_SUPORTADA`.
+fn poppler_novo() -> bool {
+    // SAFETY: string estática do poppler, terminada em NUL.
+    let v = unsafe { std::ffi::CStr::from_ptr(poppler::ffi::poppler_get_version()) };
+    let v = v.to_string_lossy();
+    let mut p = v.split('.').map(|x| x.parse::<u32>().unwrap_or(0));
+    (p.next().unwrap_or(0), p.next().unwrap_or(0)) >= (26, 5)
+}
+
+const NAO_SUPORTADA: Resposta = Resposta::Erro {
+    codigo: protocolo::ERRO_SENHA_NAO_SUPORTADA,
+};
+
+#[test]
+fn senha_fora_do_latin1_abre_ou_e_recusada_sem_derrubar() {
+    // AES-256 aceita qualquer Unicode. Até o poppler 26.04 ela abre (a segunda tentativa vai em
+    // UTF-8); a partir do 26.05 o renderizador recusa antes de chamar o poppler, com código 8.
+    let mut s = Sessao::nova();
+    let r = s.abrir("senha-unicode-aes256.pdf", Some("日本語-пароль"));
+    if poppler_novo() {
+        assert_eq!(r, NAO_SUPORTADA);
+    } else {
+        assert!(abriu(&r), "{r:?}");
+    }
+    let r = s.abrir("senha-aes128.pdf", Some("日本"));
+    assert_eq!(
+        r,
+        if poppler_novo() {
+            NAO_SUPORTADA
+        } else {
+            PEDE_SENHA
+        }
+    );
+    // Latin-1 errada com acento: só "senha incorreta", nunca queda.
+    let r = s.abrir("senha-aes128.pdf", Some("çã"));
+    assert_eq!(r, PEDE_SENHA);
+    s.encerrar();
+}

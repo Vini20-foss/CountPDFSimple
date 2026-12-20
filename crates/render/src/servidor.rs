@@ -178,6 +178,9 @@ pub fn servir(sock: Canal) -> io::Result<()> {
                         )?;
                     }
                     Err(e) if e.matches(poppler::Error::Encrypted) => erro(&sock, id, ERRO_SENHA)?,
+                    Err(e) if e.matches(glib::ConvertError::IllegalSequence) => {
+                        erro(&sock, id, protocolo::ERRO_SENHA_NAO_SUPORTADA)?
+                    }
                     Err(_) => erro(&sock, id, ERRO_ABRIR)?,
                 }
             }

@@ -263,3 +263,37 @@ fn senha_so_de_dono_abre_sem_pedir_nada() {
     let r = abrir_dado("dono-aes256.pdf", None);
     assert!(abriu(&r), "{r:?}");
 }
+
+/// O poppler em uso é 26.05 ou mais novo: senha que o `g_convert` não converte para Latin-1
+/// derrubaria o renderizador, então ele a recusa com `ERRO_SENHA_NAO_SUPORTADA`.
+fn poppler_novo() -> bool {
+    // SAFETY: string estática do poppler, terminada em NUL.
+    let v = unsafe { std::ffi::CStr::from_ptr(poppler::ffi::poppler_get_version()) };
+    let v = v.to_string_lossy();
+    let mut p = v.split('.').map(|x| x.parse::<u32>().unwrap_or(0));
+    (p.next().unwrap_or(0), p.next().unwrap_or(0)) >= (26, 5)
+}
+
+const NAO_SUPORTADA: Resposta = Resposta::Erro {
+    codigo: protocolo::ERRO_SENHA_NAO_SUPORTADA,
+};
+
+#[test]
+fn senha_fora_do_latin1_abre_ou_e_recusada_sem_derrubar() {
+    let r = abrir_dado("senha-unicode-aes256.pdf", Some("日本語-пароль"));
+    if poppler_novo() {
+        assert_eq!(r, NAO_SUPORTADA);
+    } else {
+        assert!(abriu(&r), "{r:?}");
+    }
+    let r = abrir_dado("senha-aes128.pdf", Some("日本"));
+    assert_eq!(
+        r,
+        if poppler_novo() {
+            NAO_SUPORTADA
+        } else {
+            PEDE_SENHA
+        }
+    );
+    assert_eq!(abrir_dado("senha-aes128.pdf", Some("çã")), PEDE_SENHA);
+}

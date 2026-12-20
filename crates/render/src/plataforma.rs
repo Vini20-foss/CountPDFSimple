@@ -36,42 +36,110 @@ fn senha_em_c(
 /// Abre um documento **com senha** a partir dos bytes já lidos, pelo único caminho do
 /// poppler-glib que repete a tentativa de senha com segurança.
 ///
-/// O poppler-glib tenta a senha duas vezes: convertida para Latin-1 e, se falhar, como veio
-/// (UTF-8). Na segunda tentativa, `new_from_fd` reaproveita um fluxo cujo arquivo já foi fechado
-/// (24.02 e 26.12) e `new_from_bytes` derreferencia um ponteiro nulo (24.02): uma senha errada
-/// derrubaria o renderizador ou viraria "documento danificado". `new_from_stream` com um
+/// O poppler-glib tenta a senha duas vezes: convertida para Latin-1 (`g_convert`) e, se falhar,
+/// como veio (UTF-8). Na segunda tentativa, `new_from_fd` reaproveita um fluxo cujo arquivo já foi
+/// fechado (24.02 e 26.12) e `new_from_bytes` derreferencia um ponteiro nulo (24.02): uma senha
+/// errada derrubaria o renderizador ou viraria "documento danificado". `new_from_stream` com um
 /// `GMemoryInputStream` copia o fluxo com a própria referência e funciona nas duas versões.
+///
+/// Antes de chamar o poppler, [`conversao_segura`] garante que o `g_convert` dele não vai
+/// devolver nulo, o que a partir do 26.05 derruba o processo.
 fn abrir_com_senha(
     bytes: Vec<u8>,
     senha: &protocolo::Senha,
 ) -> Result<poppler::Document, glib::Error> {
-    let dados = glib::Bytes::from_owned(bytes);
     let c = senha_em_c(Some(senha))?;
-    let primeira = tentar_senha(&dados, ponteiro(&c));
-    drop(c);
-    match primeira {
-        Err(e) if e.matches(poppler::Error::Encrypted) => match senha_latin1_em_c(senha) {
-            Some(latin1) => tentar_senha(&dados, latin1.as_ptr().cast()),
-            None => Err(e),
-        },
-        outro => outro,
+    #[cfg(windows)]
+    preparar_conversao();
+    if !conversao_segura(senha.como_str()) {
+        return Err(glib::Error::new(
+            glib::ConvertError::IllegalSequence,
+            "senha fora do Latin-1 com este poppler",
+        ));
+    }
+    let dados = glib::Bytes::from_owned(bytes);
+    tentar_senha(&dados, ponteiro(&c))
+}
+
+/// Se entregar `senha` ao poppler-glib é seguro.
+///
+/// Ele converte a senha com `g_convert(…, "ISO-8859-1", "UTF-8")` e monta uma string C++ com o
+/// resultado. Até o 26.04, resultado nulo (conversão impossível) virava senha vazia e a segunda
+/// tentativa, em UTF-8, seguia normalmente; do 26.05 em diante é `std::string` de ponteiro nulo:
+/// exceção C++ atravessando a FFI e o renderizador abortado. A conversão só falha se a senha tiver
+/// caractere acima de U+00FF ou se o conversor não estiver disponível (ver [`preparar_conversao`]);
+/// as duas coisas são conferidas aqui, sem copiar a senha.
+fn conversao_segura(senha: &str) -> bool {
+    if poppler_tolera_conversao_nula() {
+        return true;
+    }
+    senha.chars().all(|ch| u32::from(ch) <= 0xFF) && conversor_latin1_funciona()
+}
+
+/// O conversor UTF-8 → ISO-8859-1 da GLib responde, testado com um texto fixo (nunca a senha).
+fn conversor_latin1_funciona() -> bool {
+    matches!(
+        glib::convert("ç".as_bytes(), "ISO-8859-1", "UTF-8"),
+        Ok((latin1, _)) if latin1.as_ref() == [0xE7]
+    )
+}
+
+/// Versão do poppler em execução anterior à 26.05 (ver [`conversao_segura`]).
+fn poppler_tolera_conversao_nula() -> bool {
+    // SAFETY: devolve uma string estática do poppler, terminada em NUL.
+    let versao = unsafe { std::ffi::CStr::from_ptr(poppler::ffi::poppler_get_version()) };
+    versao_anterior_a_26_05(&versao.to_string_lossy())
+}
+
+fn versao_anterior_a_26_05(versao: &str) -> bool {
+    let mut partes = versao.split('.').map(|p| p.parse::<u32>().ok());
+    match (partes.next().flatten(), partes.next().flatten()) {
+        (Some(maior), Some(menor)) => (maior, menor) < (26, 5),
+        // Formato desconhecido: assume o comportamento novo, que é o que exige cuidado.
+        _ => false,
     }
 }
 
-/// A mesma senha em Latin-1, para PDFs antigos (até AES-128), cuja senha é em bytes Latin-1
-/// (na prática, PDFDocEncoding). O poppler-glib tentaria essa conversão sozinho com o `iconv`,
-/// mas o `iconv` carrega módulos (`gconv`) que o confinamento não deixa ler nem executar; por
-/// isso ela é feita aqui. `None` quando não há o que tentar: senha só ASCII (a primeira
-/// tentativa já foi igual) ou com caractere fora do Latin-1.
-fn senha_latin1_em_c(senha: &protocolo::Senha) -> Option<zeroize::Zeroizing<Vec<u8>>> {
-    let texto = senha.como_str();
-    if texto.is_ascii() || texto.chars().any(|ch| u32::from(ch) > 0xFF || ch == '\0') {
-        return None;
+/// Deixa o conversor Latin-1 pronto antes do confinamento e diz se ele funciona.
+///
+/// Linux: a glibc lê a tabela de conversores (`gconv-modules.cache`) na primeira conversão e a
+/// mantém na memória; depois do Landlock esses arquivos não são mais legíveis. Uma conversão
+/// feita antes de confinar resolve sem abrir exceção no confinamento.
+///
+/// Windows: a GLib usa o `win_iconv`, que consulta `IsValidCodePage(28591)`; dentro do
+/// AppContainer LPAC essa consulta falha (o registro não é legível, erro 1009), mas `GetCPInfo`
+/// carrega a tabela NLS e a consulta seguinte passa a valer. O renderizador já nasce confinado,
+/// então isto roda antes de cada abertura com senha.
+pub fn preparar_conversao() -> bool {
+    #[cfg(windows)]
+    {
+        #[link(name = "kernel32")]
+        unsafe extern "system" {
+            fn GetCPInfo(codepage: u32, lpcpinfo: *mut std::ffi::c_void) -> i32;
+        }
+        const ISO_8859_1: u32 = 28591;
+        // CPINFO: MaxCharSize (u32), DefaultChar[2], LeadByte[12] = 18 bytes; 5 u32 cobrem.
+        let mut info = [0u32; 5];
+        // SAFETY: `info` tem 20 bytes, mais que os 18 do CPINFO.
+        unsafe { GetCPInfo(ISO_8859_1, info.as_mut_ptr().cast()) };
     }
-    let mut c = zeroize::Zeroizing::new(Vec::with_capacity(texto.len() + 1));
-    c.extend(texto.chars().map(|ch| u32::from(ch) as u8));
-    c.push(0);
-    Some(c)
+    conversor_latin1_funciona()
+}
+
+#[cfg(test)]
+mod testes_senha {
+    use super::*;
+
+    #[test]
+    fn versoes_do_poppler() {
+        assert!(versao_anterior_a_26_05("24.02.0"));
+        assert!(versao_anterior_a_26_05("26.04.0"));
+        assert!(!versao_anterior_a_26_05("26.05.0"));
+        assert!(!versao_anterior_a_26_05("26.11.0"));
+        assert!(!versao_anterior_a_26_05("27.01.0"));
+        assert!(!versao_anterior_a_26_05("lixo"));
+        assert!(!versao_anterior_a_26_05(""));
+    }
 }
 
 /// Uma tentativa por `new_from_stream`, com um fluxo novo sobre os mesmos bytes.
@@ -130,6 +198,9 @@ mod linux {
     /// fd por contrato (posição 3). Falha no confinamento encerra: o modo protocolo nunca roda
     /// sem Landlock/seccomp.
     pub fn iniciar(fd: i32) -> io::Result<Canal> {
+        // Antes de confinar: depois, a tabela de conversores não é mais legível. Se falhar, as
+        // senhas que dependem da conversão são recusadas com código próprio, sem derrubar nada.
+        super::preparar_conversao();
         if let Err(e) = confinamento::aplicar() {
             return Err(io::Error::other(format!("confinamento: {e}")));
         }

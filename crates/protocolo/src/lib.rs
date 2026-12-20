@@ -29,6 +29,10 @@ pub const MAX_SENHA: usize = 1024;
 /// Código de `Resposta::Erro` para "o documento pede senha, ou a senha está errada". Os outros
 /// códigos ficam no renderizador; este é compartilhado porque a GUI reage a ele (pede a senha).
 pub const ERRO_SENHA: u16 = 7;
+/// A senha tem caracteres que o poppler em uso não consegue receber com segurança (acima de
+/// U+00FF, ou conversor Latin-1 indisponível, a partir do poppler 26.05). Não é "senha errada":
+/// ela nem chegou a ser testada.
+pub const ERRO_SENHA_NAO_SUPORTADA: u16 = 8;
 
 /// Teto de página aceito do renderizador.
 pub const MAX_PAGINAS: u32 = 100_000;

@@ -670,3 +670,9 @@ tr: неверный пароль
 
 pt: “{}” é protegido por senha.
 tr: «{}» защищён паролем.
+
+pt: A senha tem caracteres que o leitor ainda não consegue usar (fora do alfabeto latino). Tente de novo.
+tr: Пароль содержит символы, которые программа пока не может использовать (вне латинского алфавита). Попробуйте ещё раз.
+
+pt: senha com caracteres não suportados
+tr: пароль с неподдерживаемыми символами

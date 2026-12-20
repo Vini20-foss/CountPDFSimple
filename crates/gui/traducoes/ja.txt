@@ -670,3 +670,9 @@ tr: パスワードが違います
 
 pt: “{}” é protegido por senha.
 tr: 「{}」はパスワードで保護されています。
+
+pt: A senha tem caracteres que o leitor ainda não consegue usar (fora do alfabeto latino). Tente de novo.
+tr: パスワードに、まだ使用できない文字（ラテン文字以外）が含まれています。もう一度お試しください。
+
+pt: senha com caracteres não suportados
+tr: サポートされていない文字を含むパスワード

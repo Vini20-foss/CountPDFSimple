@@ -12,6 +12,7 @@ e **nunca** carrega texto do PDF.
 | 5 | bitmap | falha ao criar ou selar o memfd do bitmap |
 | 6 | resposta acima do teto | resposta maior que 64 KiB (por exemplo, busca numa página gigante) |
 | 7 | senha necessária ou incorreta | PDF protegido por senha de usuário; a interface pede a senha em vez de mostrar o código |
+| 8 | senha não suportada | a senha tem caracteres fora do alfabeto latino (acima de U+00FF) e o poppler é 26.05 ou mais novo; ela não chega a ser testada, e a interface pede de novo com outra mensagem |
 
 Um erro não derruba o renderizador: o documento continua aberto para os próximos pedidos.
 

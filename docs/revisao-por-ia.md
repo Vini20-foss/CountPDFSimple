@@ -86,8 +86,13 @@ no Windows e no motor eSpeak). `crates/render/src/javascript.rs` proíbe `unsafe
     status, telemetria, relato, argv, env ou disco. Erro 7 (`ERRO_SENHA`) só para
     `poppler::Error::Encrypted`. Linux: `PR_SET_DUMPABLE=0` na GUI ao receber senha. Com senha o
     renderizador abre pela memória com `new_from_stream` (as versões `from_fd` e `from_bytes` do
-    poppler-glib têm falhas no segundo intento de senha); a variante Latin-1 é gerada em Rust
-    porque o `iconv`/gconv não é legível sob o Landlock.
+    poppler-glib têm falhas no segundo intento de senha). Do poppler 26.05 em diante,
+    `poppler_password_to_latin1` faz `std::string{nullptr}` quando o `g_convert` falha (exceção
+    C++ pela FFI → abort): `conversao_segura` confere versão, caracteres ≤ U+00FF e conversor
+    funcionando antes da chamada, e devolve o erro 8 (`ERRO_SENHA_NAO_SUPORTADA`). O conversor é
+    aquecido antes do Landlock (glibc guarda o `gconv-modules.cache`) e, no Windows, com
+    `GetCPInfo(28591)` (o `IsValidCodePage` do `win_iconv` falha no LPAC). Nunca entregar ao
+    poppler bytes que não sejam UTF-8 válido.
 
 ## 5. Como foi verificado (e como reproduzir)
 

@@ -148,8 +148,10 @@ par de sockets sem nome; no Windows, um pipe anônimo herdado só pelo renderiza
   erros o leitor desiste;
 - no Linux, ao receber uma senha, a interface se marca como não depurável: outros programas do
   usuário deixam de poder ler a memória dela (e o sistema não grava `core dump` dela);
-- a conversão para o formato de senha dos PDFs antigos (Latin-1) é feita pelo próprio leitor, sem
-  abrir exceções no confinamento.
+- a conversão da senha para o formato dos PDFs antigos (Latin-1) é preparada **antes** do
+  confinamento (Linux) ou logo antes de abrir (Windows), sem abrir exceções nas trancas;
+- a partir do poppler 26.05, uma senha que não pode ser convertida derruba o poppler; o leitor
+  confere isso antes e recusa a senha com uma mensagem própria, em vez de deixar o processo cair.
 
 O que fica de fora está em [Limites conhecidos](#4-limites-conhecidos).
 
@@ -196,6 +198,7 @@ O que **não** está resolvido, dito sem rodeios:
 | Cópias da senha dentro do poppler | o renderizador (confinado, sem rede) guarda cópias internas da senha enquanto o documento está aberto; elas somem quando ele encerra |
 | Senha e memória de troca (swap) | as cópias do leitor são apagadas ao fechar, mas não são travadas na RAM; o sistema pode ter levado alguma ao swap antes disso |
 | Windows: processo da interface sem trava extra | no Linux a interface fica impossível de depurar por outros programas do usuário depois de receber uma senha; no Windows, um programa com os mesmos privilégios ainda pode ler a memória dela |
+| Senhas fora do alfabeto latino | com poppler 26.05 ou mais novo (Windows, Flatpak, Arch) senhas com caracteres acima de U+00FF não são aceitas, por uma falha do poppler; com versões anteriores (Debian, Ubuntu) funcionam |
 | Restrições do dono (imprimir, copiar) | como em outros leitores livres, não são impostas; elas não são proteção real, porque o arquivo abre sem senha |
 
 ## 5. Encontrou um problema?

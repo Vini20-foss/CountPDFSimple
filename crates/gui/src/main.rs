@@ -150,6 +150,8 @@ struct Documento {
 enum FalhaAbertura {
     /// O documento pede senha, ou a senha dada está errada.
     Senha,
+    /// A senha tem caracteres que este renderizador não consegue usar (código 8).
+    SenhaNaoSuportada,
     Outra(String),
 }
 
@@ -884,6 +886,10 @@ fn iniciar(
         Ok((Resposta::Erro { codigo }, _)) if codigo == protocolo::ERRO_SENHA => {
             encerrar(&mut filho);
             return Err(FalhaAbertura::Senha);
+        }
+        Ok((Resposta::Erro { codigo }, _)) if codigo == protocolo::ERRO_SENHA_NAO_SUPORTADA => {
+            encerrar(&mut filho);
+            return Err(FalhaAbertura::SenhaNaoSuportada);
         }
         Ok((Resposta::Erro { codigo }, _)) => {
             encerrar(&mut filho);
@@ -2222,7 +2228,14 @@ impl Tela {
             }
             Err(FalhaAbertura::Senha) if tentativa < MAX_TENTATIVAS_SENHA => {
                 self.status.set_text("");
-                self.pedir_senha(caminho, base, tentativa);
+                self.pedir_senha(caminho, base, tentativa, false);
+            }
+            Err(FalhaAbertura::SenhaNaoSuportada) if tentativa < MAX_TENTATIVAS_SENHA => {
+                self.status.set_text("");
+                self.pedir_senha(caminho, base, tentativa, true);
+            }
+            Err(FalhaAbertura::SenhaNaoSuportada) => {
+                self.falhar_abertura(idioma::t("senha com caracteres não suportados").into());
             }
             Err(FalhaAbertura::Senha) => {
                 self.falhar_abertura(idioma::t("senha incorreta").into());
@@ -2248,8 +2261,19 @@ impl Tela {
     /// Diálogo de senha do documento. A senha fica num `GtkPasswordEntry` (memória segura do
     /// GTK, sem copiar nem recortar), é lida direto para uma [`protocolo::Senha`] e o campo é
     /// esvaziado em seguida. Ela nunca vai para o status, a telemetria, o relato nem o disco.
-    fn pedir_senha(self: &Rc<Self>, caminho: PathBuf, base: String, tentativa: u32) {
-        let corpo = if tentativa == 0 {
+    fn pedir_senha(
+        self: &Rc<Self>,
+        caminho: PathBuf,
+        base: String,
+        tentativa: u32,
+        nao_suportada: bool,
+    ) {
+        let corpo = if nao_suportada {
+            idioma::t(
+                "A senha tem caracteres que o leitor ainda não consegue usar (fora do alfabeto latino). Tente de novo.",
+            )
+            .to_owned()
+        } else if tentativa == 0 {
             idioma::tf("“{}” é protegido por senha.", &[&base])
         } else {
             idioma::tf("Senha incorreta para “{}”. Tente de novo.", &[&base])

@@ -670,3 +670,9 @@ tr: wrong password
 
 pt: “{}” é protegido por senha.
 tr: “{}” is password-protected.
+
+pt: A senha tem caracteres que o leitor ainda não consegue usar (fora do alfabeto latino). Tente de novo.
+tr: The password has characters the reader can't use yet (outside the Latin alphabet). Try again.
+
+pt: senha com caracteres não suportados
+tr: password with unsupported characters

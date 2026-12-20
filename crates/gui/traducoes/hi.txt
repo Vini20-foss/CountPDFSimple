@@ -670,3 +670,9 @@ tr: गलत पासवर्ड
 
 pt: “{}” é protegido por senha.
 tr: “{}” पासवर्ड से सुरक्षित है।
+
+pt: A senha tem caracteres que o leitor ainda não consegue usar (fora do alfabeto latino). Tente de novo.
+tr: पासवर्ड में ऐसे अक्षर हैं जिनका उपयोग रीडर अभी नहीं कर सकता (लैटिन वर्णमाला से बाहर)। फिर से प्रयास करें।
+
+pt: senha com caracteres não suportados
+tr: असमर्थित अक्षरों वाला पासवर्ड
