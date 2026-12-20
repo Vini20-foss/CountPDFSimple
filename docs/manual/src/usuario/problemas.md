@@ -6,7 +6,8 @@
 | `cps: command not found` | `~/.local/bin` fora do `PATH` | use `~/.local/bin/cps` ou o menu de aplicativos |
 | a primeira abertura depois de instalar ou atualizar demora alguns segundos | o Windows verifica os arquivos novos e prepara o renderizador isolado | é normal e acontece uma vez; veja [Instalação](instalacao.md#a-primeira-abertura-demora-alguns-segundos) |
 | "o renderizador não respondeu em 60 s" na primeira abertura | computador muito ocupado durante essa preparação | abra o documento de novo |
-| a janela não abre | já existe uma janela aberta | a segunda chamada só traz a primeira para a frente |
+| a janela não abre | já existe uma janela aberta | a segunda chamada só traz a primeira para a frente (Linux) |
+| Windows: abrir um PDF com o leitor já aberto abre outra janela | a instância única do GTK depende do D-Bus, que o Windows não tem | é esperado; cada janela tem o próprio renderizador confinado |
 | "documento recusado (código 1)" | PDF corrompido | tente outra cópia do arquivo |
 | "senha incorreta" depois de várias tentativas | cinco senhas erradas seguidas | abra o documento de novo; confira maiúsculas e o teclado (o ícone de olho mostra o que foi digitado) |
 | "arquivo de N bytes excede o limite" | arquivo acima de 512 MiB | limite fixo desta versão |

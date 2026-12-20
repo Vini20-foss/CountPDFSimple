@@ -169,7 +169,8 @@ Ordem aproximada de importância.
 14. **Senha em memória fora do nosso controle:** cópias internas do poppler (`GooString`) no
     renderizador confinado; buffers Rust não travados com `mlock` (swap); no Windows a GUI não
     endurece a DACL do próprio processo, então outro processo do mesmo usuário pode lê-la. O
-    caminho Windows foi só compilado em cruzamento aqui; precisa de teste na VM.
+    caminho Windows foi validado na VM com o binário instalado (renderizador confinado e
+    interface); o teste de memória com Process Explorer ainda não foi registrado.
 
 ## 7. Como trata dados sensíveis
 
