@@ -254,3 +254,203 @@ número passou a ser o handle novo. Não era defeito do transporte. Regra: prova
 handle entre **dois processos** (como no uso real; no CI, um `ping` filho); nunca concluir algo
 a partir de números de handle reaproveitados no próprio processo, que os testes paralelos também
 alocam.
+
+
+## EP-CPS-34 estação de janelas com nome negada ao usuário comum — CONTORNADO (14/12)
+`CreateWindowStationW("CountPDFSimple-…")` devolveu acesso negado fora de serviço. Com nome nulo o
+Windows cria uma estação com nome gerado; `GetUserObjectInformationW(UOI_NAME)` lê o nome de volta
+para montar `estação\desktop` no `STARTUPINFO`. `WINSTA_ALL_ACCESS` não existe no windows-sys
+0.61: definido local (0x37F). Para trocar de estação, a GUI usa `SetProcessWindowStation` sob um
+`Mutex` estático e volta logo em seguida.
+
+## EP-CPS-35 bloqueio de win32k mata o renderizador ao carregar — CONFIRMADO (14/12)
+Com `MITIGACAO_SEM_WIN32K` o processo morre com 0xC0000142 (DLL não inicializou): GLib e cairo
+importam `user32`. Regra: não ligar; a estação/desktop própria cobre tela, teclado e janelas. O
+mesmo código 0xC0000142 aparece no fork do Git Bash da ferramenta nesta máquina (EP-CPS-36): não
+confundir os dois.
+
+## EP-CPS-36 Git Bash da ferramenta falha com fork 0xC0000142 — CONTORNADO (13/12)
+Rodar scripts por `C:\msys64\usr\bin\bash.exe -l script.sh` com `MSYSTEM=UCRT64` e
+`CHERE_INVOKING=1`. O bash do MSYS converte `/grant` do `icacls` em caminho: `icacls` só pelo
+PowerShell.
+
+## EP-CPS-37 executável de debug aberto fora do MSYS2 enche a tela de erros — CONFIRMADO (14/12)
+`Start-Process target\debug\cps.exe` sem `C:\msys64\ucrt64\bin` no `PATH` fez o carregador abrir
+uma caixa "reinstale o programa" por DLL ausente, na tela do usuário. Regras: na bancada, abrir só
+pelo bash do MSYS2 (`nohup ./target/debug/cps.exe … &`); para testar um pacote sem saber se está
+completo, conferir as importações estaticamente (`objdump -p`) antes de executar e, se executar,
+herdar `SetErrorMode(SEM_FAILCRITICALERRORS)` do processo pai, para a falha virar código de saída
+(0xC0000135) em vez de janela.
+
+## EP-CPS-38 teste de representação em pipe: servidor precisa ler antes — CONFIRMADO (14/12)
+`ImpersonateNamedPipeClient` falha com 1368 até o servidor ler algo do cliente. O teste que prova
+que o `File::open` padrão do std deixa o servidor representar (nível ≥ 2) faz o cliente escrever
+um byte; com `SECURITY_SQOS_PRESENT|SECURITY_ANONYMOUS` a representação fica anônima. Pipe só de
+entrada travava o teste: servidor em `PIPE_ACCESS_DUPLEX`.
+
+## EP-CPS-39 recursão de fonte Type3 derruba o poppler — ABERTO, CONTIDO (14/12, R-45)
+Uma glifo Type3 que desenha a si mesmo estoura a pilha (0xC0000005). Pilha de 8 MiB só adiou a
+queda para 19 s, e foi revertida. Contido: morre o renderizador confinado, a GUI marca `vivo=false`
+e pede para reabrir, sem laço de reinício. Correção real é no poppler (limite de profundidade).
+
+## EP-CPS-40 poppler não conta anexo preso a anotação — CORRIGIDO (15/12)
+`n_attachments()` só lê a árvore `EmbeddedFiles`; um `.cmd` numa anotação `FileAttachment`
+passava como 0 anexos e sem aviso. O detector próprio procura os nomes (também em object streams
+e com `#xx`), e o servidor usa o maior dos dois. Caso `anexo-cmd-em-anotacao` do teste hostil
+agora exige `anexos≥1`; `video-*` exige `midia=true`.
+
+## EP-CPS-41 soma com valor do usuário estoura em teste extremo — CORRIGIDO (15/12)
+`ajustar_intervalo(i64::MAX)` fazia `i64 + i64::MAX` e entrava em pânico (debug). Regra: valores
+vindos de fora (teclas repetidas, preferências, protocolo) somam com `saturating_*` e só depois
+limitam; o teste de entradas absurdas pegou antes de chegar ao usuário.
+
+## EP-CPS-42 nada protegia a pasta do programa contra malware sem privilégio — CORRIGIDO no código (15/12)
+Achado no levantamento do instalador: das medidas 1–6 do modelo de ameaça só a 5 existia. Uma
+cópia em pasta gravável, `GIO_EXTRA_MODULES` no ambiente do usuário ou uma DLL plantada no
+diretório atual levariam código de terceiros para dentro do `cps.exe`. Regra: a pasta do programa
+é a fronteira; ambiente e diretório atual são do atacante.
+
+## EP-CPS-43 .ico com PNG nos tamanhos pequenos vira ruído — CORRIGIDO (15/12)
+O Windows aceita PNG em qualquer entrada do .ico desde o Vista, mas o `System.Drawing` (e outros
+leitores) só reconhecem PNG na de 256 px e leem as outras como bitmap: o ícone de 32 px saiu como
+ruído colorido. Regra: bitmap de 32 bits (DIB com máscara AND zerada) até 128 px e PNG só em
+256 px; conferir abrindo o .ico em 16, 32 e 48 px e olhando a imagem, não só o tamanho.
+
+## EP-CPS-44 `$PSScriptRoot` vazio nos valores padrão do `param` — CONTORNADO (15/12)
+No Windows PowerShell 5.1, rodando com `-File`, `Join-Path $PSScriptRoot …` no valor padrão de um
+parâmetro falhou com "cadeia de caracteres vazia". Regra: deixar o parâmetro vazio e resolver o
+padrão no corpo do script.
+
+## EP-CPS-45 módulo do GdkPixbuf desnecessário levava um parser inteiro para a GUI — DECIDIDO (15/12)
+O `loaders.cache` do MSYS2 lista 14 formatos; o leitor só precisa de PNG. O GTK 4.24 desenha os
+ícones simbólicos SVG sem o módulo SVG (conferido na tela, com `PATH` limpo). Regra: cada módulo
+carregável entra no pacote só depois de provado necessário; o pacote é conferido estaticamente
+(`objdump -p`) antes de qualquer execução.
+
+## EP-CPS-46 "Abrir com" não aparecia: `ValueType: none` no Inno não cria valor — CORRIGIDO (15/12)
+Instalação real: a chave `CountPDFSimple.PDF` e o `RegisteredApplications` existiam, mas em
+`.pdf\OpenWithProgids` só havia o do Edge. A entrada do `.iss` com `ValueType: none` cria a
+chave, não o valor. O Windows exige um valor com o nome do ProgID (texto vazio, como o do Edge).
+Regra: `ValueType: string; ValueData: ""`; o `conferir-instalacao.ps1` acusa a falta.
+
+## EP-CPS-47 leitor aberto pelo fim do instalador rodava como administrador e travava — CONTIDO (15/12)
+Relato do mantenedor: "Abrir agora" no fim do instalador abriu o leitor elevado, e ele fechou ao
+abrir um PDF, sem mensagem e sem rastro (programa de janela, sem console; a telemetria não
+registrou a sessão). Causa exata não reproduzida (exige UAC). Contido em três frentes: o
+instalador não oferece mais abrir no fim; elevado, o leitor recusa abrir documento com mensagem
+clara (`instalacao::RECUSA_ELEVADO`); pânico ou fechamento inesperado agora ficam registrados
+(`falha.rs`: `ultima-falha.txt` higienizado e marca de sessão) e aparecem no início seguinte com
+Relatar problema. Regra: programa de janela precisa de um caminho para a falha chegar ao usuário.
+
+## EP-CPS-48 frases montadas por pedaços não se traduzem — CORRIGIDO (15/12)
+O aviso de conteúdo ativo juntava itens com " e " ("arquivos anexados e vídeo ou áudio") dentro
+de uma frase-modelo. Em outra língua a ordem, a conjunção e a concordância mudam. Regra: cada
+caso vira uma frase inteira no catálogo; valores só entram por `{}` e nunca palavras soltas.
+
+## EP-CPS-49 extrator de frases perdia literal na linha seguinte ao `t(` — CORRIGIDO (15/12)
+Depois do `cargo fmt`, chamadas longas ficam `t(\n    "…"`. A primeira versão do leitor de marcas
+exigia aspas logo depois do parêntese e achou 129 de 165 frases; o teste de catálogo passaria
+com frases sem tradução. Regra: o leitor pula espaço e quebra de linha, e tem teste próprio com
+esse formato.
+
+## EP-CPS-50 queda nativa sem rastro — DIAGNÓSTICO ADICIONADO (15/12)
+O leitor instalado fechou ao abrir um PDF e deixou só a marca de sessão: o gancho de pânico não
+vê falha em C (acesso inválido numa DLL do GTK, `g_error` que chama `abort`), o programa de
+janela não tem console para o stderr do GLib, e nesta máquina o serviço de relatório de erros
+do Windows (WerSvc) está desativado, então nem o Visualizador de Eventos registra. Regra: todo
+caminho de morte do processo precisa gravar algo local — pânico (gancho), exceção nativa
+(filtro de exceção não tratada) e erro fatal do GLib (writer de log) — com teste que derruba um
+processo filho de verdade. Causa da queda ainda em aberto (radar R-54).
+
+## EP-CPS-51 trabalho lento na thread da interface + prazo curto no primeiro início — CORRIGIDO (15/12)
+`abrir()` subia o renderizador e esperava o `Abrir` na thread do GTK, com o mesmo prazo de 10 s
+dos pedidos comuns. Quente, leva 0,4 s; logo depois de instalar (disco frio, antivírus olhando
+DLLs novas, fontconfig sem cache no contêiner) passou de 10 s: janela congelada, renderizador
+morto pelo vigia e só "pipe finalizado" na tela. Parecia queda e foi tratado como queda duas
+vezes (EP-CPS-47, EP-CPS-50). Regras: nada que espere outro processo roda na thread da
+interface; o primeiro pedido tem prazo próprio; quando o vigia mata, a mensagem diz que foi o
+prazo. Lição de diagnóstico: pedir para deixar a janela aberta e ler o rodapé valeu mais que
+qualquer registro.
+
+Explicação ao usuário (18/12): aviso na barra de status depois de 4 s de abertura, aquecimento do
+renderizador (`--sonda nada`) quando o leitor abre sem documento, e seção no manual
+(usuario/instalacao.md, "A primeira abertura demora alguns segundos").
+## EP-CPS-52 alfabeto sem fonte no Windows e ideograma com desenho misturado — CORRIGIDO (16/12)
+Catálogo certo, tela errada: o Pango do Windows não faz a mesma troca automática de fonte que o
+fontconfig faz no Linux. Hindi saiu em quadradinhos; no chinês a Segoe UI puxou ideogramas de
+uma fonte japonesa (vínculo do Windows) e só os simplificados vieram de outra. `gtk-font-name`
+é ignorado (o libadwaita fixa a fonte no CSS). Regra: lista explícita de fontes por idioma em CSS
+de prioridade de usuário, fonte do idioma antes da Segoe UI nos ideogramas, e conferir cada
+idioma NA TELA, não só o catálogo. Lição: `catalogos_completos` prova que a frase existe, não
+que ela aparece.
+
+## EP-CPS-53 tradução literal de termo ambíguo — CORRIGIDO (16/12)
+Revisão por volta ao português achou termos certos no dicionário e errados na interface:
+"Escura" (tema) como "profunda" no hindi, "Ajuste de visão" como "correção da visão" em quatro
+idiomas, "Miniaturas" igual a "Pré-visualização" no coreano, e عرض no árabe valendo por três
+palavras. Regra: termos de interface seguem o vocabulário do próprio Windows naquele idioma
+(Claro/Escuro, miniatura, apresentação) e a palavra ambígua ganha complemento.
+## EP-CPS-54 espera sem resposta pendente — CORRIGIDO (16/12)
+Copiar (e o novo Ler em voz alta) esperava o texto sempre que havia seleção (`id_selecao != 0`)
+e o texto estava vazio. Numa área sem texto a resposta já tinha chegado vazia, e a barra ficava
+em "extraindo texto selecionado…" para sempre. Achado testando a voz com um PDF só de desenho.
+Regra: esperar só por resposta que ainda não chegou (`selecao_respondida`); vazio respondido é
+"nenhum texto na área selecionada".
+## EP-CPS-55 ciclo de referência entre diálogo e fecho segura o renderizador — CORRIGIDO (18/12)
+Na pré-visualização de impressão, o botão Imprimir guardava `dialogo.clone()` e o `Rc<Sessao>`:
+diálogo → botão → fecho → diálogo. Fechar (Cancelar, X, Esc) não soltava nada: o renderizador
+da impressão seguia vivo e as prévias (1,1 GB no teste) ficavam na memória da janela, somando a
+cada abertura. Medido no app instalado: 2 aberturas = 3 renderizadores e 2,16 GB. Regra: fecho
+ligado a um widget guarda o widget-pai por `downgrade()`; recurso caro fica numa vaga
+(`Rc<RefCell<Option<_>>>`) esvaziada no sinal `closed`.
+## EP-CPS-56 pré-visualização sem teto por documento — CORRIGIDO (18/12)
+Toda página virava prévia de 420 px de largura, sem limite de altura nem de quantidade. Um PDF
+de 6,5 KB com 40 páginas de 20 × 780 pt pôs 420 × 16 380 px (27,5 MB) por página: +1 GB na
+janela (não confinada) em 6 s; com 300 páginas estoura uma máquina de 8 GB (o protocolo aceita
+até 100 000). Com essa altura, os botões do diálogo também pararam de receber clique (só Esc
+fechava). Regra: tudo o que a janela guarda por página tem teto por página **e** por documento.
+## EP-CPS-57 renderizador da impressão na thread da interface — CORRIGIDO (18/12)
+Mesmo padrão do EP-CPS-51, num lugar que ficou de fora: a prévia pedia as páginas num
+`idle_add` síncrono, com prazo de 60 s. Uma página lenta (XObjects aninhados, 4 KB) deixou a
+janela "Não respondendo" por 60 s. Regra: nenhum `trocar` na thread da interface fora do
+`draw-page` do GTK (que é síncrono por contrato).
+## EP-CPS-58 handle duplicado divide a posição de leitura — CORRIGIDO (18/12)
+O renderizador que sobe no lugar de um que morreu recebia o mesmo `File`; o handle duplicado
+para outro processo divide a posição de leitura com o original, que o anterior deixou no fim:
+"documento recusado (código 1)". Regra: voltar o arquivo ao início antes de entregar o mesmo
+handle a outro renderizador.
+## EP-CPS-59 número com número em idioma RTL troca de lugar — CORRIGIDO (18/12)
+O contador "1 / 4" só tem números e "/", que o algoritmo bidi trata como sem direção forte. Num
+parágrafo da direita para a esquerda (interface em árabe) a sequência sai "4 / 1", e parece a
+página 4 de 1. Os testes de tradução não pegam (a frase nem passa pelo catálogo); apareceu numa
+captura de tela. Regra: texto montado só com números e pontuação vai por `idioma::contador` ou
+outro isolamento LTR (U+2066 … U+2069); conferir cada tela nova também em árabe.
+
+## EP-CPS-60 renderizador criado em thread que termina (Linux) — CORRIGIDO (19/12)
+A correção do EP-CPS-51 subiu o renderizador numa thread descartável. No Linux ele pede
+`PR_SET_PDEATHSIG` (SIGKILL) e o kernel chama de "pai" a **thread** que fez o fork, não o
+processo: a thread terminava logo depois do `Abrir`, o renderizador levava SIGKILL e o primeiro
+tile falhava com "enviar: Broken pipe" — página em branco em todo documento. A versão Windows
+(sem PDEATHSIG; o job object amarra ao processo) não mostrava nada; os testes de unidade também
+não (só a GUI de verdade abre por essa thread). Achado num teste de fumaça com Xvfb. Regra: a
+thread que cria um renderizador vive tanto quanto ele (no documento, ela mesma atende os pedidos:
+`Trabalho::servir`); conferir a GUI real no Linux depois de mexer em thread ou processo.
+
+## EP-CPS-61 cursor de mão some no Windows — CORRIGIDO (19/12)
+O modo mão pedia os cursores `grab`/`grabbing` pelo nome. No Linux o tema de cursores tem os dois; no
+Windows o pacote não leva tema de cursores e o GDK só mapeia nomes com par nativo (`pointer` →
+IDC_HAND, `move` → IDC_SIZEALL): `grab` caía num cursor genérico e o modo mão não parecia mão.
+Achado pelo usuário no app instalado. Regra: no Windows, cursor sem `IDC_*` equivalente é
+desenhado pelo próprio leitor (`cursor.rs`, cairo → textura, nome de reserva).
+
+## EP-CPS-62 GUI em Wayland abria conexão X11 (Xwayland) — REAPLICADO NO PORTE (19/12)
+No branch portado (base 79ecde8) o `main.rs` não tinha o isolamento que existia só na `main`
+local do usuário (commit local `2a4cf2e`, nunca enviado ao GitHub). Em sessão
+Wayland com ICD Vulkan da NVIDIA, `DISPLAY` fazia o Vulkan abrir X11 mesmo com a janela Wayland.
+Regra restaurada: em Linux com `WAYLAND_DISPLAY`, remover `DISPLAY`/`XAUTHORITY` e fixar
+`GDK_BACKEND=wayland` antes de qualquer thread; `CPS_PERMITIR_X11=1` desliga. Guardado por
+`cfg(target_os = "linux")`; teste `sessao_wayland_isola_do_x11_salvo_liberacao_explicita`.
+A numeração antiga na main local era EP-CPS-24, que aqui é outro achado (detecção de JS), e o
+EP-CPS-61 já era o cursor do modo mão: por isso EP-CPS-62.
+Efeito colateral: `scripts/capturas.sh` (Xvfb, `GDK_BACKEND=x11`) passa a tirar `WAYLAND_DISPLAY`
+do ambiente, senão o app abria na sessão Wayland de quem roda o script em vez do Xvfb.

@@ -13,3 +13,5 @@ fuzz/corpus
 /poppler.tar.xz
 /dist
 /capturas/
+/relatorio-vm/
+__pycache__/

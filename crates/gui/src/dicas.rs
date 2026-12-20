@@ -20,6 +20,8 @@ use gtk::glib;
 use gtk::prelude::*;
 use gtk4 as gtk;
 
+use crate::idioma::{n_, t};
+
 /// Rastro de eventos das dicas no stderr, só com `CPS_DEPURAR_DICAS=1` (nomes de evento, id da
 /// dica e coordenadas; nada do documento). Serve para diagnosticar backends (Win32, X11) no CI.
 fn depurar(evento: &str, dica: &Dica, detalhe: std::fmt::Arguments<'_>) {
@@ -55,121 +57,129 @@ impl Dica {
     /// Texto do rótulo rápido e da descrição acessível (leitores de tela).
     pub fn rotulo(&self) -> String {
         match self.atalho {
-            Some(atalho) => format!("{} ({atalho})", self.titulo),
-            None => self.titulo.to_string(),
+            Some(atalho) => format!("{} ({atalho})", t(self.titulo)),
+            None => t(self.titulo).to_string(),
         }
     }
 }
 
 pub const ABRIR: Dica = Dica {
     id: "abrir",
-    titulo: "Abrir PDF",
-    funcao: "Escolhe um arquivo PDF do computador para ler.",
-    como: "Clique e selecione o arquivo na janela que aparecer.",
+    titulo: n_("Abrir PDF"),
+    funcao: n_("Escolhe um arquivo PDF do computador para ler."),
+    como: n_("Clique e selecione o arquivo na janela que aparecer."),
     atalho: Some("Ctrl+O"),
     regiao: false,
 };
 pub const ANTERIOR: Dica = Dica {
     id: "anterior",
-    titulo: "Página anterior",
-    funcao: "Volta uma página no documento.",
-    como: "Clique, ou use a seta para a esquerda do teclado.",
+    titulo: n_("Página anterior"),
+    funcao: n_("Volta uma página no documento."),
+    como: n_("Clique, ou use a seta para a esquerda do teclado."),
     atalho: Some("←"),
     regiao: false,
 };
 pub const PROXIMA: Dica = Dica {
     id: "proxima",
-    titulo: "Próxima página",
-    funcao: "Avança uma página no documento.",
-    como: "Clique, ou use a seta para a direita do teclado.",
+    titulo: n_("Próxima página"),
+    funcao: n_("Avança uma página no documento."),
+    como: n_("Clique, ou use a seta para a direita do teclado."),
     atalho: Some("→"),
     regiao: false,
 };
 pub const MODO_MAO: Dica = Dica {
     id: "modo_mao",
-    titulo: "Modo mão",
-    funcao: "Alterna entre mover a página e selecionar texto.",
-    como: "Ligado, arraste para mover a página. Desligado, arraste sobre o texto para selecionar.",
+    titulo: n_("Modo mão"),
+    funcao: n_("Alterna entre mover a página e selecionar texto."),
+    como: n_(
+        "Ligado, arraste para mover a página. Desligado, arraste sobre o texto para selecionar.",
+    ),
     atalho: None,
     regiao: false,
 };
 pub const COPIAR: Dica = Dica {
     id: "copiar",
-    titulo: "Copiar texto",
-    funcao: "Copia o texto selecionado para colar em outro programa.",
-    como: "Arraste sobre o texto da página para selecioná-lo e clique aqui.",
+    titulo: n_("Copiar texto"),
+    funcao: n_("Copia o texto selecionado para colar em outro programa."),
+    como: n_("Arraste sobre o texto da página para selecioná-lo e clique aqui."),
     atalho: Some("Ctrl+C"),
     regiao: false,
 };
 pub const PAGINA: Dica = Dica {
     id: "pagina",
-    titulo: "Ir para a página",
-    funcao: "Mostra a página atual e leva você a qualquer outra.",
-    como: "Digite o número da página e pressione Enter. Home e End vão à primeira e à última.",
+    titulo: n_("Ir para a página"),
+    funcao: n_("Mostra a página atual e leva você a qualquer outra."),
+    como: n_("Digite o número da página e pressione Enter. Home e End vão à primeira e à última."),
     atalho: None,
     regiao: false,
 };
 pub const ZOOM_MENOS: Dica = Dica {
     id: "zoom_menos",
-    titulo: "Diminuir zoom",
-    funcao: "Afasta a página para ver mais conteúdo de uma vez.",
-    como: "Clique, ou segure Ctrl e gire a roda do mouse para baixo.",
+    titulo: n_("Diminuir zoom"),
+    funcao: n_("Afasta a página para ver mais conteúdo de uma vez."),
+    como: n_("Clique, ou segure Ctrl e gire a roda do mouse para baixo."),
     atalho: Some("Ctrl+−"),
     regiao: false,
 };
 pub const ZOOM_MAIS: Dica = Dica {
     id: "zoom_mais",
-    titulo: "Aumentar zoom",
-    funcao: "Aproxima a página para ler detalhes.",
-    como: "Clique, ou segure Ctrl e gire a roda do mouse para cima.",
+    titulo: n_("Aumentar zoom"),
+    funcao: n_("Aproxima a página para ler detalhes."),
+    como: n_("Clique, ou segure Ctrl e gire a roda do mouse para cima."),
     atalho: Some("Ctrl++"),
     regiao: false,
 };
 pub const AJUSTAR: Dica = Dica {
     id: "ajustar",
-    titulo: "Ajustar à largura",
-    funcao: "Faz a página ocupar toda a largura da janela.",
-    como: "Clique uma vez. Para voltar ao tamanho real, use Ctrl+0.",
+    titulo: n_("Ajustar à largura"),
+    funcao: n_("Faz a página ocupar toda a largura da janela."),
+    como: n_("Clique uma vez. Para voltar ao tamanho real, use Ctrl+0."),
     atalho: None,
     regiao: false,
 };
 pub const PAINEL: Dica = Dica {
     id: "painel",
-    titulo: "Painel lateral",
-    funcao: "Mostra as miniaturas das páginas e a busca no documento.",
-    como: "Clique para abrir ou fechar. Ctrl+F abre o painel já na busca.",
+    titulo: n_("Painel lateral"),
+    funcao: n_("Mostra as miniaturas das páginas e a busca no documento."),
+    como: n_("Clique para abrir ou fechar. Ctrl+F abre o painel já na busca."),
     atalho: Some("Ctrl+B"),
     regiao: false,
 };
 pub const MENU: Dica = Dica {
     id: "menu",
-    titulo: "Mais opções",
-    funcao: "Reúne a lista de atalhos, informações do programa e as dicas.",
-    como: "Clique para abrir o menu e escolha uma opção.",
+    titulo: n_("Mais opções"),
+    funcao: n_("Reúne a lista de atalhos, informações do programa e as dicas."),
+    como: n_("Clique para abrir o menu e escolha uma opção."),
     atalho: None,
     regiao: false,
 };
 pub const BUSCA: Dica = Dica {
     id: "busca",
-    titulo: "Buscar no documento",
-    funcao: "Encontra uma palavra em todas as páginas e destaca onde ela aparece.",
-    como: "Digite o termo; os resultados aparecem enquanto você digita. Clique em um para ir até ele.",
+    titulo: n_("Buscar no documento"),
+    funcao: n_("Encontra uma palavra em todas as páginas e destaca onde ela aparece."),
+    como: n_(
+        "Digite o termo; os resultados aparecem enquanto você digita. Clique em um para ir até ele.",
+    ),
     atalho: Some("Ctrl+F"),
     regiao: false,
 };
 pub const AREA_PAGINA: Dica = Dica {
     id: "area_pagina",
-    titulo: "Área de leitura",
-    funcao: "Mostra o documento aberto.",
-    como: "Role com a roda do mouse, use Ctrl+roda para zoom e arraste sobre o texto para selecionar.",
+    titulo: n_("Área de leitura"),
+    funcao: n_("Mostra o documento aberto."),
+    como: n_(
+        "Role com a roda do mouse, use Ctrl+roda para zoom e arraste sobre o texto para selecionar.",
+    ),
     atalho: None,
     regiao: true,
 };
 pub const MINIATURAS: Dica = Dica {
     id: "miniaturas",
-    titulo: "Miniaturas",
-    funcao: "Mostra cada página em tamanho pequeno; as que têm resultados da busca ficam marcadas.",
-    como: "Clique em uma página para ir até ela.",
+    titulo: n_("Miniaturas"),
+    funcao: n_(
+        "Mostra cada página em tamanho pequeno; as que têm resultados da busca ficam marcadas.",
+    ),
+    como: n_("Clique em uma página para ir até ela."),
     atalho: None,
     regiao: true,
 };
@@ -259,7 +269,8 @@ pub fn anexar(widget: &impl IsA<gtk::Widget>, dica: &'static Dica, dicas: &Rc<Di
     }
     widget.update_property(&[gtk::accessible::Property::Description(&format!(
         "{} {}",
-        dica.funcao, dica.como
+        t(dica.funcao),
+        t(dica.como)
     ))]);
 
     let cartao = montar_cartao(dica);
@@ -437,15 +448,15 @@ fn montar_cartao(dica: &Dica) -> gtk::Popover {
     caixa.add_css_class("dica-cartao");
 
     let topo = gtk::Box::new(gtk::Orientation::Horizontal, 8);
-    let titulo = rotulo_texto(dica.titulo, "dica-titulo");
+    let titulo = rotulo_texto(t(dica.titulo), "dica-titulo");
     titulo.set_hexpand(true);
     topo.append(&titulo);
     if let Some(atalho) = dica.atalho {
         topo.append(&rotulo_texto(atalho, "dica-atalho"));
     }
     caixa.append(&topo);
-    caixa.append(&rotulo_texto(dica.funcao, "dica-funcao"));
-    caixa.append(&rotulo_texto(dica.como, "dica-como"));
+    caixa.append(&rotulo_texto(t(dica.funcao), "dica-funcao"));
+    caixa.append(&rotulo_texto(t(dica.como), "dica-como"));
 
     let cartao = gtk::Popover::new();
     cartao.add_css_class("dica");

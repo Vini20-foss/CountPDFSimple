@@ -63,9 +63,9 @@ linhas_telemetria() { if [ -f "$telemetria" ]; then wc -l <"$telemetria"; else e
 abrir_cps() {
     marca=$(linhas_telemetria)
     if [ "$rend" = padrao ]; then
-        XDG_STATE_HOME="$estado" "$bin/cps" "$pdf" >"$saida/cps-$rend-$1.log" 2>&1 &
+        XDG_STATE_HOME="$estado" CPS_SEM_DOACAO=1 "$bin/cps" "$pdf" >"$saida/cps-$rend-$1.log" 2>&1 &
     else
-        XDG_STATE_HOME="$estado" GSK_RENDERER="$rend" "$bin/cps" "$pdf" >"$saida/cps-$rend-$1.log" 2>&1 &
+        XDG_STATE_HOME="$estado" CPS_SEM_DOACAO=1 GSK_RENDERER="$rend" "$bin/cps" "$pdf" >"$saida/cps-$rend-$1.log" 2>&1 &
     fi
     cps_pid=$!
     sway_esperar_janela "$app_id"

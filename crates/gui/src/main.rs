@@ -3,17 +3,36 @@
 //! A interface nunca interpreta o PDF: lança `cps-render`, entrega **só o descritor** e valida
 //! bitmaps e textos recebidos por `memfd` selado antes de exibir ou copiar.
 
+// No Windows, o build de release é programa de janela: sem a janela preta de console ao lado.
+// O de debug continua de console, para as mensagens de depuração aparecerem na bancada.
+#![cfg_attr(all(windows, not(debug_assertions)), windows_subsystem = "windows")]
+
 mod alinhado;
+mod apresentacao;
+mod conteudo_ativo;
+mod cores;
+mod cursor;
 mod dicas;
+mod doacao;
+mod falha;
+mod idioma;
+mod impressao;
+mod instalacao;
 mod plataforma;
+mod preferencias;
+mod relato;
+#[cfg(target_os = "linux")]
+mod ssip;
 mod tema;
 mod validacao;
+mod voz;
+#[cfg(target_os = "linux")]
+mod voz_interna;
 
 use std::cell::{Cell, RefCell};
 use std::collections::{HashMap, HashSet, VecDeque};
 
 use std::path::{Path, PathBuf};
-use std::process::Child;
 use std::rc::Rc;
 use std::sync::Arc;
 use std::sync::atomic::{AtomicU32, Ordering};
@@ -27,6 +46,34 @@ use adw::prelude::*;
 use protocolo::{Pedido, Resposta, RetanguloPt};
 
 const TIMEOUT: Duration = Duration::from_secs(10);
+/// Prazo do primeiro pedido (subir o renderizador e abrir): logo depois de instalar, com as DLLs
+/// e as 338 fontes do Windows fora do cache do disco, passou de 10 s (EP-CPS-51).
+/// Aberto sem documento: sobe o renderizador confinado uma vez em segundo plano, só para se
+/// conferir (`--sonda nada`, o mesmo do relato de problema). Na primeira vez depois de instalar
+/// ou atualizar, é aqui que o Windows verifica os arquivos novos, enquanto a pessoa ainda escolhe
+/// o PDF, e a primeira abertura de verdade fica mais rápida. Não lê documento nenhum e não muda
+/// o confinamento; elevado, não faz nada (o leitor recusa documentos como administrador).
+fn aquecer_renderizador() {
+    static FEITO: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
+    if FEITO.swap(true, std::sync::atomic::Ordering::AcqRel) {
+        return;
+    }
+    #[cfg(windows)]
+    if matches!(instalacao::estado(), instalacao::Estado::Elevado) {
+        return;
+    }
+    let Ok(bin) = caminho_renderizador() else {
+        return;
+    };
+    let _ = std::thread::Builder::new()
+        .name("aquecimento".into())
+        .spawn(move || {
+            let _ = plataforma::testar_confinamento(&bin, TIMEOUT_INICIO);
+        });
+}
+/// Depois disso, a barra de status explica por que a abertura está demorando.
+const AVISO_DEMORA: Duration = Duration::from_secs(4);
+const TIMEOUT_INICIO: Duration = Duration::from_secs(60);
 const MAX_PDF: u64 = 512 * 1024 * 1024;
 const MAX_SLOTS: usize = 2_000;
 const MAX_PAINEL: usize = 2_000;
@@ -89,10 +136,11 @@ struct Documento {
     escala: f64,
     javascript: bool,
     anexos: u32,
+    midia: bool,
     bytes: u64,
     comandos: Sender<Comando>,
     ultima_busca: Arc<AtomicU32>,
-    filho: Child,
+    filho: plataforma::Processo,
 }
 
 impl Drop for Documento {
@@ -218,7 +266,7 @@ impl Slot {
         sobreposicao.set_child(Some(&canvas));
         sobreposicao.add_overlay(&camada);
         sobreposicao.add_overlay(&selecao_caixa);
-        sobreposicao.set_cursor_from_name(Some("text"));
+        cursor::aplicar(&sobreposicao, cursor::Cursor::Texto);
 
         let caixa = gtk::Box::new(gtk::Orientation::Vertical, 0);
         caixa.append(&sobreposicao);
@@ -326,10 +374,23 @@ struct Tela {
     paginas_box: gtk::Box,
     pagina_rotulo: gtk::Label,
     status: gtk::Label,
+    /// "Relatar problema" na barra de status: só aparece depois de um erro.
+    relatar: gtk::Button,
+    ultimo_erro: RefCell<Option<String>>,
+    /// Tema da interface (e o que ele faz com a página).
+    aparencia: Rc<tema::Aparencia>,
+    /// Ajuste de visão escolhido (independe do tema).
+    visao: Cell<cores::Visao>,
+    /// Filtro de cor das páginas na tela, refeito quando tema ou visão mudam.
+    filtro: RefCell<Rc<cores::Filtro>>,
+    /// Arquivo aberto, para a impressão reabrir (o renderizador da tela já tem o dele).
+    caminho: RefCell<Option<PathBuf>>,
     anterior: gtk::Button,
     proxima: gtk::Button,
     modo_arrastar: gtk::ToggleButton,
     aviso: adw::Banner,
+    /// Texto do "Saiba mais" da faixa de aviso.
+    aviso_detalhe: RefCell<String>,
     zoom_rotulo: gtk::Label,
     pagina_entrada: gtk::Entry,
     busca_entrada: gtk::Entry,
@@ -357,6 +418,17 @@ struct Tela {
     id_selecao: Cell<u32>,
     texto_selecionado: RefCell<String>,
     copiar_ao_chegar: Cell<bool>,
+    /// A resposta da seleção atual já chegou (com ou sem texto): não há mais o que esperar.
+    selecao_respondida: Cell<bool>,
+    /// Ler em voz alta a seleção assim que o texto dela chegar do renderizador.
+    ler_ao_chegar: Cell<bool>,
+    /// Leitura em voz alta (SAPI 5, só texto puro; R-56).
+    voz: voz::Voz,
+    lendo: Cell<bool>,
+    /// Linux: aviso da voz interna nesta leitura (trecho pulado), mantido no fim em vez de
+    /// "leitura concluída" para não sumir antes de ser visto.
+    #[cfg(target_os = "linux")]
+    aviso_leitura: RefCell<Option<String>>,
     origem_copia: Cell<&'static str>,
     tempos: RefCell<HashMap<u32, Instant>>,
     busca_inicio: RefCell<Option<Instant>>,
@@ -368,6 +440,12 @@ struct Tela {
     ocorrencias_totais: Cell<u32>,
     paginas_buscadas: Cell<u32>,
     geracao: Cell<u64>,
+    /// Número do último pedido de abertura: um resultado que chega depois de outro pedido é
+    /// descartado.
+    abertura: Cell<u64>,
+    /// Um documento está abrindo: só um renderizador subindo por vez, para que pedidos repetidos
+    /// de um PDF lento não acumulem processos até o prazo de cada um (R-55).
+    abrindo: Cell<bool>,
     proximo_id: Cell<u32>,
 }
 
@@ -387,6 +465,18 @@ fn candidatos_renderizador(
     libexec: Option<&Path>,
     home: Option<&Path>,
 ) -> Vec<PathBuf> {
+    candidatos_auxiliar("cps-render", exe, libexec, home)
+}
+
+/// Mesma ordem de busca de [`candidatos_renderizador`] para qualquer processo auxiliar
+/// (`cps-render`, `cps-voz`).
+#[cfg(target_os = "linux")]
+fn candidatos_auxiliar(
+    nome: &str,
+    exe: &Path,
+    libexec: Option<&Path>,
+    home: Option<&Path>,
+) -> Vec<PathBuf> {
     let mut candidatos = Vec::new();
     let mut incluir = |caminho: PathBuf| {
         if !candidatos.contains(&caminho) {
@@ -394,24 +484,22 @@ fn candidatos_renderizador(
         }
     };
     if let Some(dir) = exe.parent() {
-        incluir(dir.join("cps-render"));
+        incluir(dir.join(nome));
         // Layout de prefixo relativo ao próprio executável (<prefixo>/bin/cps →
         // <prefixo>/libexec/countpdfsimple/cps-render): o pacote binário funciona extraído em
         // qualquer pasta, em /opt ou em ~/.local sem recompilar. `current_exe` já resolve links
         // simbólicos (/proc/self/exe), então um link em /usr/local/bin aponta para o prefixo real.
         if let Some(prefixo) = dir.parent() {
-            incluir(prefixo.join("libexec/countpdfsimple/cps-render"));
+            incluir(prefixo.join("libexec/countpdfsimple").join(nome));
         }
     }
     if let Some(dir) = libexec.filter(|d| d.is_absolute()) {
-        incluir(dir.join("cps-render"));
+        incluir(dir.join(nome));
     }
     if let Some(home) = home {
-        incluir(home.join(".local/libexec/countpdfsimple/cps-render"));
+        incluir(home.join(".local/libexec/countpdfsimple").join(nome));
     }
-    incluir(PathBuf::from(
-        "/usr/local/libexec/countpdfsimple/cps-render",
-    ));
+    incluir(Path::new("/usr/local/libexec/countpdfsimple").join(nome));
     candidatos
 }
 
@@ -432,6 +520,181 @@ fn caminho_renderizador() -> Result<PathBuf, String> {
                 lista.join(", ")
             )
         })
+}
+
+/// `cps-voz` (voz interna), procurado como o renderizador. Sem ele, só a voz do sistema.
+#[cfg(target_os = "linux")]
+fn caminho_cps_voz() -> Option<PathBuf> {
+    let exe = std::env::current_exe().ok()?;
+    let home = std::env::var_os("HOME").map(PathBuf::from);
+    let libexec = LIBEXEC_COMPILADO.map(Path::new);
+    candidatos_auxiliar("cps-voz", &exe, libexec, home.as_deref())
+        .into_iter()
+        .find(|c| c.is_file())
+}
+
+/// Como a leitura em voz alta deve escolher a voz, a partir das preferências.
+#[cfg(target_os = "linux")]
+fn config_voz(p: &preferencias::Preferencias) -> voz_interna::Config {
+    let interface = idioma::resolver(p.idioma);
+    voz_interna::Config {
+        interna_sempre: p.leitura.voz_interna,
+        flatpak: voz_interna::em_flatpak(),
+        idioma_fixo: p.leitura.idioma,
+        latino: ::voz::escrita::latino_da_interface(interface.id()),
+        interface_ja: interface == idioma::Idioma::Ja,
+        bin: caminho_cps_voz(),
+        dados: voz_interna::localizar_dados(),
+        pacotes: voz_interna::pasta_pacotes(),
+        cache: voz_interna::pasta_cache(),
+    }
+}
+
+/// Linux: submenu "Leitura em voz alta" — voz interna e idioma da leitura. No Flatpak a voz
+/// interna é a única, então a opção de forçá-la não aparece.
+#[cfg(target_os = "linux")]
+fn menu_leitura() -> gtk::gio::Menu {
+    let idiomas = gtk::gio::Menu::new();
+    idiomas.append(
+        Some(idioma::t("Automático (pela escrita do texto)")),
+        Some("app.idioma_leitura::auto"),
+    );
+    for i in ::voz::protocolo::Idioma::TODOS {
+        idiomas.append(
+            Some(voz_interna::nome(i)),
+            Some(&format!("app.idioma_leitura::{}", i.codigo())),
+        );
+    }
+    let leitura = gtk::gio::Menu::new();
+    if !voz_interna::em_flatpak() {
+        leitura.append(
+            Some(idioma::t("Usar sempre a voz interna")),
+            Some("app.voz_interna"),
+        );
+    }
+    leitura.append_submenu(Some(idioma::t("Idioma da voz interna")), &idiomas);
+    let pacotes = gtk::gio::Menu::new();
+    pacotes.append(
+        Some(idioma::t("Instalar idioma…")),
+        Some("app.instalar_idioma"),
+    );
+    pacotes.append(Some(idioma::t("Vozes…")), Some("app.vozes"));
+    leitura.append_section(None, &pacotes);
+    let secao = gtk::gio::Menu::new();
+    secao.append_submenu(Some(idioma::t("Leitura em voz alta")), &leitura);
+    secao
+}
+
+/// Linux: ações do submenu de leitura; cada mudança vai para as preferências e para a voz.
+#[cfg(target_os = "linux")]
+fn acoes_leitura(app: &adw::Application, tela: &Rc<Tela>) {
+    let p = preferencias::carregar();
+    let interna = gtk::gio::SimpleAction::new_stateful(
+        "voz_interna",
+        None,
+        &p.leitura.voz_interna.to_variant(),
+    );
+    let t = tela.clone();
+    interna.connect_activate(move |acao, _| {
+        let novo = !acao.state().and_then(|v| v.get::<bool>()).unwrap_or(false);
+        acao.set_state(&novo.to_variant());
+        t.mudar_leitura(|l| l.voz_interna = novo);
+    });
+    app.add_action(&interna);
+    let lingua = gtk::gio::SimpleAction::new_stateful(
+        "idioma_leitura",
+        Some(gtk::glib::VariantTy::STRING),
+        &p.leitura.idioma.map_or("auto", |i| i.codigo()).to_variant(),
+    );
+    let t = tela.clone();
+    lingua.connect_change_state(move |acao, estado| {
+        let Some(codigo) = estado.and_then(|v| v.get::<String>()) else {
+            return;
+        };
+        let escolha = match codigo.as_str() {
+            "auto" => None,
+            outro => match ::voz::protocolo::Idioma::de_codigo(outro) {
+                Some(i) => Some(i),
+                None => return,
+            },
+        };
+        acao.set_state(&codigo.to_variant());
+        t.mudar_leitura(|l| l.idioma = escolha);
+    });
+    app.add_action(&lingua);
+
+    let instalar = gtk::gio::SimpleAction::new("instalar_idioma", None);
+    let t = tela.clone();
+    instalar.connect_activate(move |_, _| instalar_idioma(&t));
+    app.add_action(&instalar);
+
+    let vozes = gtk::gio::SimpleAction::new("vozes", None);
+    let t = tela.clone();
+    vozes.connect_activate(move |_, _| {
+        let cfg = config_voz(&preferencias::carregar());
+        let texto = voz_interna::resumo(
+            cfg.dados.as_deref(),
+            cfg.pacotes.as_deref(),
+            cfg.usa_sistema(),
+        );
+        let dialogo = adw::AlertDialog::new(Some(idioma::t("Vozes da leitura")), Some(&texto));
+        dialogo.add_response("instalar", idioma::t("Instalar idioma…"));
+        dialogo.add_response("fechar", idioma::t("Fechar"));
+        dialogo.set_default_response(Some("fechar"));
+        dialogo.set_close_response("fechar");
+        let t2 = t.clone();
+        dialogo.connect_response(Some("instalar"), move |_, _| instalar_idioma(&t2));
+        dialogo.present(Some(&t.janela));
+    });
+    app.add_action(&vozes);
+}
+
+/// Linux: "Instalar idioma…" — o usuário escolhe um `.cpsvoz` baixado; o leitor confere o
+/// SHA-384 contra o manifesto compilado antes de abrir o conteúdo e copia para a pasta de
+/// pacotes. No Flatpak o seletor é o do portal.
+#[cfg(target_os = "linux")]
+fn instalar_idioma(tela: &Rc<Tela>) {
+    let dialogo = gtk::FileDialog::new();
+    dialogo.set_title(idioma::t("Instalar idioma da voz interna"));
+    let filtro = gtk::FileFilter::new();
+    filtro.set_name(Some(idioma::t("Pacote de idioma (.cpsvoz)")));
+    filtro.add_suffix("cpsvoz");
+    let filtros = gtk::gio::ListStore::new::<gtk::FileFilter>();
+    filtros.append(&filtro);
+    dialogo.set_filters(Some(&filtros));
+    dialogo.set_default_filter(Some(&filtro));
+    let janela = tela.janela.clone();
+    let tela = tela.clone();
+    dialogo.open(
+        Some(&janela),
+        gtk::gio::Cancellable::NONE,
+        move |resultado| {
+            let Some(caminho) = resultado.ok().and_then(|a| a.path()) else {
+                return;
+            };
+            match voz_interna::instalar(&caminho) {
+                Ok(i) => {
+                    tela.status.set_text(&idioma::tf(
+                        "idioma {} instalado na voz interna",
+                        &[&voz_interna::nome(i)],
+                    ));
+                    tela.voz.configurar(config_voz(&preferencias::carregar()));
+                }
+                Err(msg) => tela.status.set_text(&msg),
+            }
+        },
+    );
+}
+
+/// Barra de status quando a leitura em voz alta não tem voz.
+#[cfg(windows)]
+fn voz_indisponivel() -> &'static str {
+    idioma::t("a voz do Windows não está disponível")
+}
+
+#[cfg(not(windows))]
+fn voz_indisponivel() -> &'static str {
+    idioma::t("nenhuma voz do sistema encontrada (instale o speech-dispatcher)")
 }
 
 /// No Windows o renderizador só é procurado ao lado do `cps.exe`, na pasta do programa
@@ -469,13 +732,29 @@ fn milesimos(escala: f64) -> u32 {
     (escala * 1000.0).round().clamp(0.0, f64::from(u32::MAX)) as u32
 }
 
-fn iniciar_worker(
+/// O lado do worker de um documento aberto: a conexão com o renderizador e as filas.
+///
+/// [`Trabalho::servir`] tem de rodar **na mesma thread que criou o renderizador**. No Linux o
+/// renderizador pede `PR_SET_PDEATHSIG` (SIGKILL), e o kernel considera "pai" a *thread* que fez
+/// o fork, não o processo: se ela terminar, o renderizador morre junto. Servindo os pedidos nela,
+/// o renderizador vive exatamente enquanto o documento está aberto, e morre se a interface cair.
+struct Trabalho {
     sock: plataforma::Conexao,
     comandos: Receiver<Comando>,
     respostas: async_channel::Sender<Resultado>,
     ultima_busca: Arc<AtomicU32>,
-) {
-    std::thread::spawn(move || {
+}
+
+impl Trabalho {
+    /// Atende os pedidos até `Encerrar`, até a interface largar o documento ou até ela parar de
+    /// ler as respostas. Bloqueia a thread que o chama.
+    fn servir(self) {
+        let Trabalho {
+            sock,
+            comandos,
+            respostas,
+            ultima_busca,
+        } = self;
         while let Ok(comando) = comandos.recv() {
             let (id, geracao_busca, pedido) = match comando {
                 Comando::Tamanho { id, pagina, escala } => {
@@ -550,47 +829,39 @@ fn iniciar_worker(
                 break;
             }
         }
-    });
+    }
 }
 
+/// Sobe o renderizador e abre o documento. Quem chama tem de rodar o [`Trabalho`] devolvido
+/// nesta mesma thread (veja [`Trabalho`]).
 fn iniciar(
     caminho: &Path,
     escala: f64,
-) -> Result<(Documento, async_channel::Receiver<Resultado>), String> {
-    let arquivo =
-        std::fs::File::open(caminho).map_err(|e| format!("abrir {}: {e}", caminho.display()))?;
-    let meta = arquivo
-        .metadata()
-        .map_err(|e| format!("estat {}: {e}", caminho.display()))?;
-    if !meta.is_file() {
-        return Err("o caminho não é um arquivo regular".into());
-    }
-    if meta.len() > MAX_PDF {
-        return Err(format!("arquivo de {} bytes excede o limite", meta.len()));
-    }
-
+) -> Result<(Documento, async_channel::Receiver<Resultado>, Trabalho), String> {
+    let (arquivo, meta) = abrir_pdf(caminho)?;
     let bin = caminho_renderizador()?;
-    let (sock, mut filho) = plataforma::iniciar_renderizador(&bin, TIMEOUT)?;
+    let (mut sock, mut filho) = plataforma::iniciar_renderizador(&bin, TIMEOUT_INICIO)?;
     // O PDF vai anexado ao `Abrir` (fd por SCM_RIGHTS no Linux, handle só de leitura no
     // Windows) e o arquivo fecha aqui no fim: o renderizador fica com a cópia dele.
     let aberto = sock.trocar(1, &Pedido::Abrir { senha: None }, Some(&arquivo));
     drop(arquivo);
-    let (paginas, javascript, anexos) = match aberto {
+    let (paginas, javascript, anexos, midia) = match aberto {
         Ok((
             Resposta::Aberto {
                 paginas,
                 javascript,
                 anexos,
+                midia,
             },
             _,
-        )) => (paginas, javascript, anexos),
+        )) => (paginas, javascript, anexos, midia),
         Ok((Resposta::Erro { codigo }, _)) => {
             encerrar(&mut filho);
-            return Err(format!("documento recusado (código {codigo})"));
+            return Err(idioma::tf("documento recusado (código {})", &[&codigo]));
         }
         Ok(_) => {
             encerrar(&mut filho);
-            return Err("resposta inesperada ao abrir".into());
+            return Err(idioma::t("resposta inesperada ao abrir").into());
         }
         Err(e) => {
             encerrar(&mut filho);
@@ -598,10 +869,20 @@ fn iniciar(
         }
     };
 
+    if let Err(e) = sock.definir_prazo(TIMEOUT) {
+        encerrar(&mut filho);
+        return Err(e);
+    }
+
     let (tx_comandos, rx_comandos) = mpsc::channel();
     let (tx_respostas, rx_respostas) = async_channel::unbounded();
     let ultima_busca = Arc::new(AtomicU32::new(0));
-    iniciar_worker(sock, rx_comandos, tx_respostas, ultima_busca.clone());
+    let trabalho = Trabalho {
+        sock,
+        comandos: rx_comandos,
+        respostas: tx_respostas,
+        ultima_busca: ultima_busca.clone(),
+    };
 
     Ok((
         Documento {
@@ -610,16 +891,42 @@ fn iniciar(
             escala,
             javascript,
             anexos,
+            midia,
             bytes: meta.len(),
             comandos: tx_comandos,
             ultima_busca,
             filho,
         },
         rx_respostas,
+        trabalho,
     ))
 }
 
-fn encerrar(filho: &mut Child) {
+/// Abre o PDF só para leitura e confere que é um arquivo regular dentro do limite.
+fn abrir_pdf(caminho: &Path) -> Result<(std::fs::File, std::fs::Metadata), String> {
+    // No Windows o caminho pode ser pipe ou dispositivo: `abrir_documento` recusa e abre sem
+    // deixar quem está do outro lado se passar pelo usuário.
+    #[cfg(windows)]
+    let arquivo = transporte::abrir_documento(caminho);
+    #[cfg(not(windows))]
+    let arquivo = std::fs::File::open(caminho);
+    let arquivo = arquivo.map_err(|e| format!("abrir {}: {e}", caminho.display()))?;
+    let meta = arquivo
+        .metadata()
+        .map_err(|e| format!("estat {}: {e}", caminho.display()))?;
+    if !meta.is_file() {
+        return Err(idioma::t("o caminho não é um arquivo regular").into());
+    }
+    if meta.len() > MAX_PDF {
+        return Err(idioma::tf(
+            "arquivo de {} bytes excede o limite",
+            &[&meta.len()],
+        ));
+    }
+    Ok((arquivo, meta))
+}
+
+fn encerrar(filho: &mut plataforma::Processo) {
     let _ = filho.kill();
     let _ = filho.wait();
 }
@@ -712,6 +1019,100 @@ impl Tela {
         }
     }
 
+    /// Refaz o filtro de cor (tema ou visão mudou) e repinta páginas e miniaturas: as texturas
+    /// guardadas foram feitas com o filtro antigo, então saem do cache.
+    fn recolorir(&self) {
+        let novo = cores::Filtro::novo(self.aparencia.pagina(), self.visao.get());
+        *self.filtro.borrow_mut() = Rc::new(novo);
+        self.cache.borrow_mut().limpar();
+        for slot in self.slots.borrow().iter() {
+            slot.descartar_tiles();
+        }
+        self.escala_tela_mudou();
+    }
+
+    /// Linux: muda uma escolha da leitura em voz alta, guarda e avisa a voz.
+    #[cfg(target_os = "linux")]
+    fn mudar_leitura(&self, mudar: impl FnOnce(&mut preferencias::Leitura)) {
+        let mut p = preferencias::carregar();
+        mudar(&mut p.leitura);
+        if let Err(e) = preferencias::salvar(&p) {
+            self.status.set_text(&idioma::tf(
+                "Não foi possível guardar a preferência: {}",
+                &[&e],
+            ));
+        }
+        self.voz.configurar(config_voz(&p));
+    }
+
+    fn salvar_preferencias(&self) {
+        // Relê para não apagar o que outras partes guardaram (ex.: a apresentação).
+        let mut p = preferencias::carregar();
+        p.tema = self.aparencia.tema();
+        p.visao = self.visao.get();
+        if let Err(e) = preferencias::salvar(&p) {
+            self.status.set_text(&idioma::tf(
+                "Não foi possível guardar a preferência: {}",
+                &[&e],
+            ));
+        }
+    }
+
+    fn imprimir(&self) {
+        let Some(caminho) = self.caminho.borrow().clone() else {
+            self.status
+                .set_text(idioma::t("Abra um PDF para imprimir."));
+            return;
+        };
+        let titulo = self
+            .janela
+            .title()
+            .map(|t| t.to_string())
+            .unwrap_or_default();
+        match (abrir_pdf(&caminho), caminho_renderizador()) {
+            (Ok((arquivo, _)), Ok(bin)) => {
+                impressao::imprimir(&self.janela, &self.status, bin, arquivo, &titulo)
+            }
+            (Err(e), _) | (_, Err(e)) => {
+                self.mostrar_erro(idioma::tf("Não foi possível imprimir: {}", &[&e]))
+            }
+        }
+    }
+
+    /// Modo apresentação (tela cheia), com outro renderizador confinado, como a impressão.
+    fn apresentar(&self) {
+        let Some(caminho) = self.caminho.borrow().clone() else {
+            self.status
+                .set_text(idioma::t("Abra um PDF para apresentar."));
+            return;
+        };
+        let Some((paginas, atual)) = self.doc.borrow().as_ref().map(|d| (d.paginas, d.pagina))
+        else {
+            self.status
+                .set_text(idioma::t("Abra um PDF para apresentar."));
+            return;
+        };
+        let titulo = self
+            .janela
+            .title()
+            .map(|t| t.to_string())
+            .unwrap_or_default();
+        match (abrir_pdf(&caminho), caminho_renderizador()) {
+            (Ok((arquivo, _)), Ok(bin)) => apresentacao::preparar(
+                &self.janela,
+                &self.status,
+                bin,
+                arquivo,
+                &titulo,
+                paginas,
+                atual,
+            ),
+            (Err(e), _) | (_, Err(e)) => {
+                self.mostrar_erro(idioma::tf("Não foi possível apresentar: {}", &[&e]))
+            }
+        }
+    }
+
     fn paginas(&self) -> u32 {
         self.doc.borrow().as_ref().map(|d| d.paginas).unwrap_or(0)
     }
@@ -753,13 +1154,17 @@ impl Tela {
             let slot = Slot::nova();
             self.estimar(&slot);
             Self::conectar_selecao_slot(self, &slot, indice as u32);
+            // Documento aberto com o modo mão já ligado: as páginas novas já mostram a mão.
+            if self.modo_arrastar.is_active() {
+                cursor::aplicar(&slot.sobreposicao, cursor::Cursor::Mao);
+            }
             self.paginas_box.append(&slot.caixa);
             slots.push(slot);
         }
         if paginas as usize > MAX_SLOTS {
-            let aviso = gtk::Label::new(Some(
+            let aviso = gtk::Label::new(Some(idioma::t(
                 "rolagem contínua limitada a 2 000 páginas; use o campo pág. para saltar",
-            ));
+            )));
             aviso.add_css_class("dim-label");
             self.paginas_box.append(&aviso);
         }
@@ -795,7 +1200,7 @@ impl Tela {
                         t.rolagem.hadjustment().value(),
                         t.rolagem.vadjustment().value(),
                     ));
-                    s.sobreposicao.set_cursor_from_name(Some("grabbing"));
+                    cursor::aplicar(&s.sobreposicao, cursor::Cursor::MaoFechada);
                     return;
                 }
                 modo_pan.set(false);
@@ -851,12 +1256,12 @@ impl Tela {
             let modo_pan = em_pan;
             arrasto.connect_drag_end(move |_, dx, dy| {
                 if modo_pan.get() {
-                    let cursor = if t.modo_arrastar.is_active() {
-                        "grab"
+                    let c = if t.modo_arrastar.is_active() {
+                        cursor::Cursor::Mao
                     } else {
-                        "text"
+                        cursor::Cursor::Texto
                     };
-                    s.sobreposicao.set_cursor_from_name(Some(cursor));
+                    cursor::aplicar(&s.sobreposicao, c);
                     t.atualizar_visivel();
                     return;
                 }
@@ -884,6 +1289,8 @@ impl Tela {
         self.sombra
             .registrar(telemetria::Evento::SelecaoIniciada { pagina });
         self.copiar_ao_chegar.set(false);
+        self.ler_ao_chegar.set(false);
+        self.selecao_respondida.set(false);
         let mut guarda = self.doc.borrow_mut();
         let Some(doc) = guarda.as_mut() else {
             return;
@@ -901,14 +1308,16 @@ impl Tela {
     fn copiar_selecao(&self, origem: &'static str) {
         let texto = self.texto_selecionado.borrow().clone();
         if texto.is_empty() {
-            if self.id_selecao.get() != 0 {
+            if self.id_selecao.get() != 0 && !self.selecao_respondida.get() {
                 self.origem_copia.set(origem);
                 self.copiar_ao_chegar.set(true);
-                self.status.set_text("extraindo texto selecionado…");
+                self.status
+                    .set_text(idioma::t("extraindo texto selecionado…"));
             } else {
                 self.sombra.registrar(telemetria::Evento::CopiaSemSelecao);
-                self.status
-                    .set_text("nenhum texto selecionado (arraste com o mouse sobre o texto)");
+                self.status.set_text(idioma::t(
+                    "nenhum texto selecionado (arraste com o mouse sobre o texto)",
+                ));
             }
             return;
         }
@@ -916,14 +1325,69 @@ impl Tela {
         let chars = texto.chars().count();
         self.sombra
             .registrar(telemetria::Evento::Copiado { chars, origem });
-        self.status.set_text(&format!(
-            "copiado para a área de transferência ({chars} caractere(s))"
+        self.status.set_text(&idioma::tf(
+            "copiado para a área de transferência ({} caractere(s))",
+            &[&chars],
         ));
     }
 
+    /// Lê a seleção em voz alta, ou para a leitura em andamento.
+    fn ler_selecao(&self) {
+        if self.lendo.get() {
+            self.parar_leitura();
+            return;
+        }
+        let texto = self.texto_selecionado.borrow().clone();
+        if texto.is_empty() {
+            if self.id_selecao.get() != 0 && !self.selecao_respondida.get() {
+                self.ler_ao_chegar.set(true);
+                self.status
+                    .set_text(idioma::t("extraindo texto selecionado…"));
+            } else if self.id_selecao.get() != 0 {
+                // A área foi selecionada, mas não tem texto (página escaneada ou desenhada).
+                self.status
+                    .set_text(idioma::t("nenhum texto na área selecionada"));
+            } else {
+                self.status.set_text(idioma::t(
+                    "nenhum texto selecionado (arraste com o mouse sobre o texto)",
+                ));
+            }
+            return;
+        }
+        let (limpo, cortado) = voz::texto_para_voz(&texto);
+        if limpo.is_empty() {
+            self.status
+                .set_text(idioma::t("nenhum texto na área selecionada"));
+            return;
+        }
+        self.voz.falar(&limpo);
+        self.lendo.set(true);
+        #[cfg(target_os = "linux")]
+        self.aviso_leitura.replace(None);
+        if cortado {
+            self.status.set_text(&idioma::tf(
+                "lendo em voz alta os primeiros {} caracteres — Ctrl+Shift+U ou Esc para parar",
+                &[&voz::MAX_CARACTERES_VOZ],
+            ));
+        } else {
+            self.status.set_text(idioma::t(
+                "lendo em voz alta — Ctrl+Shift+U ou Esc para parar",
+            ));
+        }
+    }
+
+    fn parar_leitura(&self) {
+        if self.lendo.replace(false) {
+            self.voz.parar();
+            self.status.set_text(idioma::t("leitura interrompida"));
+        }
+    }
+
     fn limpar_selecao(&self) {
+        self.parar_leitura();
         self.id_selecao.set(0);
         self.copiar_ao_chegar.set(false);
+        self.ler_ao_chegar.set(false);
         self.texto_selecionado.borrow_mut().clear();
         for slot in self.slots.borrow().iter() {
             slot.marcar_selecao(None);
@@ -967,17 +1431,19 @@ impl Tela {
         drop(rotulos);
 
         if termo.is_empty() {
-            self.busca_resumo.set_text("Digite e pressione Enter");
+            self.busca_resumo
+                .set_text(idioma::t("Digite e pressione Enter"));
             return;
         }
         if termo.len() > protocolo::MAX_TERMO_BUSCA {
-            self.busca_resumo.set_text("Termo muito longo");
+            self.busca_resumo.set_text(idioma::t("Termo muito longo"));
             return;
         }
 
         let paginas = self.paginas();
         if paginas == 0 || !self.vivo.get() {
-            self.busca_resumo.set_text("Nenhum documento aberto");
+            self.busca_resumo
+                .set_text(idioma::t("Nenhum documento aberto"));
             return;
         }
 
@@ -990,7 +1456,7 @@ impl Tela {
             return;
         };
         doc.ultima_busca.store(nova_geracao, Ordering::Relaxed);
-        self.busca_resumo.set_text("Buscando…");
+        self.busca_resumo.set_text(idioma::t("Buscando…"));
 
         for pagina in 0..paginas {
             let id = self.novo_id();
@@ -1203,7 +1669,7 @@ impl Tela {
     fn atualizar_cabecalho(&self, pagina: u32) {
         self.pagina_entrada.set_text(&(pagina + 1).to_string());
         self.pagina_rotulo
-            .set_text(&format!("{} / {}", pagina + 1, self.paginas()));
+            .set_text(&idioma::contador(pagina + 1, self.paginas()));
         self.zoom_rotulo
             .set_text(&format!("{:.0}%", self.escala_atual() * 100.0));
     }
@@ -1219,8 +1685,10 @@ impl Tela {
                     let _ = doc.filho.kill();
                     let _ = doc.filho.wait();
                 }
-                self.status
-                    .set_text(&format!("renderizador encerrou ({e}) — reabra o documento"));
+                self.status.set_text(&idioma::tf(
+                    "renderizador encerrou ({}) — reabra o documento",
+                    &[&e],
+                ));
                 return;
             }
         };
@@ -1281,7 +1749,10 @@ impl Tela {
                 let Some(fd) = fd else {
                     return;
                 };
-                if let Ok((bytes, _)) = plataforma::ler_bitmap(fd, largura, altura, stride) {
+                if let Ok((mut bytes, _)) = plataforma::ler_bitmap(fd, largura, altura, stride) {
+                    self.filtro
+                        .borrow()
+                        .aplicar(&mut bytes, largura, altura, stride);
                     let textura = textura_memoria(&bytes, largura, altura, stride);
                     let total = (largura as usize)
                         .saturating_mul(altura as usize)
@@ -1318,6 +1789,7 @@ impl Tela {
                         .registrar(telemetria::Evento::RespostaDescartada { motivo: "selecao" });
                     return;
                 }
+                self.selecao_respondida.set(true);
                 self.sombra.registrar(telemetria::Evento::TextoSelecionado {
                     pagina,
                     bytes: tamanho,
@@ -1325,30 +1797,32 @@ impl Tela {
                 });
                 if tamanho == 0 {
                     self.texto_selecionado.borrow_mut().clear();
-                    self.status.set_text("nenhum texto na área selecionada");
+                    self.status
+                        .set_text(idioma::t("nenhum texto na área selecionada"));
                     return;
                 }
                 let Some(fd) = fd else {
-                    self.status.set_text("texto chegou sem descritor");
+                    self.status
+                        .set_text(idioma::t("texto chegou sem descritor"));
                     return;
                 };
                 match plataforma::ler_texto(fd, tamanho) {
                     Ok(limpo) => {
                         let chars = limpo.chars().count();
-                        let resumo: String = limpo
-                            .chars()
-                            .map(|c| if c == '\n' || c == '\r' { ' ' } else { c })
-                            .take(48)
-                            .collect();
+                        let resumo = previa_segura(&limpo, MAX_PREVIA);
                         *self.texto_selecionado.borrow_mut() = limpo;
                         if self.copiar_ao_chegar.take() {
                             self.copiar_selecao(self.origem_copia.get());
+                        } else if self.ler_ao_chegar.take() {
+                            self.ler_selecao();
                         } else if chars > 0 {
-                            self.status.set_text(&format!(
-                                "selecionado ({chars} car.): \"{resumo}\" — Ctrl+C ou botão direito → Copiar"
+                            self.status.set_text(&idioma::tf(
+                                "selecionado ({} car.): \"{}\" — Ctrl+C ou botão direito → Copiar",
+                                &[&chars, &resumo],
                             ));
                         } else {
-                            self.status.set_text("nenhum texto na área selecionada");
+                            self.status
+                                .set_text(idioma::t("nenhum texto na área selecionada"));
                         }
                     }
                     Err(e) => self.status.set_text(&e),
@@ -1379,7 +1853,10 @@ impl Tela {
                         linha.add_css_class("pagina-achado");
                     }
                     if let Some(rotulo) = self.rotulos_painel.borrow().get(indice) {
-                        rotulo.set_text(&format!("pág. {}  •  {} achado(s)", indice + 1, total));
+                        rotulo.set_text(&idioma::tf(
+                            "pág. {}  •  {} achado(s)",
+                            &[&(indice + 1), &total],
+                        ));
                     }
                 }
 
@@ -1402,7 +1879,10 @@ impl Tela {
                 let (Some(indice), Some(fd)) = (indice, fd) else {
                     return;
                 };
-                if let Ok((bytes, _)) = plataforma::ler_bitmap(fd, largura, altura, stride) {
+                if let Ok((mut bytes, _)) = plataforma::ler_bitmap(fd, largura, altura, stride) {
+                    self.filtro
+                        .borrow()
+                        .aplicar(&mut bytes, largura, altura, stride);
                     let textura = textura_memoria(&bytes, largura, altura, stride);
                     if let Some(imagem) = self.miniaturas.borrow().get(indice) {
                         imagem.set_paintable(Some(&textura));
@@ -1434,8 +1914,7 @@ impl Tela {
                 }
                 self.sombra
                     .registrar(telemetria::Evento::RenderErro { codigo });
-                self.status
-                    .set_text(&format!("renderizador recusou (código {codigo})"));
+                self.mostrar_erro(idioma::tf("renderizador recusou (código {})", &[&codigo]));
                 self.atualizar_controles();
             }
             Resposta::Aberto { .. } => {}
@@ -1466,14 +1945,18 @@ impl Tela {
             });
         }
         if buscadas < total_doc {
-            self.busca_resumo.set_text(&format!(
-                "Buscando ({buscadas}/{total_doc})… {pags} pág. ({ocorrs} ocorr.)"
+            self.busca_resumo.set_text(&idioma::tf(
+                "Buscando ({}/{})… {} pág. ({} ocorr.)",
+                &[&buscadas, &total_doc, &pags, &ocorrs],
             ));
         } else if pags == 0 {
-            self.busca_resumo.set_text("Nenhuma página contém o termo");
-        } else {
             self.busca_resumo
-                .set_text(&format!("{pags} página(s) destacada(s) ({ocorrs} ocorr.)"));
+                .set_text(idioma::t("Nenhuma página contém o termo"));
+        } else {
+            self.busca_resumo.set_text(&idioma::tf(
+                "{} página(s) destacada(s) ({} ocorr.)",
+                &[&pags, &ocorrs],
+            ));
         }
     }
 
@@ -1512,7 +1995,7 @@ impl Tela {
             }
         }
         if paginas as usize > MAX_PAINEL {
-            let aviso = gtk::Label::new(Some("demais páginas não listadas"));
+            let aviso = gtk::Label::new(Some(idioma::t("demais páginas não listadas")));
             aviso.add_css_class("dim-label");
             let linha = gtk::ListBoxRow::new();
             linha.set_child(Some(&aviso));
@@ -1542,34 +2025,121 @@ impl Tela {
         });
     }
 
-    fn atualizar_aviso(&self, javascript: bool, anexos: u32) {
-        let mut avisos = Vec::new();
-        if javascript {
-            avisos.push("JavaScript do documento desativado".to_string());
-        }
-        if anexos > 0 {
-            avisos.push(format!(
-                "{anexos} anexo(s) — não serão abertos automaticamente"
-            ));
-        }
-        if avisos.is_empty() {
-            self.aviso.set_revealed(false);
-        } else {
-            self.aviso.set_title(&avisos.join("  ·  "));
-            self.aviso.set_revealed(true);
+    fn atualizar_aviso(&self, javascript: bool, anexos: u32, midia: bool) {
+        match conteudo_ativo::avisos(javascript, anexos > 0, midia) {
+            Some((faixa, detalhe)) => {
+                self.aviso.set_title(&faixa);
+                *self.aviso_detalhe.borrow_mut() = detalhe;
+                self.aviso.set_revealed(true);
+            }
+            None => self.aviso.set_revealed(false),
         }
     }
 
+    /// "Saiba mais" da faixa: a explicação completa, com educação e sem sugerir outro programa.
+    fn explicar_aviso(&self) {
+        let dialogo = adw::AlertDialog::new(
+            Some(idioma::t("Recursos indisponíveis por segurança")),
+            Some(&self.aviso_detalhe.borrow()),
+        );
+        dialogo.add_response("ok", idioma::t("Entendi"));
+        dialogo.set_default_response(Some("ok"));
+        dialogo.present(Some(&self.janela));
+    }
+
     fn abrir(self: &Rc<Self>, caminho: PathBuf) {
+        // Como administrador, nenhum documento é aberto: não é necessário e foi onde o leitor
+        // travou ao ser aberto pelo fim do instalador (EP-CPS-47).
+        #[cfg(windows)]
+        if matches!(instalacao::estado(), instalacao::Estado::Elevado) {
+            self.mostrar_erro(idioma::t(instalacao::RECUSA_ELEVADO).into());
+            return;
+        }
+        if self.abrindo.get() {
+            self.status
+                .set_text(idioma::t("Aguarde: outro documento ainda está abrindo"));
+            return;
+        }
         let comeco = Instant::now();
         let base = caminho
             .file_name()
             .map(|b| b.to_string_lossy().into_owned())
             .unwrap_or_default();
-        match iniciar(&caminho, 1.0) {
+        let pedido = self.abertura.get().wrapping_add(1);
+        self.abertura.set(pedido);
+        self.abrindo.set(true);
+        self.status.set_text(idioma::t("Abrindo o documento…"));
+        // Logo depois de instalar ou atualizar, o Windows verifica os arquivos novos do leitor e a
+        // primeira abertura leva alguns segundos (EP-CPS-51). Passado `AVISO_DEMORA`, a barra
+        // explica que isso é esperado, para não parecer defeito.
+        {
+            let tela = Rc::downgrade(self);
+            gtk::glib::timeout_add_local_once(AVISO_DEMORA, move || {
+                if let Some(tela) = tela.upgrade()
+                    && tela.abrindo.get()
+                    && tela.abertura.get() == pedido
+                {
+                    tela.status.set_text(idioma::t(
+                        "Abrindo o documento… A primeira abertura depois de instalar ou atualizar \
+                         leva alguns segundos enquanto o Windows verifica os arquivos novos. \
+                         É normal e não se repete.",
+                    ));
+                }
+            });
+        }
+        // O renderizador sobe fora da thread da interface: logo depois de instalar isso passou
+        // de 10 s com a janela congelada, e parecia que o leitor tinha travado (EP-CPS-51).
+        let (tx, rx) = async_channel::bounded(1);
+        let alvo = caminho.clone();
+        // A mesma thread depois atende os pedidos do documento: no Linux o renderizador morre
+        // quando a thread que o criou termina (PR_SET_PDEATHSIG; veja `Trabalho`).
+        std::thread::spawn(move || match iniciar(&alvo, 1.0) {
+            Ok((doc, respostas, trabalho)) => {
+                // Se a interface já não espera (janela fechada), o `Documento` volta no erro e o
+                // Drop dele encerra o renderizador.
+                if tx.send_blocking(Ok((doc, respostas))).is_ok() {
+                    trabalho.servir();
+                }
+            }
+            Err(e) => {
+                let _ = tx.send_blocking(Err(e));
+            }
+        });
+        let tela = self.clone();
+        gtk::glib::spawn_future_local(async move {
+            let recebido = rx.recv().await;
+            tela.abrindo.set(false);
+            let Ok(resultado) = recebido else {
+                tela.status
+                    .set_text(idioma::t("o renderizador terminou sem responder"));
+                return;
+            };
+            // Outro documento foi pedido enquanto este abria: este é descartado, e o Drop do
+            // Documento encerra o renderizador dele.
+            if tela.abertura.get() == pedido {
+                tela.concluir_abertura(caminho, base, comeco, resultado);
+            }
+        });
+    }
+
+    fn concluir_abertura(
+        self: &Rc<Self>,
+        caminho: PathBuf,
+        base: String,
+        comeco: Instant,
+        resultado: Result<(Documento, async_channel::Receiver<Resultado>), String>,
+    ) {
+        match resultado {
             Ok((doc, respostas)) => {
-                let (javascript, anexos, paginas, bytes) =
-                    (doc.javascript, doc.anexos, doc.paginas, doc.bytes);
+                self.parar_leitura();
+                *self.caminho.borrow_mut() = Some(caminho.clone());
+                let (javascript, anexos, midia, paginas, bytes) = (
+                    doc.javascript,
+                    doc.anexos,
+                    doc.midia,
+                    doc.paginas,
+                    doc.bytes,
+                );
                 self.vivo.set(true);
                 self.geracao.set(self.geracao.get().wrapping_add(1));
                 let geracao = self.geracao.get();
@@ -1579,7 +2149,8 @@ impl Tela {
                 self.termo_busca_ativo.borrow_mut().clear();
                 self.id_selecao.set(0);
                 self.busca_entrada.set_text("");
-                self.busca_resumo.set_text("Digite e pressione Enter");
+                self.busca_resumo
+                    .set_text(idioma::t("Digite e pressione Enter"));
                 self.pilha.set_visible_child_name("leitor");
                 // Só o nome do arquivo: cabe na barra e identifica a janela no alternador.
                 let titulo = if base.is_empty() {
@@ -1588,7 +2159,7 @@ impl Tela {
                     base.clone()
                 };
                 self.janela.set_title(Some(&titulo));
-                self.atualizar_aviso(javascript, anexos);
+                self.atualizar_aviso(javascript, anexos, midia);
                 self.preparar_painel(paginas);
                 self.criar_slots(paginas);
                 self.status.set_text("");
@@ -1606,6 +2177,7 @@ impl Tela {
             }
             Err(e) => {
                 *self.doc.borrow_mut() = None;
+                *self.caminho.borrow_mut() = None;
                 self.vivo.set(false);
                 self.pilha.set_visible_child_name("vazio");
                 self.janela.set_title(Some("CountPDFSimple"));
@@ -1613,11 +2185,17 @@ impl Tela {
                 self.limpar_painel();
                 self.limpar_slots();
                 self.pagina_rotulo.set_text("");
-                self.status
-                    .set_text(&format!("Não foi possível abrir: {e}"));
+                self.mostrar_erro(idioma::tf("Não foi possível abrir: {}", &[&e]));
                 self.atualizar_controles();
             }
         }
+    }
+
+    /// Erro na barra de status, guardado para o relato e com o botão "Relatar problema" à vista.
+    fn mostrar_erro(&self, mensagem: String) {
+        self.status.set_text(&mensagem);
+        *self.ultimo_erro.borrow_mut() = Some(mensagem);
+        self.relatar.set_visible(true);
     }
 
     fn ir_para(&self, indice: u32) {
@@ -1747,7 +2325,7 @@ impl Tela {
 }
 
 fn montar(app: &adw::Application, sombra: telemetria::Telemetria) -> Rc<Tela> {
-    let abrir = gtk::Button::with_label("Abrir");
+    let abrir = gtk::Button::with_label(idioma::t("Abrir"));
 
     let anterior = gtk::Button::from_icon_name("go-previous-symbolic");
     let proxima = gtk::Button::from_icon_name("go-next-symbolic");
@@ -1776,9 +2354,9 @@ fn montar(app: &adw::Application, sombra: telemetria::Telemetria) -> Rc<Tela> {
     pagina_entrada.add_controller(clique_entrada);
     pagina_entrada.set_width_chars(4);
     pagina_entrada.set_max_width_chars(6);
-    pagina_entrada.set_placeholder_text(Some("pág."));
+    pagina_entrada.set_placeholder_text(Some(idioma::t("pág.")));
     pagina_entrada.set_input_purpose(gtk::InputPurpose::Digits);
-    pagina_entrada.update_property(&[gtk::accessible::Property::Label("Página")]);
+    pagina_entrada.update_property(&[gtk::accessible::Property::Label(idioma::t("Página"))]);
 
     let zoom_menos = gtk::Button::from_icon_name("zoom-out-symbolic");
     let zoom_mais = gtk::Button::from_icon_name("zoom-in-symbolic");
@@ -1788,10 +2366,74 @@ fn montar(app: &adw::Application, sombra: telemetria::Telemetria) -> Rc<Tela> {
     let painel_botao = gtk::Button::from_icon_name("sidebar-show-symbolic");
 
     let menu = gtk::gio::Menu::new();
-    menu.append(Some("Copiar seleção (Ctrl+C)"), Some("app.copiar"));
-    menu.append(Some("Atalhos"), Some("app.atalhos"));
-    menu.append(Some("Sobre"), Some("app.sobre"));
-    menu.append(Some("Dicas ao passar o mouse"), Some("app.dicas"));
+    let secao_doc = gtk::gio::Menu::new();
+    secao_doc.append(
+        Some(idioma::t("Apresentar em tela cheia (F5)")),
+        Some("app.apresentar"),
+    );
+    secao_doc.append(Some(idioma::t("Imprimir… (Ctrl+P)")), Some("app.imprimir"));
+    secao_doc.append(
+        Some(idioma::t("Copiar seleção (Ctrl+C)")),
+        Some("app.copiar"),
+    );
+    menu.append_section(None, &secao_doc);
+    #[cfg(target_os = "linux")]
+    menu.append_section(None, &menu_leitura());
+    let menu_tema = gtk::gio::Menu::new();
+    for t in tema::Tema::TODOS {
+        menu_tema.append(Some(t.nome()), Some(&format!("app.tema::{}", t.id())));
+    }
+    let menu_visao = gtk::gio::Menu::new();
+    for v in cores::Visao::TODAS {
+        menu_visao.append(Some(v.nome()), Some(&format!("app.visao::{}", v.id())));
+    }
+    // Idioma: "automático" e cada idioma escrito nele mesmo, para quem não lê o atual.
+    let menu_idioma = gtk::gio::Menu::new();
+    menu_idioma.append(
+        Some(idioma::t("Automático (do sistema)")),
+        Some("app.idioma::auto"),
+    );
+    for i in idioma::Idioma::TODOS {
+        menu_idioma.append(
+            Some(i.nome_nativo()),
+            Some(&format!("app.idioma::{}", i.id())),
+        );
+    }
+    let secao_aparencia = gtk::gio::Menu::new();
+    secao_aparencia.append_submenu(Some(idioma::t("Tema")), &menu_tema);
+    secao_aparencia.append_submenu(Some(idioma::t("Ajuste de visão (página)")), &menu_visao);
+    secao_aparencia.append_submenu(Some(idioma::t("Idioma")), &menu_idioma);
+    secao_aparencia.append(
+        Some(idioma::t("Dicas ao passar o mouse")),
+        Some("app.dicas"),
+    );
+    menu.append_section(None, &secao_aparencia);
+    // Botão próprio na barra: as mesmas escolhas, à vista, sem submenu.
+    let menu_aparencia = gtk::gio::Menu::new();
+    menu_aparencia.append_section(Some(idioma::t("Tema")), &menu_tema);
+    menu_aparencia.append_section(
+        Some(idioma::t("Ajuste de visão (só a página na tela)")),
+        &menu_visao,
+    );
+    menu_aparencia.append_section(Some(idioma::t("Idioma")), &menu_idioma);
+    let aparencia_botao = gtk::MenuButton::new();
+    aparencia_botao.set_icon_name("preferences-desktop-appearance-symbolic");
+    aparencia_botao.set_menu_model(Some(&menu_aparencia));
+    aparencia_botao.set_tooltip_text(Some(idioma::t("Aparência: tema, ajuste de visão e idioma")));
+    aparencia_botao.update_property(&[gtk::accessible::Property::Label(idioma::t("Aparência"))]);
+    let imprimir_botao = gtk::Button::from_icon_name("document-print-symbolic");
+    imprimir_botao.set_action_name(Some("app.imprimir"));
+    imprimir_botao.set_tooltip_text(Some(idioma::t("Imprimir (Ctrl+P)")));
+    imprimir_botao.update_property(&[gtk::accessible::Property::Label(idioma::t("Imprimir"))]);
+    let apresentar_botao = gtk::Button::from_icon_name("view-fullscreen-symbolic");
+    apresentar_botao.set_action_name(Some("app.apresentar"));
+    apresentar_botao.set_tooltip_text(Some(idioma::t("Apresentar em tela cheia (F5)")));
+    apresentar_botao.update_property(&[gtk::accessible::Property::Label(idioma::t("Apresentar"))]);
+    let secao_ajuda = gtk::gio::Menu::new();
+    secao_ajuda.append(Some(idioma::t("Atalhos")), Some("app.atalhos"));
+    secao_ajuda.append(Some(idioma::t("Relatar problema")), Some("app.relatar"));
+    secao_ajuda.append(Some(idioma::t("Sobre")), Some("app.sobre"));
+    menu.append_section(None, &secao_ajuda);
     let menu_botao = gtk::MenuButton::new();
     menu_botao.set_icon_name("open-menu-symbolic");
     menu_botao.set_menu_model(Some(&menu));
@@ -1808,6 +2450,9 @@ fn montar(app: &adw::Application, sombra: telemetria::Telemetria) -> Rc<Tela> {
     cabecalho.pack_end(&zoom_menos);
     cabecalho.pack_end(&ajustar);
     cabecalho.pack_end(&menu_botao);
+    cabecalho.pack_end(&aparencia_botao);
+    cabecalho.pack_end(&imprimir_botao);
+    cabecalho.pack_end(&apresentar_botao);
     cabecalho.pack_end(&pagina_entrada);
 
     let paginas_box = gtk::Box::new(gtk::Orientation::Vertical, ESPACO_ENTRE_PAGINAS);
@@ -1827,12 +2472,14 @@ fn montar(app: &adw::Application, sombra: telemetria::Telemetria) -> Rc<Tela> {
 
     // Topo do menu lateral: busca textual + resumo de páginas encontradas.
     let busca_entrada = gtk::Entry::new();
-    busca_entrada.set_placeholder_text(Some("Buscar no PDF…"));
+    busca_entrada.set_placeholder_text(Some(idioma::t("Buscar no PDF…")));
     busca_entrada.set_primary_icon_name(Some("system-search-symbolic"));
     busca_entrada.set_secondary_icon_name(Some("edit-clear-symbolic"));
-    busca_entrada.update_property(&[gtk::accessible::Property::Label("Buscar no documento")]);
+    busca_entrada.update_property(&[gtk::accessible::Property::Label(idioma::t(
+        "Buscar no documento",
+    ))]);
 
-    let busca_resumo = gtk::Label::new(Some("Digite para buscar"));
+    let busca_resumo = gtk::Label::new(Some(idioma::t("Digite para buscar")));
     busca_resumo.set_xalign(0.0);
     busca_resumo.add_css_class("caption");
     busca_resumo.add_css_class("dim-label");
@@ -1892,9 +2539,11 @@ fn montar(app: &adw::Application, sombra: telemetria::Telemetria) -> Rc<Tela> {
 
     // Menu de contexto flutuante do botão direito (renderizado dentro da janela, sem depender de
     // alocação de GtkPopover em GtkScrolledWindow).
-    let botao_ctx_copiar = gtk::Button::with_label("Copiar (Ctrl+C)");
+    let botao_ctx_copiar = gtk::Button::with_label(idioma::t("Copiar (Ctrl+C)"));
     botao_ctx_copiar.add_css_class("flat");
-    let botao_ctx_limpar = gtk::Button::with_label("Limpar seleção (Esc)");
+    let botao_ctx_ler = gtk::Button::with_label(idioma::t("Ler em voz alta (Ctrl+Shift+U)"));
+    botao_ctx_ler.add_css_class("flat");
+    let botao_ctx_limpar = gtk::Button::with_label(idioma::t("Limpar seleção (Esc)"));
     botao_ctx_limpar.add_css_class("flat");
     let menu_contexto = gtk::Box::new(gtk::Orientation::Vertical, 2);
     menu_contexto.add_css_class("osd");
@@ -1903,6 +2552,7 @@ fn montar(app: &adw::Application, sombra: telemetria::Telemetria) -> Rc<Tela> {
     menu_contexto.set_valign(gtk::Align::Start);
     menu_contexto.set_visible(false);
     menu_contexto.append(&botao_ctx_copiar);
+    menu_contexto.append(&botao_ctx_ler);
     menu_contexto.append(&botao_ctx_limpar);
 
     let sobreposicao_leitura = gtk::Overlay::new();
@@ -1940,15 +2590,23 @@ fn montar(app: &adw::Application, sombra: telemetria::Telemetria) -> Rc<Tela> {
     barra.append(&pagina_rotulo);
     barra.append(&spinner);
     barra.append(&status);
+    let relatar = gtk::Button::with_label(idioma::t("Relatar problema"));
+    relatar.add_css_class("flat");
+    relatar.set_visible(false);
+    relatar.set_action_name(Some("app.relatar"));
+    barra.append(&relatar);
 
-    let abrir_vazio = gtk::Button::with_label("Abrir PDF");
+    let abrir_vazio = gtk::Button::with_label(idioma::t("Abrir PDF"));
     abrir_vazio.add_css_class("pill");
     abrir_vazio.set_halign(gtk::Align::Center);
     abrir_vazio.add_css_class("suggested-action");
     let vazio = adw::StatusPage::builder()
         .icon_name("x-office-document-symbolic")
-        .title("Nenhum documento aberto")
-        .description("Abra um PDF para começar. O renderizador roda isolado e recebe apenas o descritor do arquivo.")
+        .title(idioma::t("Nenhum documento aberto"))
+        .description(idioma::t(
+            "Abra um PDF para começar. O renderizador roda isolado e recebe apenas o descritor \
+             do arquivo.",
+        ))
         .child(&abrir_vazio)
         .build();
 
@@ -1960,6 +2618,26 @@ fn montar(app: &adw::Application, sombra: telemetria::Telemetria) -> Rc<Tela> {
 
     let corpo = adw::ToolbarView::new();
     corpo.add_top_bar(&cabecalho);
+    // Instalação alterável por outros programas: aviso permanente, sem botão para dispensar.
+    if let Some(texto) = instalacao::estado().aviso() {
+        let aviso_instalacao = adw::Banner::new(texto);
+        aviso_instalacao.add_css_class("cps-aviso-instalacao");
+        let css = gtk::CssProvider::new();
+        // Cores de alerta do próprio libadwaita (acompanham claro e escuro), texto legível.
+        css.load_from_string(
+            "banner.cps-aviso-instalacao > revealer > widget { \
+               background-color: var(--warning-bg-color); color: var(--warning-fg-color); }",
+        );
+        if let Some(display) = gtk::gdk::Display::default() {
+            gtk::style_context_add_provider_for_display(
+                &display,
+                &css,
+                gtk::STYLE_PROVIDER_PRIORITY_APPLICATION,
+            );
+        }
+        aviso_instalacao.set_revealed(true);
+        corpo.add_top_bar(&aviso_instalacao);
+    }
     corpo.add_top_bar(&aviso);
     corpo.set_content(Some(&pilha));
     corpo.add_bottom_bar(&barra);
@@ -1979,14 +2657,15 @@ fn montar(app: &adw::Application, sombra: telemetria::Telemetria) -> Rc<Tela> {
          .dica-como { opacity: 0.75; font-size: smaller; }\n\
          .dica-atalho { font-size: smaller; padding: 0 6px; border-radius: 4px; border: 1px solid alpha(currentColor, 0.3); }",
     );
-    if let Some(display) = gtk::gdk::Display::default() {
-        gtk::style_context_add_provider_for_display(
-            &display,
-            &css,
-            gtk::STYLE_PROVIDER_PRIORITY_APPLICATION,
-        );
-        tema::aplicar(&display);
-    }
+    let prefs = preferencias::carregar();
+    let display = gtk::gdk::Display::default().expect("sem display");
+    gtk::style_context_add_provider_for_display(
+        &display,
+        &css,
+        gtk::STYLE_PROVIDER_PRIORITY_APPLICATION,
+    );
+    let aparencia = tema::aplicar(&display, prefs.tema);
+    let filtro = Rc::new(cores::Filtro::novo(aparencia.pagina(), prefs.visao));
 
     let janela = adw::ApplicationWindow::builder()
         .application(app)
@@ -2002,10 +2681,17 @@ fn montar(app: &adw::Application, sombra: telemetria::Telemetria) -> Rc<Tela> {
         paginas_box,
         pagina_rotulo,
         status,
+        relatar,
+        ultimo_erro: RefCell::new(None),
+        aparencia: aparencia.clone(),
+        visao: Cell::new(prefs.visao),
+        filtro: RefCell::new(filtro),
+        caminho: RefCell::new(None),
         anterior,
         proxima,
         modo_arrastar: modo_arrastar.clone(),
         aviso,
+        aviso_detalhe: RefCell::new(String::new()),
         zoom_rotulo,
         pagina_entrada,
         busca_entrada: busca_entrada.clone(),
@@ -2033,6 +2719,12 @@ fn montar(app: &adw::Application, sombra: telemetria::Telemetria) -> Rc<Tela> {
         id_selecao: Cell::new(0),
         texto_selecionado: RefCell::new(String::new()),
         copiar_ao_chegar: Cell::new(false),
+        selecao_respondida: Cell::new(false),
+        ler_ao_chegar: Cell::new(false),
+        voz: voz::Voz::nova(),
+        lendo: Cell::new(false),
+        #[cfg(target_os = "linux")]
+        aviso_leitura: RefCell::new(None),
         origem_copia: Cell::new(""),
         tempos: RefCell::new(HashMap::new()),
         busca_inicio: RefCell::new(None),
@@ -2043,6 +2735,8 @@ fn montar(app: &adw::Application, sombra: telemetria::Telemetria) -> Rc<Tela> {
         ocorrencias_totais: Cell::new(0),
         paginas_buscadas: Cell::new(0),
         geracao: Cell::new(0),
+        abertura: Cell::new(0),
+        abrindo: Cell::new(false),
         proximo_id: Cell::new(0),
     });
 
@@ -2050,13 +2744,21 @@ fn montar(app: &adw::Application, sombra: telemetria::Telemetria) -> Rc<Tela> {
     abrir.connect_clicked(move |_| escolher_arquivo(&t));
     let t = tela.clone();
     abrir_vazio.connect_clicked(move |_| escolher_arquivo(&t));
+    tela.aviso.set_button_label(Some(idioma::t("Saiba mais")));
+    let t = tela.clone();
+    tela.aviso
+        .connect_button_clicked(move |_| t.explicar_aviso());
     let t = tela.clone();
     copiar_botao.connect_clicked(move |_| t.copiar_selecao("botao"));
     let t = tela.clone();
     modo_arrastar.connect_toggled(move |botao| {
-        let cursor = if botao.is_active() { "grab" } else { "text" };
+        let c = if botao.is_active() {
+            cursor::Cursor::Mao
+        } else {
+            cursor::Cursor::Texto
+        };
         for slot in t.slots.borrow().iter() {
-            slot.sobreposicao.set_cursor_from_name(Some(cursor));
+            cursor::aplicar(&slot.sobreposicao, c);
         }
     });
     let t = tela.clone();
@@ -2143,6 +2845,58 @@ fn montar(app: &adw::Application, sombra: telemetria::Telemetria) -> Rc<Tela> {
         botao_ctx_copiar.connect_clicked(move |_| {
             menu.set_visible(false);
             t.copiar_selecao("menu");
+        });
+    }
+    {
+        let t = tela.clone();
+        let menu = menu_contexto.clone();
+        botao_ctx_ler.connect_clicked(move |_| {
+            menu.set_visible(false);
+            t.ler_selecao();
+        });
+    }
+    // Fim da leitura em voz alta (ou voz indisponível), avisado pela thread da voz.
+    {
+        let t = tela.clone();
+        let terminou = tela.voz.terminou.clone();
+        gtk::glib::spawn_future_local(async move {
+            while let Ok(concluida) = terminou.recv().await {
+                if !t.lendo.replace(false) && concluida {
+                    continue;
+                }
+                #[cfg(target_os = "linux")]
+                if let Some(aviso) = t.aviso_leitura.take().filter(|_| concluida) {
+                    t.status
+                        .set_text(&format!("{} — {aviso}", idioma::t("leitura concluída")));
+                    continue;
+                }
+                t.status.set_text(if concluida {
+                    idioma::t("leitura concluída")
+                } else {
+                    voz_indisponivel()
+                });
+            }
+        });
+    }
+    // Linux: voz interna — escolha da voz e avisos (idioma que falta, processo parado, sem som).
+    #[cfg(target_os = "linux")]
+    {
+        tela.voz.configurar(config_voz(&preferencias::carregar()));
+        let t = tela.clone();
+        let falhas = tela.voz.falhas.clone();
+        gtk::glib::spawn_future_local(async move {
+            while let Ok(falha) = falhas.recv().await {
+                if !t.lendo.get() {
+                    continue;
+                }
+                let msg = falha.mensagem();
+                if falha.interrompe() {
+                    t.lendo.set(false);
+                } else {
+                    t.aviso_leitura.replace(Some(msg.clone()));
+                }
+                t.status.set_text(&msg);
+            }
         });
     }
     {
@@ -2265,6 +3019,16 @@ fn montar(app: &adw::Application, sombra: telemetria::Telemetria) -> Rc<Tela> {
                 });
                 gtk::glib::Propagation::Stop
             }
+            gtk::gdk::Key::u | gtk::gdk::Key::U
+                if ctrl && estado.contains(gtk::gdk::ModifierType::SHIFT_MASK) =>
+            {
+                t.ler_selecao();
+                gtk::glib::Propagation::Stop
+            }
+            gtk::gdk::Key::Escape if !foco_no_campo && t.lendo.get() => {
+                t.parar_leitura();
+                gtk::glib::Propagation::Stop
+            }
             gtk::gdk::Key::Escape if !foco_no_campo => {
                 t.limpar_selecao();
                 gtk::glib::Propagation::Stop
@@ -2325,10 +3089,117 @@ fn montar(app: &adw::Application, sombra: telemetria::Telemetria) -> Rc<Tela> {
                 escolher_arquivo(&t);
                 gtk::glib::Propagation::Stop
             }
+            gtk::gdk::Key::p | gtk::gdk::Key::P if ctrl => {
+                t.imprimir();
+                gtk::glib::Propagation::Stop
+            }
+            gtk::gdk::Key::F5 => {
+                t.apresentar();
+                gtk::glib::Propagation::Stop
+            }
             _ => gtk::glib::Propagation::Proceed,
         }
     });
     tela.janela.add_controller(teclas);
+
+    // Tema: troca pelo menu ou pelo sistema (automático) → repinta as páginas.
+    let fraca = Rc::downgrade(&tela);
+    tela.aparencia.ao_mudar(move || {
+        if let Some(t) = fraca.upgrade() {
+            t.recolorir();
+        }
+    });
+    let acao_tema = gtk::gio::SimpleAction::new_stateful(
+        "tema",
+        Some(gtk::glib::VariantTy::STRING),
+        &tela.aparencia.tema().id().to_variant(),
+    );
+    let t = tela.clone();
+    acao_tema.connect_change_state(move |acao, estado| {
+        let Some(novo) = estado
+            .and_then(|v| v.get::<String>())
+            .and_then(|id| tema::Tema::de_id(&id))
+        else {
+            return;
+        };
+        acao.set_state(&novo.id().to_variant());
+        t.aparencia.definir(novo);
+        t.salvar_preferencias();
+    });
+    app.add_action(&acao_tema);
+
+    let acao_idioma = gtk::gio::SimpleAction::new_stateful(
+        "idioma",
+        Some(gtk::glib::VariantTy::STRING),
+        &preferencias::carregar()
+            .idioma
+            .map_or("auto", idioma::Idioma::id)
+            .to_variant(),
+    );
+    let t = tela.clone();
+    acao_idioma.connect_change_state(move |acao, estado| {
+        let Some(id) = estado.and_then(|v| v.get::<String>()) else {
+            return;
+        };
+        let escolha = match id.as_str() {
+            "auto" => None,
+            outro => match idioma::Idioma::de_id(outro) {
+                Some(i) => Some(i),
+                None => return,
+            },
+        };
+        acao.set_state(&id.to_variant());
+        let mut p = preferencias::carregar();
+        p.idioma = escolha;
+        match preferencias::salvar(&p) {
+            // Os textos já montados não mudam sozinhos: vale na próxima abertura, e o aviso vai
+            // no idioma escolhido, que é o que a pessoa quer ler.
+            Ok(()) => {
+                let novo = idioma::resolver(escolha);
+                t.status.set_text(&idioma::traduzir_em(
+                    novo,
+                    idioma::n_("O idioma muda quando o CountPDFSimple for aberto de novo."),
+                ));
+            }
+            Err(e) => t.status.set_text(&idioma::tf(
+                "Não foi possível guardar a preferência: {}",
+                &[&e],
+            )),
+        }
+    });
+    app.add_action(&acao_idioma);
+    #[cfg(target_os = "linux")]
+    acoes_leitura(app, &tela);
+
+    let acao_visao = gtk::gio::SimpleAction::new_stateful(
+        "visao",
+        Some(gtk::glib::VariantTy::STRING),
+        &tela.visao.get().id().to_variant(),
+    );
+    let t = tela.clone();
+    acao_visao.connect_change_state(move |acao, estado| {
+        let Some(nova) = estado
+            .and_then(|v| v.get::<String>())
+            .and_then(|id| cores::Visao::de_id(&id))
+        else {
+            return;
+        };
+        acao.set_state(&nova.id().to_variant());
+        t.visao.set(nova);
+        t.recolorir();
+        t.salvar_preferencias();
+    });
+    app.add_action(&acao_visao);
+
+    let acao_imprimir = gtk::gio::SimpleAction::new("imprimir", None);
+    let t = tela.clone();
+    acao_imprimir.connect_activate(move |_, _| t.imprimir());
+    app.add_action(&acao_imprimir);
+
+    let acao_apresentar = gtk::gio::SimpleAction::new("apresentar", None);
+    let t = tela.clone();
+    acao_apresentar.connect_activate(move |_, _| t.apresentar());
+    app.add_action(&acao_apresentar);
 
     let acao_copiar = gtk::gio::SimpleAction::new("copiar", None);
     let t = tela.clone();
@@ -2355,12 +3226,16 @@ fn montar(app: &adw::Application, sombra: telemetria::Telemetria) -> Rc<Tela> {
     let janela_atalhos = tela.janela.clone();
     atalhos.connect_activate(move |_, _| {
         let dialogo = adw::AlertDialog::new(
-            Some("Atalhos"),
-            Some(
+            Some(idioma::t("Atalhos")),
+            Some(idioma::t(
                 "Ctrl+O  abrir PDF\n\
+                 Ctrl+P  imprimir\n\
+                 F5  apresentar em tela cheia (na apresentação: → avança, ← volta, \
+                 P pausa, + e − mudam o tempo, Esc sai)\n\
                  Ctrl+B / F9  painel lateral\n\
                  Ctrl+F  buscar texto no painel lateral\n\
                  Ctrl+C / botão direito → Copiar  copiar texto selecionado\n\
+                 Ctrl+Shift+U / botão direito → Ler em voz alta  ler a seleção (de novo ou Esc para)\n\
                  arrastar com botão esquerdo  selecionar texto na página\n\
                  Shift+arrastar (ou modo mão / botão do meio)  mover documento\n\
                  Ctrl++ / Ctrl+- / Ctrl+0 / Ctrl+roda  zoom\n\
@@ -2368,25 +3243,38 @@ fn montar(app: &adw::Application, sombra: telemetria::Telemetria) -> Rc<Tela> {
                  ← / →  página anterior/próxima\n\
                  PgUp / PgDn  rolar uma tela\n\
                  Home / End  primeira/última página",
-            ),
+            )),
         );
-        dialogo.add_response("fechar", "Fechar");
+        dialogo.add_response("fechar", idioma::t("Fechar"));
         dialogo.set_default_response(Some("fechar"));
         dialogo.present(Some(&janela_atalhos));
     });
     app.add_action(&atalhos);
 
+    let acao_relatar = gtk::gio::SimpleAction::new("relatar", None);
+    let t = tela.clone();
+    acao_relatar.connect_activate(move |_, _| crate::relatar(&t));
+    app.add_action(&acao_relatar);
+
     let sobre = gtk::gio::SimpleAction::new("sobre", None);
     let janela_sobre = tela.janela.clone();
     sobre.connect_activate(move |_, _| {
-        let janela = adw::AboutDialog::builder()
-            .application_name("CountPDFSimple")
-            .application_icon(ID_APP)
-            .developer_name("error")
-            .version(env!("CARGO_PKG_VERSION"))
-            .comments("Leitor de PDF com renderizador isolado (poppler + Landlock + seccomp).")
-            .build();
-        janela.present(Some(&janela_sobre));
+        let descricao = idioma::t(
+            "Leitor de PDF com o desenho das páginas feito num processo isolado, sem acesso \
+             à rede nem aos seus arquivos.",
+        );
+        let pai = janela_sobre.clone();
+        // Sobre mostra a doação (Pix); licença e créditos ficam no diálogo padrão.
+        doacao::sobre(&janela_sobre, ID_APP, descricao, move || {
+            adw::AboutDialog::builder()
+                .application_name("CountPDFSimple")
+                .application_icon(ID_APP)
+                .developer_name("error")
+                .version(env!("CARGO_PKG_VERSION"))
+                .comments(descricao)
+                .build()
+                .present(Some(&pai));
+        });
     });
     app.add_action(&sobre);
 
@@ -2413,12 +3301,22 @@ fn montar(app: &adw::Application, sombra: telemetria::Telemetria) -> Rc<Tela> {
     }
     tela.janela.present();
     tela.atualizar_controles();
+    // Primeira abertura: o pedido de doação aparece uma vez; depois, só em Sobre.
+    {
+        let mut p = preferencias::carregar();
+        let desligado = std::env::var("CPS_SEM_DOACAO").ok();
+        if doacao::mostrar_na_abertura(p.doacao_vista, desligado.as_deref()) {
+            doacao::mostrar(&tela.janela);
+            p.doacao_vista = true;
+            let _ = preferencias::salvar(&p);
+        }
+    }
     tela
 }
 
 fn escolher_arquivo(tela: &Rc<Tela>) {
     let dialogo = gtk::FileDialog::new();
-    dialogo.set_title("Abrir PDF");
+    dialogo.set_title(idioma::t("Abrir PDF"));
     let janela = tela.janela.clone();
     let tela = tela.clone();
     dialogo.open(
@@ -2434,9 +3332,138 @@ fn escolher_arquivo(tela: &Rc<Tela>) {
     );
 }
 
+/// "Relatar problema": junta o diagnóstico (o teste do confinamento roda fora da thread da
+/// interface), mostra o texto exato que vai sair e, se o usuário quiser, abre no navegador a
+/// issue já preenchida. O leitor continua sem rede: quem envia é o usuário, no GitHub.
+fn relatar(tela: &Rc<Tela>) {
+    let modo = if adw::StyleManager::default().is_dark() {
+        "escuro"
+    } else {
+        "claro"
+    };
+    let tema_nome = format!(
+        "{} ({}), visão {}",
+        tela.aparencia.tema().id(),
+        if tema::fluent() {
+            "Fluent"
+        } else {
+            "libadwaita"
+        },
+        tela.visao.get().id()
+    );
+    let mut dados = relato::Dados {
+        versao: env!("CARGO_PKG_VERSION").into(),
+        sistema: gtk::glib::os_info("PRETTY_NAME")
+            .map(|s| s.to_string())
+            .unwrap_or_else(|| std::env::consts::OS.to_string()),
+        arquitetura: std::env::consts::ARCH.into(),
+        gtk: format!(
+            "{}.{}.{}",
+            gtk::major_version(),
+            gtk::minor_version(),
+            gtk::micro_version()
+        ),
+        adwaita: format!(
+            "{}.{}.{}",
+            adw::major_version(),
+            adw::minor_version(),
+            adw::micro_version()
+        ),
+        tema: format!("{tema_nome}, {modo}"),
+        escala: tela.janela.surface().map(|s| s.scale()),
+        confinamento: String::new(),
+        instalacao: instalacao::estado().para_relato(),
+        ultimo_erro: tela.ultimo_erro.borrow().clone(),
+        eventos: telemetria::eventos_recentes(relato::MAX_EVENTOS),
+        usuario: std::env::var("USERNAME")
+            .or_else(|_| std::env::var("USER"))
+            .ok(),
+        computador: std::env::var("COMPUTERNAME")
+            .or_else(|_| std::env::var("HOSTNAME"))
+            .ok(),
+    };
+    tela.relatar.set_sensitive(false);
+    tela.status
+        .set_text(idioma::t("preparando o relato (testando o renderizador)…"));
+    let (tx, rx) = async_channel::bounded(1);
+    std::thread::spawn(move || {
+        let resultado = match caminho_renderizador() {
+            Ok(bin) => plataforma::testar_confinamento(&bin, Duration::from_secs(5)),
+            Err(e) => format!("renderizador não encontrado: {e}"),
+        };
+        let _ = tx.send_blocking(resultado);
+    });
+    let tela = tela.clone();
+    gtk::glib::spawn_future_local(async move {
+        dados.confinamento = rx
+            .recv()
+            .await
+            .unwrap_or_else(|_| "teste interrompido".into());
+        tela.relatar.set_sensitive(true);
+        let erro = tela.ultimo_erro.borrow().clone().unwrap_or_default();
+        tela.status.set_text(&erro);
+        mostrar_relato(&tela, &dados);
+    });
+}
+
+fn mostrar_relato(tela: &Rc<Tela>, dados: &relato::Dados) {
+    let (corpo, endereco) = relato::preparar(dados);
+    let texto = gtk::TextView::new();
+    texto.set_editable(false);
+    texto.set_monospace(true);
+    texto.set_wrap_mode(gtk::WrapMode::WordChar);
+    texto.buffer().set_text(&corpo);
+    let rolagem = gtk::ScrolledWindow::builder()
+        .min_content_height(280)
+        .min_content_width(560)
+        .child(&texto)
+        .build();
+    let dialogo = adw::AlertDialog::new(
+        Some(idioma::t("Relatar problema")),
+        Some(idioma::t(
+            "Este texto vai para uma issue pública no GitHub. Ele não leva conteúdo, nome nem \
+             caminho do documento. Confira abaixo; no GitHub, basta clicar em \"Create\".",
+        )),
+    );
+    dialogo.set_extra_child(Some(&rolagem));
+    dialogo.add_response("cancelar", idioma::t("Cancelar"));
+    dialogo.add_response("copiar", idioma::t("Copiar texto"));
+    dialogo.add_response("github", idioma::t("Abrir no GitHub"));
+    dialogo.set_response_appearance("github", adw::ResponseAppearance::Suggested);
+    dialogo.set_default_response(Some("github"));
+    dialogo.set_close_response("cancelar");
+    let janela = tela.janela.clone();
+    let status = tela.status.clone();
+    dialogo.connect_response(None, move |_, resposta| match resposta {
+        "github" => {
+            let status = status.clone();
+            gtk::UriLauncher::new(&endereco).launch(
+                Some(&janela),
+                gtk::gio::Cancellable::NONE,
+                move |resultado| {
+                    if let Err(e) = resultado {
+                        status.set_text(&idioma::tf(
+                            "não abriu o navegador ({}); use \"Copiar texto\" no relato",
+                            &[&e],
+                        ));
+                    }
+                },
+            );
+        }
+        "copiar" => janela.clipboard().set_text(&corpo),
+        _ => {}
+    });
+    dialogo.present(Some(&tela.janela));
+}
+
 thread_local! {
     /// Uma única janela por processo; `HANDLES_OPEN` reaproveita esta instância.
     static TELA: RefCell<Option<Rc<Tela>>> = const { RefCell::new(None) };
+}
+
+thread_local! {
+    /// O que a sessão anterior deixou registrado, se terminou mal (ver `falha`).
+    static FALHA_ANTERIOR: RefCell<Option<String>> = const { RefCell::new(None) };
 }
 
 fn garantir_tela(app: &adw::Application, sombra: &telemetria::Telemetria) -> Rc<Tela> {
@@ -2446,11 +3473,147 @@ fn garantir_tela(app: &adw::Application, sombra: &telemetria::Telemetria) -> Rc<
         }
         let tela = montar(app, sombra.clone());
         *slot.borrow_mut() = Some(tela.clone());
+        if let Some(f) = FALHA_ANTERIOR.with(|f| f.borrow_mut().take()) {
+            tela.mostrar_erro(idioma::tf(
+                "O CountPDFSimple fechou inesperadamente da última vez ({}). Se quiser, use \
+                 Relatar problema.",
+                &[&f],
+            ));
+        }
         tela
     })
 }
 
+/// Caracteres do documento mostrados na barra de status ao selecionar texto.
+const MAX_PREVIA: usize = 48;
+/// Acentos combinantes seguidos que a prévia aceita sobre uma mesma letra.
+const MAX_COMBINANTES: usize = 3;
+
+/// Prévia do texto do documento para mostrar na janela (que não é confinada e desenha com
+/// Pango/HarfBuzz): só os primeiros caracteres, quebras de linha viram espaço, sem caracteres de
+/// controle nem de formatação (direção bidi, largura zero, que podem disfarçar o que se lê) e
+/// com no máximo `MAX_COMBINANTES` acentos combinantes seguidos (texto "zalgo" faz o shaping
+/// trabalhar muito por caractere). O texto copiado continua inteiro: isto vale só para a tela.
+fn previa_segura(texto: &str, max: usize) -> String {
+    let combinante = |c: char| matches!(c as u32, 0x0300..=0x036F | 0x1AB0..=0x1AFF | 0x1DC0..=0x1DFF | 0x20D0..=0x20FF | 0xFE20..=0xFE2F);
+    let formatacao = |c: char| matches!(c as u32, 0x200B | 0x200E..=0x200F | 0x202A..=0x202E | 0x2060..=0x206F | 0xFEFF | 0xFFF9..=0xFFFB);
+    let mut saida = String::new();
+    let (mut n, mut seguidos) = (0, 0);
+    for c in texto.chars() {
+        if n >= max {
+            saida.push('…');
+            break;
+        }
+        let c = if c == '\n' || c == '\r' || c == '\t' {
+            ' '
+        } else {
+            c
+        };
+        if c.is_control() || formatacao(c) {
+            continue;
+        }
+        if combinante(c) {
+            seguidos += 1;
+            if seguidos > MAX_COMBINANTES {
+                continue;
+            }
+        } else {
+            seguidos = 0;
+        }
+        saida.push(c);
+        n += 1;
+    }
+    saida
+}
+
+/// CSS com a lista de fontes da interface (`Idioma::fontes_windows`). Tamanho e peso continuam
+/// os do tema.
+#[cfg_attr(not(windows), allow(dead_code))]
+fn css_dos_alfabetos(lista: &str) -> String {
+    let familias = lista
+        .split(',')
+        .map(str::trim)
+        .filter(|f| !f.is_empty())
+        .map(|f| format!("\"{f}\""))
+        .collect::<Vec<_>>()
+        .join(", ");
+    format!("window, popover, tooltip {{ font-family: {familias}; }}")
+}
+
+/// Faz o GTK, o GLib e o libadwaita usarem as traduções deles no mesmo idioma (botões dos
+/// diálogos, direção da direita para a esquerda no árabe). Chamar antes de qualquer thread.
+fn definir_idioma_do_gtk(lingua: idioma::Idioma) {
+    // SAFETY: começo do `main`, nenhuma outra thread existe e nada lê o ambiente ao mesmo tempo.
+    unsafe {
+        // No Windows o GLib lê LC_ALL, LC_MESSAGES e LANG, nessa ordem.
+        #[cfg(windows)]
+        {
+            std::env::remove_var("LC_ALL");
+            std::env::remove_var("LC_MESSAGES");
+            std::env::set_var("LANG", lingua.lang_posix());
+        }
+        // No Linux trocar LANG pode cair num locale que o sistema não tem (e o GTK voltaria ao
+        // C); LANGUAGE só muda as traduções do gettext.
+        #[cfg(not(windows))]
+        std::env::set_var(
+            "LANGUAGE",
+            lingua.lang_posix().split('.').next().unwrap_or("en"),
+        );
+    }
+}
+
+/// Numa sessão Wayland a GUI não deve falar com o Xwayland: seria uma superfície a mais (cliente
+/// X11 pode observar outros clientes X11). O GTK já escolhe Wayland, mas o ICD Vulkan da NVIDIA
+/// (`libGLX_nvidia`, referenciado no `nvidia_icd.json`) abre conexão X11 sozinho se achar `DISPLAY`.
+/// Sem `DISPLAY` o renderizador Vulkan do GTK continua funcionando (medido: `GskVulkanRenderer`
+/// em `GdkWaylandToplevel`, sem socket X11). `CPS_PERMITIR_X11=1` desliga, para diagnóstico.
+#[cfg(target_os = "linux")]
+fn isolar_do_x11(
+    wayland_display: Option<&std::ffi::OsStr>,
+    permitir_x11: Option<&std::ffi::OsStr>,
+) -> bool {
+    let em_wayland = wayland_display.is_some_and(|valor| !valor.is_empty());
+    let liberado = permitir_x11.is_some_and(|valor| valor == "1");
+    em_wayland && !liberado
+}
+
 fn main() {
+    // Antes de tudo (e de qualquer thread): DLL em tempo de execução só da pasta do programa ou do
+    // System32, e nenhuma variável do usuário mudando de onde o GTK carrega módulos.
+    #[cfg(windows)]
+    let falha_dll = confinamento::instalacao::restringir_busca_de_dll().err();
+    #[cfg(windows)]
+    instalacao::limpar_ambiente();
+    #[cfg(windows)]
+    instalacao::definir_estado(match falha_dll {
+        Some(_) => instalacao::Estado::DllSemRestricao,
+        None => instalacao::conferir(),
+    });
+
+    // Isolamento do X11 (EP-CPS-62): primeira coisa no Linux, antes de qualquer thread.
+    #[cfg(target_os = "linux")]
+    if isolar_do_x11(
+        std::env::var_os("WAYLAND_DISPLAY").as_deref(),
+        std::env::var_os("CPS_PERMITIR_X11").as_deref(),
+    ) {
+        // SAFETY: começo do processo, antes de a telemetria ou o GTK lerem o ambiente.
+        unsafe {
+            std::env::remove_var("DISPLAY");
+            std::env::remove_var("XAUTHORITY");
+            std::env::set_var("GDK_BACKEND", "wayland");
+        }
+    }
+
+    // Idioma: a escolha do usuário ou o do sistema; sem tradução, inglês.
+    let lingua = idioma::resolver(preferencias::carregar().idioma);
+    idioma::ativar(lingua);
+    definir_idioma_do_gtk(lingua);
+
+    falha::instalar_gancho();
+    falha::instalar_registro_glib();
+    #[cfg(windows)]
+    falha::instalar_filtro_nativo();
+
     // Telemetria sombra local: eventos e latências, nunca conteúdo. `CPS_TELEMETRIA=0` desliga.
     let sombra = telemetria::Telemetria::nova();
     let sombra_fim = sombra.clone();
@@ -2467,12 +3630,37 @@ fn main() {
         .build();
 
     // Ícone das janelas (barra de tarefas no X11); no Wayland o compositor usa o app id.
-    app.connect_startup(|_| gtk::Window::set_default_icon_name(ID_APP));
+    // Só a instância principal passa por `startup` (uma segunda repassa o arquivo e sai): é ela
+    // que confere e marca a sessão.
+    let principal = Rc::new(Cell::new(false));
+    let p = principal.clone();
+    app.connect_startup(move |_| {
+        gtk::Window::set_default_icon_name(ID_APP);
+        #[cfg(windows)]
+        if let Some(tela) = gtk::gdk::Display::default() {
+            // Folha de estilo com prioridade de usuário: o `gtk-font-name` não basta, a do
+            // libadwaita passa por cima dele.
+            let estilo = gtk::CssProvider::new();
+            estilo.load_from_string(&css_dos_alfabetos(lingua.fontes_windows()));
+            gtk::style_context_add_provider_for_display(
+                &tela,
+                &estilo,
+                gtk::STYLE_PROVIDER_PRIORITY_USER,
+            );
+        }
+        p.set(true);
+        if let Some(pasta) = falha::pasta() {
+            let anterior = falha::recuperar_em(&pasta);
+            FALHA_ANTERIOR.with(|f| *f.borrow_mut() = anterior);
+            falha::marcar_sessao_em(&pasta);
+        }
+    });
 
     let sombra_ativar = sombra.clone();
     app.connect_activate(move |app| {
         let tela = garantir_tela(app, &sombra_ativar);
         tela.janela.present();
+        aquecer_renderizador();
     });
 
     let sombra_abrir = sombra.clone();
@@ -2488,11 +3676,38 @@ fn main() {
     // o descritor e nunca passa o caminho ao renderizador.
     app.run();
 
+    // No Linux a voz é outro processo (speech-dispatcher) e seguiria lendo depois do fim.
+    #[cfg(target_os = "linux")]
+    TELA.with(|t| {
+        if let Some(tela) = t.borrow().as_ref() {
+            tela.voz.encerrar();
+        }
+    });
+
+    if principal.get()
+        && let Some(pasta) = falha::pasta()
+    {
+        falha::encerrar_sessao_em(&pasta);
+    }
     sombra_fim.encerrar(telemetria::Evento::SessaoEncerrada);
 }
 
 #[cfg(test)]
 mod tests {
+    #[cfg(target_os = "linux")]
+    #[test]
+    fn sessao_wayland_isola_do_x11_salvo_liberacao_explicita() {
+        use super::isolar_do_x11;
+        let os = |s: &'static str| Some(std::ffi::OsStr::new(s));
+        assert!(isolar_do_x11(os("wayland-1"), None));
+        assert!(isolar_do_x11(os("wayland-1"), os("0")));
+        assert!(isolar_do_x11(os("wayland-1"), os("")));
+        assert!(!isolar_do_x11(os("wayland-1"), os("1")));
+        // Sessão X11 pura: sem Wayland não há o que isolar; o app tem de abrir no X11.
+        assert!(!isolar_do_x11(None, None));
+        assert!(!isolar_do_x11(os(""), None));
+    }
+
     #[test]
     fn pinca_anda_em_degraus_e_fecha_no_valor_final() {
         use super::passo_pinca;
@@ -2510,6 +3725,54 @@ mod tests {
     }
 
     use super::*;
+
+    #[test]
+    fn previa_corta_e_tira_disfarces() {
+        // Curta: inteira, com quebra de linha virando espaço.
+        assert_eq!(previa_segura("linha 1\nlinha 2", 48), "linha 1 linha 2");
+        // Longa: cortada com reticências.
+        let p = previa_segura(&"a".repeat(100), 48);
+        assert_eq!(p.chars().count(), 49);
+        assert!(p.ends_with('…'));
+        // Controle de direção (bidi) e largura zero saem: o texto não se disfarça.
+        assert_eq!(
+            previa_segura("abc\u{202E}fed\u{200B}\u{2066}x", 48),
+            "abcfedx"
+        );
+        assert_eq!(previa_segura("a\u{0007}b\u{001B}[31m", 48), "ab[31m");
+        // "Zalgo": no máximo três acentos combinantes por letra.
+        let z = previa_segura(&format!("e{}", "\u{0301}".repeat(50)), 48);
+        assert_eq!(z.chars().count(), 4);
+        // Acentos normais e outros alfabetos ficam.
+        assert_eq!(previa_segura("ação é 页面 हिन्दी", 48), "ação é 页面 हिन्दी");
+    }
+
+    #[test]
+    fn css_traz_todos_os_alfabetos_na_ordem_do_idioma() {
+        let h = css_dos_alfabetos(idioma::Idioma::Hi.fontes_windows());
+        assert!(
+            h.starts_with("window, popover, tooltip { font-family: \"Segoe UI\", \"Nirmala UI\""),
+            "{h}"
+        );
+        for f in ["Microsoft YaHei UI", "Yu Gothic UI", "Malgun Gothic"] {
+            assert!(h.contains(&format!("\"{f}\"")), "{h}");
+        }
+        // No chinês, a fonte chinesa vem antes da Segoe UI (que puxaria a japonesa).
+        let z = css_dos_alfabetos(idioma::Idioma::ZhHans.fontes_windows());
+        assert!(
+            z.find("YaHei").unwrap() < z.find("Segoe UI").unwrap(),
+            "{z}"
+        );
+        assert!(
+            z.find("YaHei").unwrap() < z.find("Yu Gothic").unwrap(),
+            "{z}"
+        );
+        // Folha de estilo válida para o GTK.
+        assert!(
+            z.ends_with("; }") && z.matches('"').count().is_multiple_of(2),
+            "{z}"
+        );
+    }
 
     #[cfg(windows)]
     #[test]

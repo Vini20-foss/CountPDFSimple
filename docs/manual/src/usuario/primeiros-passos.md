@@ -2,27 +2,30 @@
 
 ## Abrir um documento
 
-Há três formas:
+![Tela inicial, sem documento aberto](../imagens/windows/inicio.png)
 
-1. pela linha de comando: `cps documento.pdf`;
-2. pelo botão **Abrir** no topo da janela;
-3. com `Ctrl+O`.
+Há várias formas:
 
-Se o CountPDFSimple for o leitor padrão, abrir um PDF pelo gerenciador de arquivos ou com
-`xdg-open documento.pdf` também funciona.
+1. pelo botão **Abrir PDF** da tela inicial ou **Abrir** no topo da janela;
+2. com `Ctrl+O`;
+3. no Explorador de Arquivos, botão direito num PDF → **Abrir com → CountPDFSimple** (ou duplo
+   clique, se ele for o seu leitor padrão);
+4. pela linha de comando: `cps documento.pdf`.
+
+No Linux, com o CountPDFSimple como leitor padrão, `xdg-open documento.pdf` também funciona.
 
 A aplicação é de **instância única**: abrir de novo apenas traz a janela existente para a frente.
 Arrastar e soltar arquivos ainda não é suportado.
 
 ## A janela
 
-![Janela do leitor com a página aberta](../imagens/leitor.png)
+![Janela do leitor com a página aberta](../imagens/windows/leitor.png)
 
 | Área | Conteúdo |
 |---|---|
 | barra superior, esquerda | painel lateral, **Abrir**, copiar, modo mão |
-| barra superior, centro | nome do arquivo |
-| barra superior, direita | campo de página, menu de opções (Atalhos), ajuste à largura, zoom, página anterior/próxima |
+| barra superior, centro | nome do arquivo, campo de página |
+| barra superior, direita | apresentar, imprimir, **Aparência**, menu ☰, ajuste à largura, zoom, página anterior/próxima |
 | centro | as páginas, empilhadas numa única rolagem |
 | rodapé | página atual / total e mensagens curtas |
 
@@ -39,3 +42,19 @@ ação abre um renderizador novo.
 
 > PDFs protegidos por senha ainda não são suportados: o documento é recusado e a interface mostra
 > o código do erro (veja [Códigos de erro](../referencia/codigos-de-erro.md)).
+
+## Doar
+
+Na primeira vez que o leitor abre, uma janela pede: **Doe qualquer valor para nos ajudar**. Ela
+aparece uma vez só; depois, a mesma doação fica em ☰ → **Sobre**, junto do nome, da versão e do
+botão **Licença e créditos**.
+
+A doação é por **Pix** (pagamento instantâneo do Brasil), sem valor fixo:
+
+- aponte a câmera do app do seu banco para o QR Code; **ou**
+- use **Copiar chave** e pague com a chave aleatória `964c1623-a8cf-42b2-b596-fbd99cf09ec9`; **ou**
+- use **Copiar Pix copia e cola** e cole o código no app do banco.
+
+O leitor não acessa a rede para isso: o QR Code é uma imagem dentro do próprio programa, e quem
+faz o pagamento é o app do seu banco, que mostra o nome de quem recebe antes de você confirmar.
+A chave é aleatória: o código não contém e-mail, telefone nem CPF.

@@ -1,4 +1,6 @@
-//! Detecção própria de JavaScript num PDF, independente da versão do poppler.
+//! Detecção própria de JavaScript num PDF, independente da versão do poppler. Também acha
+//! anexos (inclusive os presos a anotações, que o poppler não conta) e mídia (vídeo, som,
+//! RichMedia, 3D), pelos mesmos nomes e com os mesmos orçamentos; ver `Conteudo`.
 //!
 //! `poppler_document_has_javascript` só olha a árvore `/Names/JavaScript` até o poppler 25.03;
 //! JavaScript na ação de abertura (`/OpenAction`), em ações de página/anotação (`/AA`, `/A`) ou
@@ -40,11 +42,49 @@ const JANELA_DICIONARIO: usize = 16 * 1024;
 /// Soma máxima de bytes percorridos para trás procurando dicionários.
 pub const ORCAMENTO_VOLTA: usize = 64 * 1024 * 1024;
 
+/// Conteúdo ativo encontrado pelos nomes PDF (em claro ou em object streams).
+///
+/// - `javascript`: `/JS`, `/JavaScript`;
+/// - `anexos`: `/EmbeddedFile(s)` e `/FileAttachment` — inclusive o anexo preso a uma anotação,
+///   que o `n_attachments` do poppler não conta;
+/// - `midia`: `/RichMedia`, `/Movie`, `/Screen`, `/Sound`, `/Rendition`, `/3D`.
+///
+/// Orçamento esgotado marca só `javascript` (é o aviso mais grave e o comportamento já aceito
+/// no R-40); anexos e mídia ficam com o que foi visto até ali.
+#[derive(Debug, Default, Clone, Copy, PartialEq, Eq)]
+pub struct Conteudo {
+    pub javascript: bool,
+    pub anexos: bool,
+    pub midia: bool,
+}
+
+impl Conteudo {
+    fn tudo(self) -> bool {
+        self.javascript && self.anexos && self.midia
+    }
+
+    fn somar(&mut self, outro: Conteudo) {
+        self.javascript |= outro.javascript;
+        self.anexos |= outro.anexos;
+        self.midia |= outro.midia;
+    }
+}
+
 /// `true` se o PDF contém os nomes `/JS` ou `/JavaScript` em claro ou em object streams.
 pub fn contem_javascript(pdf: &[u8]) -> bool {
-    if tem_nome_js(pdf) {
-        return true;
+    examinar(pdf).javascript
+}
+
+/// Procura JavaScript, anexos e mídia (ver `Conteudo`), com os orçamentos do módulo.
+pub fn examinar(pdf: &[u8]) -> Conteudo {
+    let mut achado = nomes_ativos(pdf);
+    if achado.tudo() {
+        return achado;
     }
+    let esgotado = |mut a: Conteudo| {
+        a.javascript = true; // orçamento esgotado: avisa (ver doc do módulo)
+        a
+    };
     let mut orcamento = ORCAMENTO_DESCOMPRIMIDO;
     let mut volta = ORCAMENTO_VOLTA;
     let mut vistos = 0usize;
@@ -55,7 +95,7 @@ pub fn contem_javascript(pdf: &[u8]) -> bool {
         busca = inicio_palavra + 6;
         streams += 1;
         if streams > MAX_STREAMS {
-            return true; // orçamento esgotado: avisa (ver doc do módulo)
+            return esgotado(achado);
         }
         // `endstream` também contém "stream": ignora.
         if inicio_palavra >= 3 && &pdf[inicio_palavra - 3..inicio_palavra] == b"end" {
@@ -76,7 +116,7 @@ pub fn contem_javascript(pdf: &[u8]) -> bool {
         let (dicionario, percorrido) = dicionario_antes(pdf, inicio_palavra);
         volta = match volta.checked_sub(percorrido) {
             Some(v) => v,
-            None => return true,
+            None => return esgotado(achado),
         };
         let Some(dicionario) = dicionario else {
             continue;
@@ -86,7 +126,7 @@ pub fn contem_javascript(pdf: &[u8]) -> bool {
         }
         vistos += 1;
         if vistos > MAX_OBJSTM || orcamento == 0 {
-            return true;
+            return esgotado(achado);
         }
         let fim = achar(&pdf[dados..], b"endstream").map_or(pdf.len(), |f| dados + f);
         let comprimido = &pdf[dados..fim];
@@ -96,16 +136,18 @@ pub fn contem_javascript(pdf: &[u8]) -> bool {
             Err(e) => e.output,
         };
         orcamento = orcamento.saturating_sub(saida.len().max(1));
-        if tem_nome_js(&saida) {
-            return true;
+        achado.somar(nomes_ativos(&saida));
+        if achado.tudo() {
+            return achado;
         }
         busca = fim;
     }
-    false
+    achado
 }
 
-/// Procura nomes PDF iguais a `JS` ou `JavaScript` (após decodificar `#xx`).
-fn tem_nome_js(dados: &[u8]) -> bool {
+/// Classifica nomes PDF (após decodificar `#xx`) nas classes de `Conteudo`.
+fn nomes_ativos(dados: &[u8]) -> Conteudo {
+    let mut achado = Conteudo::default();
     let mut i = 0;
     while let Some(rel) = dados[i..].iter().position(|&b| b == b'/') {
         let inicio = i + rel + 1;
@@ -113,17 +155,37 @@ fn tem_nome_js(dados: &[u8]) -> bool {
         while fim < dados.len() && regular(dados[fim]) {
             fim += 1;
         }
-        // Nomes relevantes são curtos e começam com `J` ou com um escape `#`: só esses são
-        // decodificados (sem alocar para cada nome do arquivo).
-        if fim - inicio <= 32 && matches!(dados.get(inicio), Some(b'J' | b'#')) {
-            let nome = decodificar_nome(&dados[inicio..fim]);
-            if nome == b"JS" || nome == b"JavaScript" {
-                return true;
+        // Nomes relevantes são curtos e começam com uma das iniciais abaixo ou com um escape
+        // `#`: só esses são decodificados (sem alocar para cada nome do arquivo).
+        if fim - inicio <= 32
+            && matches!(
+                dados.get(inicio),
+                Some(b'J' | b'E' | b'F' | b'R' | b'M' | b'S' | b'3' | b'#')
+            )
+        {
+            let bruto = &dados[inicio..fim];
+            let decodificado;
+            let nome = if bruto.contains(&b'#') {
+                decodificado = decodificar_nome(bruto);
+                decodificado.as_slice()
+            } else {
+                bruto
+            };
+            match nome {
+                b"JS" | b"JavaScript" => achado.javascript = true,
+                b"EmbeddedFile" | b"EmbeddedFiles" | b"FileAttachment" => achado.anexos = true,
+                b"RichMedia" | b"Movie" | b"Screen" | b"Sound" | b"Rendition" | b"3D" => {
+                    achado.midia = true;
+                }
+                _ => {}
+            }
+            if achado.tudo() {
+                return achado;
             }
         }
         i = fim.max(inicio);
     }
-    false
+    achado
 }
 
 /// Caractere regular de PDF: nem espaço em branco nem delimitador (ISO 32000-1, 7.2.2).
@@ -397,6 +459,58 @@ mod tests {
                 let _ = contem_javascript(&v);
             }
         }
+    }
+
+    #[test]
+    fn anexos_e_midia_em_claro_e_em_object_stream() {
+        let anexo_lista =
+            pdf(b"1 0 obj<</Names<</EmbeddedFiles<</Names[(a.cmd) 2 0 R]>>>>>>endobj");
+        let anexo_anotacao = pdf(b"5 0 obj<</Type/Annot/Subtype/FileAttachment/FS 6 0 R>>endobj");
+        let anexo_escondido = pdf(b"5 0 obj<</Subtype/File#41ttachment>>endobj");
+        for doc in [&anexo_lista, &anexo_anotacao, &anexo_escondido] {
+            let c = examinar(doc);
+            assert!(c.anexos && !c.midia && !c.javascript, "{c:?}");
+        }
+        for nome in ["RichMedia", "Movie", "Screen", "Sound", "Rendition", "3D"] {
+            let doc = pdf(format!("5 0 obj<</Subtype/{nome}>>endobj").as_bytes());
+            let c = examinar(&doc);
+            assert!(c.midia && !c.anexos, "{nome}: {c:?}");
+        }
+        let objeto = b"5 0 <</Type/Annot/Subtype/Screen/A<</S/Rendition>>>>";
+        let c = examinar(&pdf_objstm(objeto, b"/ObjStm", b"/FlateDecode"));
+        assert!(c.midia, "{c:?}");
+    }
+
+    #[test]
+    fn nomes_parecidos_nao_contam_como_anexo_nem_midia() {
+        let doc = pdf(
+            b"1 0 obj<</Type/Catalog/Pages 2 0 R/Font/F1/Filter/FlateDecode/Subtype/Image\
+              /EmbeddedFileX 1/MovieClip 2/Screens 3/S/Sounds/RichMediaX/3DX>>endobj",
+        );
+        assert_eq!(examinar(&doc), Conteudo::default());
+    }
+
+    #[test]
+    fn tudo_junto_e_achado_mesmo_em_object_streams_diferentes() {
+        let mut doc = pdf_objstm(b"1 0 <</S/JavaScript>>", b"/ObjStm", b"/FlateDecode");
+        doc.extend_from_slice(&pdf_objstm(
+            b"2 0 <</EF<<>>/Type/EmbeddedFile>>",
+            b"/ObjStm",
+            b"/FlateDecode",
+        ));
+        doc.extend_from_slice(&pdf_objstm(
+            b"3 0 <</Subtype/RichMedia>>",
+            b"/ObjStm",
+            b"/FlateDecode",
+        ));
+        assert_eq!(
+            examinar(&doc),
+            Conteudo {
+                javascript: true,
+                anexos: true,
+                midia: true
+            }
+        );
     }
 
     #[test]

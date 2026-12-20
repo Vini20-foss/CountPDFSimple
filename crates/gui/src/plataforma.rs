@@ -43,6 +43,8 @@ mod linux {
     use crate::validacao;
 
     pub type Anexo = OwnedFd;
+    /// Processo do renderizador (ele mesmo se confina ao iniciar).
+    pub type Processo = Child;
 
     /// Ponta da GUI: o socket, com timeout de leitura.
     pub struct Conexao {
@@ -118,6 +120,13 @@ mod linux {
     }
 
     impl Conexao {
+        /// Troca o prazo de resposta: o início do renderizador tem um prazo maior que os pedidos
+        /// seguintes.
+        pub fn definir_prazo(&mut self, prazo: Duration) -> Result<(), String> {
+            transporte::definir_timeout_leitura(&self.sock, prazo)
+                .map_err(|e| format!("timeout: {e}"))
+        }
+
         /// Envia um pedido (com o PDF anexado, no `Abrir`) e espera a resposta correspondente.
         pub fn trocar(
             &self,
@@ -138,6 +147,12 @@ mod linux {
                 }
             }
         }
+    }
+
+    /// Para o relato de problema. No Linux o renderizador se confina sozinho ao abrir cada
+    /// documento e as sondas ficam nos testes; aqui não há teste rápido equivalente.
+    pub fn testar_confinamento(_bin: &Path, _prazo: Duration) -> String {
+        "não testado nesta plataforma".into()
     }
 
     /// Confere selos e tamanho real do memfd antes de mapear, e devolve uma cópia.
@@ -175,11 +190,10 @@ mod linux {
 
 #[cfg(windows)]
 mod windows {
+    use std::ffi::OsString;
     use std::fs::File;
     use std::os::windows::io::{AsHandle, OwnedHandle};
-    use std::os::windows::process::CommandExt;
     use std::path::Path;
-    use std::process::{Child, Command, Stdio};
     use std::sync::Arc;
     use std::sync::atomic::{AtomicU64, Ordering};
     use std::time::{Duration, Instant};
@@ -191,23 +205,16 @@ mod windows {
     /// Seção já puxada do renderizador para este processo (só leitura).
     pub type Anexo = OwnedHandle;
 
-    /// Sem janela de console para o renderizador (é um executável de console).
-    const CREATE_NO_WINDOW: u32 = 0x0800_0000;
+    /// Processo do renderizador, confinado (AppContainer + job object); soltar encerra.
+    pub type Processo = confinamento::windows::Processo;
 
-    /// Variáveis que o renderizador recebe. `SystemRoot`/`windir`: sem elas várias DLLs do
-    /// sistema falham ao carregar. `PATH` só enquanto as DLLs do GTK/poppler não vão junto do
-    /// executável (o instalador da etapa 5 as põe na pasta do programa e `PATH` sai).
+    /// Variáveis que o renderizador recebe da GUI. `SystemRoot`/`windir`: sem elas várias DLLs
+    /// do sistema falham ao carregar. `PATH` só enquanto as DLLs do GTK/poppler não vão junto
+    /// do executável (o instalador da etapa 5 as põe na pasta do programa e `PATH` sai).
     /// `FONTCONFIG_*` fica de fora: apontaria o fontconfig para uma configuração qualquer.
-    pub const AMBIENTE_RENDERIZADOR: &[&str] = &[
-        "SystemRoot",
-        "windir",
-        "PATH",
-        "TEMP",
-        "TMP",
-        "LOCALAPPDATA",
-        "LANG",
-        "LC_ALL",
-    ];
+    /// `TEMP`, `TMP` e `LOCALAPPDATA` não vêm da GUI: apontam para a pasta do próprio
+    /// AppContainer, a única em que ele escreve (cache de fontes).
+    pub const AMBIENTE_RENDERIZADOR: &[&str] = &["SystemRoot", "windir", "PATH", "LANG", "LC_ALL"];
 
     pub fn ambiente_renderizador<I>(origem: I) -> Vec<(std::ffi::OsString, std::ffi::OsString)>
     where
@@ -231,6 +238,9 @@ mod windows {
         prazo: AtomicU64,
         inicio: Instant,
         processo: OwnedHandle,
+        /// O vigia encerrou o renderizador por falta de resposta (para a mensagem dizer isso, e
+        /// não "pipe finalizado").
+        venceu: std::sync::atomic::AtomicBool,
     }
 
     pub struct Conexao {
@@ -241,7 +251,10 @@ mod windows {
         timeout: Duration,
     }
 
-    pub fn iniciar_renderizador(bin: &Path, timeout: Duration) -> Result<(Conexao, Child), String> {
+    pub fn iniciar_renderizador(
+        bin: &Path,
+        timeout: Duration,
+    ) -> Result<(Conexao, Processo), String> {
         iniciar_processo(bin, &["--stdio"], timeout)
     }
 
@@ -249,24 +262,28 @@ mod windows {
         bin: &Path,
         argumentos: &[&str],
         timeout: Duration,
-    ) -> Result<(Conexao, Child), String> {
+    ) -> Result<(Conexao, Processo), String> {
         let (nosso, dele) = transporte::par().map_err(|e| format!("pipes: {e}"))?;
-        let (leitura, escrita) = dele.em_handles();
+        let (entrada, saida) = dele.em_handles();
         let diretorio = bin.parent().unwrap_or(Path::new("."));
-        // Etapa 2: o std herda só os handles de stdio (nenhum outro handle da GUI nasce
-        // herdável). A etapa 3 troca por CreateProcess com PROC_THREAD_ATTRIBUTE_HANDLE_LIST e
-        // AppContainer.
-        let filho = Command::new(bin)
-            .args(argumentos)
-            .env_clear()
-            .envs(ambiente_renderizador(std::env::vars_os()))
-            .current_dir(diretorio)
-            .stdin(Stdio::from(leitura))
-            .stdout(Stdio::from(escrita))
-            .stderr(Stdio::null())
-            .creation_flags(CREATE_NO_WINDOW)
-            .spawn()
-            .map_err(|e| format!("iniciar {}: {e}", bin.display()))?;
+        let pasta = confinamento::windows::pasta_do_conteiner()
+            .map_err(|e| format!("sandbox do renderizador: {e}"))?;
+        let mut ambiente = ambiente_renderizador(std::env::vars_os());
+        for k in ["TEMP", "TMP", "LOCALAPPDATA"] {
+            ambiente.push((OsString::from(k), pasta.clone().into_os_string()));
+        }
+        // Falha fechada: sem AppContainer/job/mitigações, nada de renderizador (e o próprio
+        // renderizador confere e recusa servir fora deles).
+        let filho = confinamento::windows::iniciar(confinamento::windows::Pedido {
+            programa: bin,
+            argumentos,
+            ambiente,
+            diretorio,
+            entrada,
+            saida,
+            erro: None,
+        })
+        .map_err(|e| format!("iniciar {} na sandbox: {e}", bin.display()))?;
         let processo = filho
             .as_handle()
             .try_clone_to_owned()
@@ -274,6 +291,7 @@ mod windows {
         let vigia = Arc::new(Vigia {
             prazo: AtomicU64::new(0),
             inicio: Instant::now(),
+            venceu: std::sync::atomic::AtomicBool::new(false),
             processo: processo
                 .try_clone()
                 .map_err(|e| format!("handle do vigia: {e}"))?,
@@ -290,6 +308,36 @@ mod windows {
         ))
     }
 
+    /// Para o relato de problema: sobe o renderizador confinado só para se conferir
+    /// (`--sonda nada`: verifica o próprio confinamento e sai) e descreve o resultado. É o que
+    /// mostra, por exemplo, um `0xc0000142` (o processo morreu antes de começar). Bloqueia até
+    /// `prazo`; chamar fora da thread da interface.
+    pub fn testar_confinamento(bin: &Path, prazo: Duration) -> String {
+        let (conexao, mut filho) = match iniciar_processo(bin, &["--sonda", "nada"], prazo) {
+            Ok(par) => par,
+            Err(e) => return format!("não subiu: {e}"),
+        };
+        let handle = match filho.as_handle().try_clone_to_owned() {
+            Ok(h) => h,
+            Err(e) => return format!("handle do processo: {e}"),
+        };
+        let (tx, rx) = std::sync::mpsc::channel();
+        std::thread::spawn(move || {
+            let _ = tx.send(filho.wait());
+        });
+        let resultado = match rx.recv_timeout(prazo) {
+            Ok(Ok(0)) => "ok (subiu confinado e se conferiu)".to_string(),
+            Ok(Ok(codigo)) => format!("falhou, saída {codigo:#x}"),
+            Ok(Err(e)) => format!("esperar o processo: {e}"),
+            Err(_) => {
+                let _ = transporte::encerrar_processo(handle.as_handle());
+                format!("sem resposta em {} s", prazo.as_secs())
+            }
+        };
+        drop(conexao);
+        resultado
+    }
+
     fn vigiar(vigia: std::sync::Weak<Vigia>) {
         std::thread::spawn(move || {
             loop {
@@ -299,6 +347,7 @@ mod windows {
                 };
                 let prazo = v.prazo.load(Ordering::Acquire);
                 if prazo != 0 && v.inicio.elapsed().as_millis() as u64 > prazo {
+                    v.venceu.store(true, Ordering::Release);
                     let _ = transporte::encerrar_processo(v.processo.as_handle());
                     return;
                 }
@@ -307,6 +356,13 @@ mod windows {
     }
 
     impl Conexao {
+        /// Troca o prazo de resposta: o início do renderizador tem um prazo maior que os pedidos
+        /// seguintes.
+        pub fn definir_prazo(&mut self, prazo: Duration) -> Result<(), String> {
+            self.timeout = prazo;
+            Ok(())
+        }
+
         pub fn trocar(
             &self,
             id: u32,
@@ -331,6 +387,12 @@ mod windows {
                 .store((prazo.as_millis() as u64).max(1), Ordering::Release);
             let resultado = self.ida_e_volta(id, &quadro, anexo);
             self.vigia.prazo.store(0, Ordering::Release);
+            if resultado.is_err() && self.vigia.venceu.load(Ordering::Acquire) {
+                return Err(format!(
+                    "o renderizador não respondeu em {} s",
+                    self.timeout.as_secs()
+                ));
+            }
             resultado
         }
 
@@ -412,7 +474,11 @@ mod tests_windows {
         .expect("iniciar");
         let inicio = Instant::now();
         let resultado = conexao.trocar(1, &Pedido::Encerrar, None);
-        assert!(resultado.is_err(), "sem resposta tem de virar erro");
+        let erro = resultado.expect_err("sem resposta tem de virar erro");
+        assert!(
+            erro.contains("não respondeu em"),
+            "a mensagem tem de dizer que foi o prazo: {erro}"
+        );
         // Não pode ter sido rápido demais: o erro tem de vir do vigia, não de o processo ter
         // morrido sozinho.
         assert!(
@@ -425,7 +491,6 @@ mod tests_windows {
             "o vigia demorou {:?}",
             inicio.elapsed()
         );
-        let estado = filho.wait().expect("esperar");
-        assert_eq!(estado.code(), Some(1), "encerrado pelo vigia");
+        assert_eq!(filho.wait().expect("esperar"), 1, "encerrado pelo vigia");
     }
 }

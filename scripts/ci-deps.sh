@@ -18,15 +18,15 @@ case "$distro" in
         export DEBIAN_FRONTEND=noninteractive
         sudo_se_preciso apt-get update -q
         sudo_se_preciso apt-get install -y -q --no-install-recommends \
-            build-essential pkg-config ca-certificates curl git file \
+            build-essential pkg-config ca-certificates curl git file cmake \
             libgtk-4-dev libadwaita-1-dev libpoppler-glib-dev libcairo2-dev \
-            librsvg2-bin desktop-file-utils \
+            librsvg2-bin desktop-file-utils appstream python3 \
             fontconfig fonts-dejavu-core fonts-urw-base35
         ;;
     arch)
         pacman -Syu --noconfirm --needed \
-            base-devel git curl file \
-            gtk4 libadwaita poppler-glib cairo librsvg desktop-file-utils \
+            base-devel git curl file cmake \
+            gtk4 libadwaita poppler-glib cairo librsvg desktop-file-utils appstream python \
             fontconfig ttf-dejavu gsfonts \
             rustup
         ;;

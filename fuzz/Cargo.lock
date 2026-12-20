@@ -85,6 +85,7 @@ name = "confinamento"
 version = "0.1.0"
 dependencies = [
  "libc",
+ "windows-sys",
 ]
 
 [[package]]
@@ -435,6 +436,7 @@ dependencies = [
  "poppler-rs",
  "protocolo",
  "transporte",
+ "windows-sys",
 ]
 
 [[package]]

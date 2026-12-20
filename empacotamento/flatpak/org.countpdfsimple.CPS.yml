@@ -1,0 +1,103 @@
+# Flatpak do CountPDFSimple. Manual: docs/manual/src/sistema/empacotamento.md.
+#
+#   flatpak-builder --user --install --force-clean flatpak-build empacotamento/flatpak/org.countpdfsimple.CPS.yml
+#   flatpak run org.countpdfsimple.CPS
+#
+# Permissões, uma por uma:
+# - sem rede e sem --filesystem: os PDFs chegam pelo portal (Abrir… e "Abrir com" do gerenciador
+#   de arquivos), e o renderizador continua confinado por Landlock e seccomp dentro do sandbox
+#   (o job exploratório do CI mostrou que funciona sem afrouxar nada);
+# - --socket=wayland + --socket=fallback-x11: Wayland tem prioridade; medido no sandbox que, em
+#   sessão Wayland, DISPLAY fica vazio e /tmp/.X11-unix não é exposto; sem Wayland, o X11 aparece
+#   como fallback (DISPLAY=:0, /tmp/.X11-unix/X0). O cps ainda aplica EP-CPS-62 por dentro;
+# - --socket=pulseaudio só para tocar a voz interna. Não há acesso ao speech-dispatcher
+#   (decisão 4 do plano da voz): no Linux nativo a leitura tem duas camadas (sistema →
+#   interna), mas dentro do Flatpak a camada do sistema não é acessível no sandbox e a voz
+#   interna é usada diretamente — pt e en vêm no pacote; os demais idiomas (.cpsvoz) entram
+#   manualmente por Leitura em voz alta > Instalar idioma… (portal).
+#
+# Fonte do app: a pasta do repositório (para compilar o que está no disco). Para publicar
+# (Flathub), troque por `type: git` com a tag e o commit, e troque a rede no build por um
+# cargo-sources.json gerado com o flatpak-cargo-generator a partir do Cargo.lock.
+id: org.countpdfsimple.CPS
+runtime: org.gnome.Platform
+runtime-version: '51'
+sdk: org.gnome.Sdk
+sdk-extensions:
+  - org.freedesktop.Sdk.Extension.rust-stable
+command: cps
+finish-args:
+  - --share=ipc
+  - --socket=wayland
+  - --socket=fallback-x11
+  - --device=dri
+  - --socket=pulseaudio
+cleanup:
+  - /include
+  - /lib/pkgconfig
+  - /lib/cmake
+  - /share/man
+  - '*.a'
+
+modules:
+  # O GNOME SDK não traz poppler-glib (achado do job exploratório do CI). Só a biblioteca
+  # glib, sem utilitários, rede, assinatura digital nem Qt.
+  - name: poppler
+    buildsystem: cmake-ninja
+    config-opts:
+      - -DCMAKE_BUILD_TYPE=Release
+      - -DCMAKE_INSTALL_LIBDIR=lib
+      - -DENABLE_GLIB=ON
+      - -DENABLE_UTILS=OFF
+      - -DENABLE_CPP=OFF
+      - -DENABLE_QT5=OFF
+      - -DENABLE_QT6=OFF
+      - -DENABLE_BOOST=OFF
+      - -DENABLE_NSS3=OFF
+      - -DENABLE_GPGME=OFF
+      - -DENABLE_LIBCURL=OFF
+      - -DENABLE_LIBOPENJPEG=none
+      - -DENABLE_LIBTIFF=OFF
+      - -DENABLE_GOBJECT_INTROSPECTION=OFF
+      - -DENABLE_GTK_DOC=OFF
+      - -DBUILD_GTK_TESTS=OFF
+      - -DBUILD_QT5_TESTS=OFF
+      - -DBUILD_QT6_TESTS=OFF
+      - -DBUILD_CPP_TESTS=OFF
+      - -DBUILD_MANUAL_TESTS=OFF
+    sources:
+      - type: archive
+        url: https://poppler.freedesktop.org/poppler-26.12.0.tar.xz
+        sha256: 1c15f3b4ce790e30bc3c4d32d98efb068a4d48701820ea377d257ced083be024
+
+  - name: countpdfsimple
+    buildsystem: simple
+    build-options:
+      append-path: /usr/lib/sdk/rust-stable/bin
+      # Rede só para o `cargo fetch --locked` (crates conferidos pelo Cargo.lock); a
+      # compilação em si roda com CARGO_NET_OFFLINE. O app instalado não tem rede.
+      build-args:
+        - --share=network
+      env:
+        CARGO_HOME: /run/build/countpdfsimple/cargo
+    build-commands:
+      - cargo fetch --locked
+      # Motor eSpeak NG a partir da fonte abaixo (o script recusa outro commit) e base da voz
+      # (pt, en). Os .cpsvoz que valem são os do Release; aqui a divergência só é avisada.
+      - CARGO_NET_OFFLINE=true scripts/voz/construir-espeak.sh
+      - CARGO_NET_OFFLINE=true CPS_VOZ_CONFERIR=0 scripts/voz/empacotar-idiomas.sh
+      - CARGO_NET_OFFLINE=true make install VOZ=1 PREFIX=/app LIBEXECDIR=/app/libexec/countpdfsimple
+      - find /app \( -name icon-theme.cache -o -name mimeinfo.cache -o -name intent.cache \) -delete
+    sources:
+      - type: dir
+        path: ../..
+        skip:
+          - target
+          - dist
+          - flatpak-build
+          - .flatpak-builder
+          - .git
+      - type: git
+        url: https://github.com/espeak-ng/espeak-ng.git
+        commit: 4870adfa25b1a32b4361592f1be8a40337c58d6c # 1.52.0
+        dest: target/espeak-ng/fonte

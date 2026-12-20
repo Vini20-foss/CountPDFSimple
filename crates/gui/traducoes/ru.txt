@@ -1,0 +1,651 @@
+# CountPDFSimple — Русский. Формат: см. crates/gui/src/idioma.rs.
+pt: Abra um PDF para apresentar.
+tr: Откройте PDF, чтобы начать показ.
+
+pt: Abra um PDF para começar. O renderizador roda isolado e recebe apenas o descritor do arquivo.
+tr: Откройте PDF, чтобы начать. Страницы рисует изолированный процесс, которому доступен только сам файл.
+
+pt: Abra um PDF para imprimir.
+tr: Откройте PDF, чтобы напечатать.
+
+pt: Abrir
+tr: Открыть
+
+pt: Abrir PDF
+tr: Открыть PDF
+
+pt: Abrir no GitHub
+tr: Открыть на GitHub
+
+pt: Afasta a página para ver mais conteúdo de uma vez.
+tr: Уменьшает страницу, чтобы видеть больше сразу.
+
+pt: Ajustar à largura
+tr: По ширине
+
+pt: Ajuste de visão (página)
+tr: Настройка отображения (страница)
+
+pt: Ajuste de visão (só a página na tela)
+tr: Настройка отображения (только страница на экране)
+
+pt: Alterna entre mover a página e selecionar texto.
+tr: Переключает между перемещением страницы и выделением текста.
+
+pt: Alto contraste
+tr: Высокая контрастность
+
+pt: Aparência
+tr: Внешний вид
+
+pt: Aparência: tema, ajuste de visão e idioma
+tr: Внешний вид: тема, настройка отображения и язык
+
+pt: Apresentar
+tr: Показ
+
+pt: Apresentar em tela cheia (F5)
+tr: Показ во весь экран (F5)
+
+pt: Apresentação em andamento
+tr: Идёт показ
+
+pt: Apresentação — {}
+tr: Показ — {}
+
+pt: Aproxima a página para ler detalhes.
+tr: Увеличивает страницу, чтобы рассмотреть детали.
+
+pt: Arquivos anexados podem esconder programas ou scripts (por exemplo .exe, .cmd, .vbs ou .ps1) com nome de documento.
+tr: Вложенные файлы могут скрывать программы или скрипты (например .exe, .cmd, .vbs или .ps1) под видом документа.
+
+pt: Arraste sobre o texto da página para selecioná-lo e clique aqui.
+tr: Проведите мышью по тексту на странице, чтобы выделить его, и нажмите здесь.
+
+pt: Atalhos
+tr: Сочетания клавиш
+
+pt: Aumentar zoom
+tr: Увеличить
+
+pt: Automático (do sistema)
+tr: Автоматически (как в системе)
+
+pt: Avança uma página no documento.
+tr: Переходит на страницу вперёд.
+
+pt: Avançar sozinho
+tr: Автоматическое перелистывание
+
+pt: Avançar sozinho (P)
+tr: Автоматическое перелистывание (P)
+
+pt: Avanço manual
+tr: Ручное перелистывание
+
+pt: Buscando ({}/{})… {} pág. ({} ocorr.)
+tr: Поиск ({}/{})… стр.: {} (совпадений: {})
+
+pt: Buscando…
+tr: Поиск…
+
+pt: Buscar no PDF…
+tr: Поиск в PDF…
+
+pt: Buscar no documento
+tr: Поиск в документе
+
+pt: Cancelar
+tr: Отмена
+
+pt: Claro
+tr: Светлая
+
+pt: Clique e selecione o arquivo na janela que aparecer.
+tr: Нажмите и выберите файл в появившемся окне.
+
+pt: Clique em uma página para ir até ela.
+tr: Нажмите на страницу, чтобы перейти к ней.
+
+pt: Clique para abrir o menu e escolha uma opção.
+tr: Нажмите, чтобы открыть меню, и выберите пункт.
+
+pt: Clique para abrir ou fechar. Ctrl+F abre o painel já na busca.
+tr: Нажмите, чтобы открыть или закрыть. Ctrl+F открывает панель сразу на поиске.
+
+pt: Clique uma vez. Para voltar ao tamanho real, use Ctrl+0.
+tr: Нажмите один раз. Чтобы вернуть реальный размер, нажмите Ctrl+0.
+
+pt: Clique, ou segure Ctrl e gire a roda do mouse para baixo.
+tr: Нажмите или, удерживая Ctrl, прокрутите колёсико мыши вниз.
+
+pt: Clique, ou segure Ctrl e gire a roda do mouse para cima.
+tr: Нажмите или, удерживая Ctrl, прокрутите колёсико мыши вверх.
+
+pt: Clique, ou use a seta para a direita do teclado.
+tr: Нажмите или используйте клавишу со стрелкой вправо.
+
+pt: Clique, ou use a seta para a esquerda do teclado.
+tr: Нажмите или используйте клавишу со стрелкой влево.
+
+pt: Começar da página {}
+tr: Начать со страницы {}
+
+pt: Começar do início
+tr: Начать сначала
+
+pt: Copia o texto selecionado para colar em outro programa.
+tr: Копирует выделенный текст, чтобы вставить его в другую программу.
+
+pt: Copiar (Ctrl+C)
+tr: Копировать (Ctrl+C)
+
+pt: Copiar seleção (Ctrl+C)
+tr: Копировать выделенное (Ctrl+C)
+
+pt: Copiar texto
+tr: Копировать текст
+
+pt: Ctrl+O  abrir PDF\nCtrl+P  imprimir\nF5  apresentar em tela cheia (na apresentação: → avança, ← volta, P pausa, + e − mudam o tempo, Esc sai)\nCtrl+B / F9  painel lateral\nCtrl+F  buscar texto no painel lateral\nCtrl+C / botão direito → Copiar  copiar texto selecionado\nCtrl+Shift+U / botão direito → Ler em voz alta  ler a seleção (de novo ou Esc para)\narrastar com botão esquerdo  selecionar texto na página\nShift+arrastar (ou modo mão / botão do meio)  mover documento\nCtrl++ / Ctrl+- / Ctrl+0 / Ctrl+roda  zoom\n↑ / ↓ / roda  rolar\n← / →  página anterior/próxima\nPgUp / PgDn  rolar uma tela\nHome / End  primeira/última página
+tr: Ctrl+O  открыть PDF\nCtrl+P  печать\nF5  показ во весь экран (при показе: → вперёд, ← назад, P пауза, + и − меняют время, Esc выход)\nCtrl+B / F9  боковая панель\nCtrl+F  поиск текста в боковой панели\nCtrl+C / правая кнопка → Копировать  копировать выделенный текст\nCtrl+Shift+U / правый щелчок → Прочитать вслух  прочитать выделение (повторно или Esc — остановить)\nперетаскивание левой кнопкой  выделить текст на странице\nShift+перетаскивание (или режим руки / средняя кнопка)  двигать документ\nCtrl++ / Ctrl+- / Ctrl+0 / Ctrl+колёсико  масштаб\n↑ / ↓ / колёсико  прокрутка\n← / →  предыдущая/следующая страница\nPgUp / PgDn  прокрутка на экран\nHome / End  первая/последняя страница
+
+pt: Deuteranopia (verde)
+tr: Дейтеранопия (зелёный)
+
+pt: Dicas ao passar o mouse
+tr: Подсказки при наведении
+
+pt: Digite e pressione Enter
+tr: Введите и нажмите Enter
+
+pt: Digite o número da página e pressione Enter. Home e End vão à primeira e à última.
+tr: Введите номер страницы и нажмите Enter. Home и End ведут на первую и последнюю.
+
+pt: Digite o termo; os resultados aparecem enquanto você digita. Clique em um para ir até ele.
+tr: Введите запрос; результаты появляются по мере ввода. Нажмите на результат, чтобы перейти к нему.
+
+pt: Digite para buscar
+tr: Введите для поиска
+
+pt: Diminuir zoom
+tr: Уменьшить
+
+pt: Durante a apresentação: → ou Espaço avança, ← volta, P pausa, + e − mudam o tempo, Esc sai. As páginas aparecem com as cores originais do documento.
+tr: Во время показа: → или Пробел — вперёд, ← — назад, P — пауза, + и − меняют время, Esc — выход. Страницы показываются в исходных цветах документа.
+
+pt: Encontra uma palavra em todas as páginas e destaca onde ela aparece.
+tr: Находит слово на всех страницах и подсвечивает, где оно встречается.
+
+pt: Entendi
+tr: Понятно
+
+pt: Enviado para impressão: {} página(s).
+tr: Отправлено на печать, страниц: {}.
+
+pt: Escolhe um arquivo PDF do computador para ler.
+tr: Выбирает PDF-файл на компьютере для чтения.
+
+pt: Escuro
+tr: Тёмная
+
+pt: Esta cópia do CountPDFSimple está numa pasta que outros programas podem alterar. Para sua segurança, instale-o pelo instalador oficial.
+tr: Эта копия CountPDFSimple находится в папке, которую могут изменять другие программы. Для вашей безопасности установите её с помощью официального установщика.
+
+pt: Este documento contém arquivos anexados e vídeo ou áudio. Por segurança, esse recurso não está disponível no momento.
+tr: Этот документ содержит вложенные файлы и видео или аудио. В целях безопасности эта функция сейчас недоступна.
+
+pt: Este documento contém arquivos anexados. Por segurança, esse recurso não está disponível no momento.
+tr: Этот документ содержит вложенные файлы. В целях безопасности эта функция сейчас недоступна.
+
+pt: Este documento contém vídeo ou áudio. Por segurança, esse recurso não está disponível no momento.
+tr: Этот документ содержит видео или аудио. В целях безопасности эта функция сейчас недоступна.
+
+pt: Este texto vai para uma issue pública no GitHub. Ele não leva conteúdo, nome nem caminho do documento. Confira abaixo; no GitHub, basta clicar em "Create".
+tr: Этот текст будет опубликован как открытая issue на GitHub. Он не содержит ни содержимого, ни имени, ни расположения документа. Проверьте его ниже; на GitHub достаточно нажать «Create».
+
+pt: Faz a página ocupar toda a largura da janela.
+tr: Растягивает страницу на всю ширину окна.
+
+pt: Fechar
+tr: Закрыть
+
+pt: Fim da apresentação
+tr: Конец показа
+
+pt: Idioma
+tr: Язык
+
+pt: Impressão cancelada.
+tr: Печать отменена.
+
+pt: Impressão em andamento.
+tr: Идёт печать.
+
+pt: Impressão enviada com {} página(s) em branco: {}
+tr: Отправлено на печать; пустых страниц: {} — {}
+
+pt: Imprimir
+tr: Печать
+
+pt: Imprimir (Ctrl+P)
+tr: Печать (Ctrl+P)
+
+pt: Imprimir…
+tr: Печать…
+
+pt: Imprimir… (Ctrl+P)
+tr: Печать… (Ctrl+P)
+
+pt: Ir para a página
+tr: Перейти к странице
+
+pt: Leitor de PDF com o desenho das páginas feito num processo isolado, sem acesso à rede nem aos seus arquivos.
+tr: Программа для чтения PDF, которая рисует страницы в изолированном процессе без доступа к сети и к вашим файлам.
+
+pt: Leitura confortável
+tr: Комфортное чтение
+
+pt: Ligado, arraste para mover a página. Desligado, arraste sobre o texto para selecionar.
+tr: Включено: перетаскивание двигает страницу. Выключено: перетаскивание по тексту выделяет его.
+
+pt: Limpar seleção (Esc)
+tr: Снять выделение (Esc)
+
+pt: Mais opções
+tr: Другие параметры
+
+pt: Mais tempo por página (+)
+tr: Больше времени на страницу (+)
+
+pt: Menos tempo por página (−)
+tr: Меньше времени на страницу (−)
+
+pt: Miniaturas
+tr: Миниатюры
+
+pt: Modo mão
+tr: Режим руки
+
+pt: Mostra a página atual e leva você a qualquer outra.
+tr: Показывает текущую страницу и переводит на любую другую.
+
+pt: Mostra as miniaturas das páginas e a busca no documento.
+tr: Показывает миниатюры страниц и поиск по документу.
+
+pt: Mostra cada página em tamanho pequeno; as que têm resultados da busca ficam marcadas.
+tr: Показывает каждую страницу в уменьшенном виде; страницы с результатами поиска отмечены.
+
+pt: Mostra o documento aberto.
+tr: Показывает открытый документ.
+
+pt: Nenhum documento aberto
+tr: Документ не открыт
+
+pt: Nenhuma página contém o termo
+tr: Ни одна страница не содержит запрос
+
+pt: Neon
+tr: Неон
+
+pt: Não foi possível abrir: {}
+tr: Не удалось открыть: {}
+
+pt: Não foi possível apresentar: {}
+tr: Не удалось начать показ: {}
+
+pt: Não foi possível guardar a preferência: {}
+tr: Не удалось сохранить настройку: {}
+
+pt: Não foi possível imprimir: {}
+tr: Не удалось напечатать: {}
+
+pt: Não foi possível mostrar esta página.
+tr: Не удалось показать эту страницу.
+
+pt: Não foi possível preparar a apresentação ({}). Pressione Esc para sair.
+tr: Не удалось подготовить показ ({}). Нажмите Esc для выхода.
+
+pt: Não foi possível preparar a impressão: {}
+tr: Не удалось подготовить печать: {}
+
+pt: O CountPDFSimple está aberto como administrador. Por segurança, ele não abre documentos assim: feche e abra de novo pelo atalho.
+tr: CountPDFSimple запущен от имени администратора. В целях безопасности в таком режиме он не открывает документы: закройте его и снова откройте через ярлык.
+
+pt: O CountPDFSimple fechou inesperadamente da última vez ({}). Se quiser, use Relatar problema.
+tr: В прошлый раз CountPDFSimple неожиданно закрылся ({}). При желании воспользуйтесь пунктом «Сообщить о проблеме».
+
+pt: O JavaScript deste documento foi desativado, por segurança.
+tr: JavaScript в этом документе отключён в целях безопасности.
+
+pt: O JavaScript do documento nunca é executado por este leitor.
+tr: Эта программа никогда не выполняет JavaScript из документа.
+
+pt: O JavaScript também foi desativado.
+tr: JavaScript тоже отключён.
+
+pt: O Windows não aceitou uma proteção do CountPDFSimple ao carregar componentes. Use Relatar problema para nos avisar.
+tr: Windows не принял одну из защит CountPDFSimple при загрузке компонентов. Сообщите нам через пункт «Сообщить о проблеме».
+
+pt: O idioma muda quando o CountPDFSimple for aberto de novo.
+tr: Язык сменится при следующем запуске CountPDFSimple.
+
+pt: O texto e as imagens das páginas continuam disponíveis normalmente. Se você não tem certeza da origem deste arquivo, recomendamos não abri-lo em outros programas.
+tr: Текст и изображения на страницах по-прежнему доступны. Если вы не уверены в происхождении файла, советуем не открывать его в других программах.
+
+pt: Painel lateral
+tr: Боковая панель
+
+pt: Pausado · {} s por página
+tr: Пауза · {} с на страницу
+
+pt: Pausar (P)
+tr: Пауза (P)
+
+pt: Pedimos desculpas pelo incômodo. Para proteger você e o seu computador, o CountPDFSimple não abre, não salva e não reproduz conteúdo embutido em documentos PDF no momento.
+tr: Приносим извинения за неудобство. Чтобы защитить вас и ваш компьютер, CountPDFSimple пока не открывает, не сохраняет и не воспроизводит содержимое, встроенное в PDF-документы.
+
+pt: Por segurança, o CountPDFSimple não abre documentos como administrador. Feche esta janela e abra o leitor pelo atalho do menu Iniciar ou da área de trabalho.
+tr: В целях безопасности CountPDFSimple не открывает документы от имени администратора. Закройте это окно и откройте программу через ярлык в меню «Пуск» или на рабочем столе.
+
+pt: Preparando a apresentação…
+tr: Подготовка показа…
+
+pt: Protanopia (vermelho)
+tr: Протанопия (красный)
+
+pt: Pré-visualização — {}
+tr: Предпросмотр — {}
+
+pt: Próxima página
+tr: Следующая страница
+
+pt: Próxima página (→)
+tr: Следующая страница (→)
+
+pt: Página
+tr: Страница
+
+pt: Página anterior
+tr: Предыдущая страница
+
+pt: Página anterior (←)
+tr: Предыдущая страница (←)
+
+pt: Página {} de {}
+tr: Страница {} из {}
+
+pt: Recomeçar ao chegar ao fim
+tr: Начинать сначала в конце
+
+pt: Recursos indisponíveis por segurança
+tr: Функции недоступны в целях безопасности
+
+pt: Relatar problema
+tr: Сообщить о проблеме
+
+pt: Reúne a lista de atalhos, informações do programa e as dicas.
+tr: Содержит список сочетаний клавиш, сведения о программе и подсказки.
+
+pt: Role com a roda do mouse, use Ctrl+roda para zoom e arraste sobre o texto para selecionar.
+tr: Прокручивайте колёсиком мыши, Ctrl+колёсико меняет масштаб, перетаскивание по тексту выделяет его.
+
+pt: Saiba mais
+tr: Подробнее
+
+pt: Sair da apresentação (Esc)
+tr: Выйти из показа (Esc)
+
+pt: Sem ajuste
+tr: Без настройки
+
+pt: Sobre
+tr: О программе
+
+pt: Tema
+tr: Тема
+
+pt: Tempo por página (segundos)
+tr: Время на страницу (секунды)
+
+pt: Termo muito longo
+tr: Слишком длинный запрос
+
+pt: Tons de cinza
+tr: Оттенки серого
+
+pt: Tritanopia (azul/amarelo)
+tr: Тританопия (синий/жёлтый)
+
+pt: Troca de página depois do tempo escolhido
+tr: Перелистывает страницу через заданное время
+
+pt: Volta uma página no documento.
+tr: Переходит на страницу назад.
+
+pt: Vídeo e áudio embutidos são um caminho conhecido para explorar falhas de tocadores de mídia.
+tr: Встроенные видео и аудио — известный способ использовать уязвимости медиаплееров.
+
+pt: arquivo de {} bytes excede o limite
+tr: файл размером {} байт превышает ограничение
+
+pt: copiado para a área de transferência ({} caractere(s))
+tr: скопировано в буфер обмена (символов: {})
+
+pt: demais páginas não listadas
+tr: остальные страницы не показаны
+
+pt: documento recusado (código {})
+tr: документ отклонён (код {})
+
+pt: extraindo texto selecionado…
+tr: извлечение выделенного текста…
+
+pt: nenhum texto na área selecionada
+tr: в выделенной области нет текста
+
+pt: nenhum texto selecionado (arraste com o mouse sobre o texto)
+tr: текст не выделен (проведите мышью по тексту)
+
+pt: não abriu o navegador ({}); use "Copiar texto" no relato
+tr: не удалось открыть браузер ({}); используйте «Копировать текст» в отчёте
+
+pt: o caminho não é um arquivo regular
+tr: путь не указывает на обычный файл
+
+pt: preparando o relato (testando o renderizador)…
+tr: подготовка отчёта (проверка модуля отрисовки)…
+
+pt: pág.
+tr: стр.
+
+pt: pág. {}  •  {} achado(s)
+tr: стр. {}  •  совпадений: {}
+
+pt: renderizador encerrou ({}) — reabra o documento
+tr: модуль отрисовки остановился ({}) — откройте документ снова
+
+pt: renderizador recusou (código {})
+tr: модуль отрисовки отказал (код {})
+
+pt: resposta inesperada ao abrir
+tr: неожиданный ответ при открытии
+
+pt: rolagem contínua limitada a 2 000 páginas; use o campo pág. para saltar
+tr: непрерывная прокрутка ограничена 2000 страницами; для перехода используйте поле «стр.»
+
+pt: selecionado ({} car.): "{}" — Ctrl+C ou botão direito → Copiar
+tr: выделено (симв.: {}): «{}» — Ctrl+C или правая кнопка → Копировать
+
+pt: sem detalhes disponíveis
+tr: подробности недоступны
+
+pt: sem prévia: {}
+tr: нет предпросмотра: {}
+
+pt: {} página(s) destacada(s) ({} ocorr.)
+tr: подсвечено страниц: {} (совпадений: {})
+
+pt: {} página(s), com as cores originais do documento. Impressora, papel e orientação você escolhe no próximo passo; cada página é ajustada à área imprimível.
+tr: Страниц: {}, в исходных цветах документа. Принтер, бумагу и ориентацию вы выберете на следующем шаге; каждая страница подгоняется под область печати.
+
+pt: {} s por página
+tr: {} с на страницу
+
+pt: Área de leitura
+tr: Область чтения
+
+pt: Abrindo o documento…
+tr: Открываем документ…
+
+pt: texto chegou sem descritor
+tr: текст пришёл без дескриптора
+
+pt: Aguarde: outro documento ainda está abrindo
+tr: Подождите: другой документ ещё открывается
+
+pt: o renderizador terminou sem responder
+tr: процесс отрисовки завершился без ответа
+
+pt: Ler em voz alta (Ctrl+Shift+U)
+tr: Прочитать вслух (Ctrl+Shift+U)
+
+pt: lendo em voz alta os primeiros {} caracteres — Ctrl+Shift+U ou Esc para parar
+tr: чтение вслух первых {} символов — Ctrl+Shift+U или Esc, чтобы остановить
+
+pt: lendo em voz alta — Ctrl+Shift+U ou Esc para parar
+tr: чтение вслух — Ctrl+Shift+U или Esc, чтобы остановить
+
+pt: leitura interrompida
+tr: чтение остановлено
+
+pt: leitura concluída
+tr: чтение завершено
+
+pt: a voz do Windows não está disponível
+tr: голос Windows недоступен
+
+pt: nenhuma voz do sistema encontrada (instale o speech-dispatcher)
+tr: системный голос не найден (установите speech-dispatcher)
+
+pt: A impressão anterior ainda está aberta.
+tr: Предыдущая печать ещё открыта.
+
+pt: Preparando a impressão…
+tr: Подготовка к печати…
+
+pt: A prévia mostra as primeiras {} páginas; todas serão impressas.
+tr: В предпросмотре показаны первые {} страниц; печататься будут все.
+
+pt: Abrindo o documento… A primeira abertura depois de instalar ou atualizar leva alguns segundos enquanto o Windows verifica os arquivos novos. É normal e não se repete.
+tr: Открытие документа… Первое открытие после установки или обновления занимает несколько секунд, пока Windows проверяет новые файлы. Это нормально и больше не повторится.
+
+pt: Leitura em voz alta
+tr: Чтение вслух
+
+pt: Usar sempre a voz interna
+tr: Всегда использовать встроенный голос
+
+pt: Idioma da voz interna
+tr: Язык встроенного голоса
+
+pt: Automático (pela escrita do texto)
+tr: Автоматически (по письменности текста)
+
+pt: a voz interna não está instalada (veja Ler em voz alta no Linux, no manual)
+tr: встроенный голос не установлен (см. «Чтение вслух в Linux» в руководстве)
+
+pt: falta o idioma {} para a voz interna — trecho pulado (veja o manual)
+tr: для встроенного голоса нет языка: {} — фрагмент пропущен (см. руководство)
+
+pt: a voz interna parou
+tr: встроенный голос остановился
+
+pt: não foi possível tocar o áudio (instale libgtk-4-media-gstreamer e gstreamer1.0-plugins-good)
+tr: не удалось воспроизвести звук (установите libgtk-4-media-gstreamer и gstreamer1.0-plugins-good)
+
+pt: A voz interna não está instalada (veja Ler em voz alta no Linux, no manual).
+tr: Встроенный голос не установлен (см. «Чтение вслух в Linux» в руководстве).
+
+pt: Faltam (pacote à parte): {}
+tr: Нет (отдельный пакет): {}
+
+pt: Idiomas da voz interna: {}
+tr: Языки встроенного голоса: {}
+
+pt: Instalar idioma da voz interna
+tr: Установить язык встроенного голоса
+
+pt: Instalar idioma…
+tr: Установить язык…
+
+pt: Pacote de idioma (.cpsvoz)
+tr: Языковой пакет (.cpsvoz)
+
+pt: Pacotes da versão {} da voz: {}
+tr: Пакеты для версии голоса {}: {}
+
+pt: Pacotes recusados:
+tr: Отклонённые пакеты:
+
+pt: Pasta dos pacotes: {}
+tr: Папка пакетов: {}
+
+pt: Voz em uso: a do sistema (speech-dispatcher); sem ela, a voz interna.
+tr: Используемый голос: системный (speech-dispatcher); без него — встроенный.
+
+pt: Voz em uso: só a voz interna.
+tr: Используемый голос: только встроенный.
+
+pt: Vozes da leitura
+tr: Голоса для чтения
+
+pt: Vozes…
+tr: Голоса…
+
+pt: arquivo grande demais para um pacote de idioma
+tr: файл слишком велик для языкового пакета
+
+pt: idioma {} instalado na voz interna
+tr: язык {} установлен во встроенный голос
+
+pt: não foi possível ler o arquivo
+tr: не удалось прочитать файл
+
+pt: não há pasta de dados do usuário (HOME)
+tr: нет папки данных пользователя (HOME)
+
+pt: não é um pacote de idioma da versão {} (arquivo corrompido, adulterado ou de outro programa)
+tr: это не языковой пакет версии {} (файл повреждён, изменён или от другой программы)
+
+pt: o pacote {} é da versão {} da voz; este leitor usa a {} — baixe o pacote novo
+tr: пакет {} от версии голоса {}; эта программа использует {} — скачайте новый пакет
+
+pt: Chave Pix (aleatória)
+tr: Ключ Pix (случайный)
+
+pt: Copiar Pix copia e cola
+tr: Копировать код Pix «копировать и вставить»
+
+pt: Copiar chave
+tr: Копировать ключ
+
+pt: Doe qualquer valor para nos ajudar
+tr: Пожертвуйте любую сумму, чтобы помочь нам
+
+pt: Licença e créditos
+tr: Лицензия и благодарности
+
+pt: Pix: aponte a câmera do app do seu banco para o código ou use a chave aleatória abaixo.
+tr: Pix (Бразилия): наведите камеру банковского приложения на код или используйте случайный ключ ниже.
+
+pt: QR Code do Pix para doação
+tr: QR-код Pix для пожертвований
+
+pt: Versão {}
+tr: Версия {}
+
+pt: chave copiada
+tr: ключ скопирован
+
+pt: código Pix copiado
+tr: код Pix скопирован

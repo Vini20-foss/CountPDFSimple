@@ -9,6 +9,94 @@ O formato segue o [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/), e
 
 ### Adicionado
 
+- **Pacotes do Linux com a voz interna**: `.deb` e `.tar.gz` passam a levar o `cps-voz` e a base
+  (pt e en); o `.deb` recomenda também `libgtk-4-media-gstreamer` e `gstreamer1.0-plugins-good`,
+  que tocam a voz. **PKGBUILD do Arch** (`empacotamento/arch`, compila a tag com `makepkg`,
+  `/usr/lib/countpdfsimple`; `gst-plugins-good` é dependência, para a voz interna tocar sem
+  passo manual, e `speech-dispatcher`/`espeak-ng` ficam opcionais) e **manifesto Flatpak** (`empacotamento/flatpak`, GNOME 51, poppler
+  compilado no manifesto, sem rede e sem acesso a pastas; só a voz interna). Metainfo do
+  AppStream para lojas de aplicativos. `make voz` + `make install VOZ=1` para quem compila.
+- Os pacotes de idioma (`.cpsvoz`) passam a ser publicados no Release, com `SHA384SUMS`; o
+  release refaz os pacotes nas duas arquiteturas e falha se um byte divergir do manifesto.
+- `scripts/pacote/conferir-instalado.sh` (confere uma instalação de pacote, com a voz falando de
+  verdade por `scripts/voz/fumaca.py`) e `scripts/pacote/testar-arch.sh` (PKGBUILD num Arch
+  limpo: makepkg, namcap, instalar, conferir, remover); os dois entram no CI.
+- **Doação por Pix**, no Windows e no Linux: na primeira abertura, uma vez, e sempre em ☰ →
+  Sobre, com "Doe qualquer valor para nos ajudar", o QR Code, a chave aleatória e os botões
+  Copiar chave e Copiar Pix copia e cola. Pix estático sem valor fixo, imagem embutida no
+  programa (sem rede). Sobre passou a ser um diálogo próprio; licença e créditos seguem no
+  diálogo padrão, pelo botão Licença e créditos. `CPS_SEM_DOACAO=1` pula a janela da primeira
+  abertura (usado nos scripts de captura de tela).
+- **Ler em voz alta no Linux**, pela voz do sistema (speech-dispatcher, a mesma do leitor de tela
+  Orca), sem dependência nova e sem rede. Texto puro conferido antes de ler, só o serviço do
+  próprio usuário, e parar ou fechar o leitor cala só a leitura dele. Sem o serviço, o rodapé
+  diz como instalar; o manual traz os comandos por distribuição. O `.deb` recomenda
+  `speech-dispatcher` e `speech-dispatcher-espeak-ng`.
+- **Voz interna no Linux** (camada 2), para quando não há speech-dispatcher: o motor espeak-ng
+  roda num processo à parte (`cps-voz`) confinado como o renderizador (sem rede, sem `exec`,
+  só leitura da pasta da voz) e devolve o áudio por memória selada; o leitor toca pelo GTK.
+  O idioma é escolhido por frase pela escrita do texto, ou fixado no menu Leitura em voz alta,
+  que também tem "Usar sempre a voz interna" (desligado por padrão). Idioma que falta é pulado
+  com aviso.
+- **Idiomas da voz interna à parte** (`.cpsvoz`): pt e en vêm com a voz; es, ru, zh, ar, hi, ko
+  e ja são um arquivo cada, instalado por Leitura em voz alta → Instalar idioma… ou copiado para
+  `~/.local/share/CountPDFSimple/vozes`. O leitor confere o SHA-384 do arquivo inteiro contra a
+  lista embutida antes de ler qualquer byte dele; pacote alterado ou de outra versão da voz é
+  recusado com o motivo. "Vozes…" mostra o que está instalado, o que falta e o que foi recusado.
+- A primeira abertura depois de instalar ou atualizar, que leva alguns segundos enquanto o Windows
+  verifica os arquivos novos, agora é explicada na barra de status e no manual; aberto sem
+  documento, o leitor já prepara o renderizador isolado em segundo plano.
+- **Ler em voz alta**: selecione o texto e use o botão direito → Ler em voz alta, ou Ctrl+Shift+U.
+  Usa as vozes do próprio Windows, sem internet; Ctrl+Shift+U de novo ou Esc para. O texto vai
+  sempre como texto puro, sem marcações.
+- Selecionar uma área sem texto (página escaneada ou desenhada) e pedir Copiar não fica mais
+  parado em "extraindo texto selecionado…".
+- Pedir outro documento enquanto um ainda abre mostra "Aguarde" em vez de subir mais um
+  renderizador; a prévia da seleção na barra de status é curta e sem caracteres invisíveis.
+
+- README e manual atualizados para a versão Windows, com 17 capturas da interface atual
+  (`docs/manual/src/imagens/windows/`).
+- **Interface em 9 idiomas**: português do Brasil, inglês, espanhol, chinês simplificado, russo,
+  coreano, japonês, árabe (da direita para a esquerda) e hindi. Segue o idioma do Windows; sem
+  tradução, inglês. Escolha manual em Aparência → Idioma. O instalador também segue o idioma do
+  sistema.
+- Falha da interface registrada e mostrada no início seguinte, com Relatar problema, inclusive
+  queda dentro do GTK ou de uma DLL (código da exceção e últimos avisos, sem nome de arquivo).
+- **Instalador do Windows** (`CountPDFSimple-<versão>-instalador-x64.exe`, 22 MB): instala em
+  Program Files, com atalho no menu Iniciar e na área de trabalho e "Abrir com" para PDF como
+  opções; publicado com `SHA384SUMS` e `SHA3-512SUMS`. Gerado por
+  `scripts\windows\gerar-instalador.ps1`; `conferir-instalacao.ps1` confere a instalação.
+- Ícone do programa no `cps.exe`, no instalador e nos atalhos, o mesmo SVG oficial.
+- Proteções contra programas maliciosos sem administrador: DLLs carregadas só da pasta do
+  programa ou do System32, variáveis de ambiente que redirecionariam o GTK apagadas ao iniciar e
+  aviso permanente se a pasta do programa puder ser alterada pelo usuário comum.
+- **Temas**: botão Aparência na barra (e no menu) com Automático (segue o sistema), Claro,
+  Escuro (a página também escurece, com o matiz das imagens preservado), Leitura confortável
+  (papel quente, menos azul) e Neon (interface multicolorida; a página fica como o PDF).
+- **Ajuste de visão** da página na tela, combinável com qualquer tema: protanopia,
+  deuteranopia, tritanopia (daltonização), alto contraste e tons de cinza. Aplicado na cópia do
+  bitmap já validada; o PDF e a impressão não mudam.
+- **Imprimir** (Ctrl+P): pré-visualização com as cores originais e depois o diálogo de
+  impressão do sistema; as páginas vêm de um segundo renderizador confinado, até 300 dpi.
+- **Modo apresentação** (F5, botão de tela cheia ou menu ☰): uma página por vez em tela cheia,
+  avanço manual ou automático com tempo por página de 1 s a 1 h (10 s por padrão), pausa,
+  recomeçar ao fim e escolha entre começar do início ou da página atual. A contagem só começa
+  quando a página aparece; a tela não apaga durante a apresentação. Usa outro renderizador
+  confinado, como a impressão, e as escolhas ficam guardadas nas preferências.
+- Aviso educado de **anexos e vídeo/áudio**: a faixa explica que, por segurança, o recurso não
+  está disponível no momento, e **Saiba mais** diz por quê, sem sugerir abrir o arquivo em outro
+  programa. O detector próprio agora acha anexos presos a anotações (FileAttachment), que o
+  poppler não contava, e mídia (RichMedia, Movie, Screen, Sound, Rendition, 3D).
+- Tema e ajuste de visão ficam guardados em `preferencias.txt` (leitura estrita, 4 KiB).
+- Teste ofensivo no Windows: 36 PDFs hostis gerados (ações para `\\servidor` e WebDAV, `Launch`,
+  JavaScript, streams externos, bombas de descompressão, JBIG2/CCITT/JPEG/JPEG 2000 e TrueType
+  com cabeçalhos mentirosos, padrões no limite, recursão, xref em ciclo) passam pelo
+  renderizador confinado com escutas de rede ativas; novas sondas de fuga para tela, teclado,
+  área de transferência, registro, janelas e caminhos UNC.
+- **Relatar problema**: botão ao lado do erro e item no menu. Testa o confinamento do
+  renderizador, mostra um relatório sem conteúdo, nome ou caminho do documento e abre no
+  navegador uma issue do GitHub já preenchida com ele. O leitor não envia nada sozinho.
+
 - Manual em mdBook (`docs/manual/`), com guia do usuário, empacotamento, segurança,
   desenvolvimento e referência; capturas de tela geradas com o leitor real (`scripts/capturas.sh`).
 - `CONTRIBUTING.md`, `SECURITY.md`, `CODE_OF_CONDUCT.md` e modelos de issue e pull request.
@@ -34,6 +122,74 @@ O formato segue o [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/), e
 
 ### Corrigido
 
+- **Linux: o leitor deixa de abrir conexão X11 numa sessão Wayland.** O GTK já escolhia o
+  Wayland, mas o driver Vulkan da NVIDIA abria uma conexão com o Xwayland sozinho quando achava
+  `DISPLAY`, e no X11 um cliente pode observar outro. Numa sessão Wayland o leitor tira `DISPLAY`
+  e `XAUTHORITY` do próprio ambiente antes de iniciar o GTK; `CPS_PERMITIR_X11=1` desliga, para
+  diagnóstico. Sessões só X11 continuam como antes (EP-CPS-62).
+
+- **Windows: cursor do modo mão.** O GTK pedia os cursores `grab`/`grabbing` ao tema de cursores,
+  que o pacote do Windows não tem, e mostrava um cursor genérico. O leitor desenha agora a mão
+  aberta (modo mão) e a mão fechada (arrastando); abrir outro documento com o modo mão ligado já
+  mostra a mão (EP-CPS-61).
+
+- Voz interna: os pacotes de idioma japonês e coreano saíam com bytes diferentes conforme a
+  distribuição em que o motor era compilado (no Arch o `ja` não batia com o manifesto feito no
+  Ubuntu). O compilador de dicionários do eSpeak NG desempatava grupos de regras de mesmo nome
+  pelo endereço de memória; `scripts/voz/espeak-ng-ordem-estavel.patch` desempata pela ordem da
+  fonte, e os 7 pacotes saem iguais no Ubuntu e no Arch (os hashes de ko e ja mudaram). O build
+  do motor também deixou de baixar o sonic do GitHub, que não é usado: compila sem rede.
+- A janela de doação da primeira abertura tomava o teclado nos testes Wayland (`funcional.sh`,
+  `medir.sh`); eles passam `CPS_SEM_DOACAO=1`.
+- O CI enviava o artefato `voz-pacotes` com o mesmo nome nos 4 jobs da matriz; agora é um por job.
+- `install.sh --remover` dizia que as preferências ficavam em `~/.local/state`; ficam em
+  `~/.config/CountPDFSimple`, e a mensagem agora cita também as pastas da voz.
+- No Linux, a página ficava em branco ao abrir qualquer documento ("renderizador encerrou
+  (enviar: Broken pipe)"): o renderizador nascia numa thread que terminava logo depois de abrir,
+  e o Linux o encerrava junto com ela (EP-CPS-60). Só o Linux era afetado.
+- Em árabe, o contador de páginas aparecia invertido ("4 / 1" na página 1 de 4), no rodapé e na
+  barra da apresentação.
+- Pré-visualização de impressão: fechar não soltava o renderizador nem a memória das páginas
+  (somava a cada abertura); um PDF com muitas páginas estreitas consumia mais de 1 GB; uma
+  página pesada travava a janela por até 60 s e deixava as seguintes em branco; páginas muito
+  grandes ou muito pequenas não tinham prévia e saíam em branco. A prévia mostra até 30 páginas
+  (todas são impressas) e a janela não espera mais o renderizador.
+- Aberto como administrador (por exemplo pelo fim do instalador), o leitor fechava ao abrir um
+  PDF. Agora o instalador não abre o leitor no fim, e elevado ele recusa documentos com uma
+  mensagem clara.
+- "Abrir com" para PDF não aparecia depois de instalar.
+- Na primeira abertura depois de instalar, a janela congelava e o PDF não abria ("pipe
+  finalizado"). O documento agora abre sem travar a janela, e o primeiro início do
+  renderizador tem mais tempo.
+- Hindi aparecia em quadradinhos e o chinês misturava dois desenhos de letra; corrigido com
+  a fonte certa de cada alfabeto. Textos revisados em hindi, chinês, japonês, coreano, russo e
+  árabe; o botão Relatar problema e o resumo da busca agora também são traduzidos.
+- **Segurança (Windows)**: o renderizador confinado ainda conseguia copiar a tela do usuário,
+  instalar um gancho de teclado global e ler parte do registro do usuário (documentos
+  recentes). Agora ele roda como AppContainer menos privilegiado (LPAC), numa estação de janelas
+  e num desktop só dele; as sondas de fuga provam o bloqueio. Na bancada de desenvolvimento,
+  rode de novo `scripts\windows\leitura-appcontainer.ps1`.
+- **Segurança (Windows)**: um renderizador comprometido conseguia derrubar a interface enviando
+  um bitmap com memória só reservada, ou apoiado num arquivo. A interface agora confere que
+  toda a memória existe e recusa esse tipo antes de ler.
+- **Segurança (Windows)**: a interface abria qualquer caminho recebido, inclusive *named pipes*
+  e dispositivos. Agora recusa esses caminhos, abre sem deixar o outro lado se passar pelo
+  usuário e exige arquivo em disco. Pastas de rede continuam funcionando.
+- **Relatar problema**: um nome de usuário com certas letras Unicode derrubava o leitor ao montar
+  o relatório (e o nome podia escapar para ele). E o conteúdo do arquivo de telemetria ia sem
+  filtro para a issue pública; agora só passam campos e valores conhecidos.
+- No tema do Windows, o botão "Abrir PDF" da tela inicial aparecia sem texto (branco sobre
+  branco). Agora usa a cor de destaque do sistema, no claro e no escuro.
+
+- No Windows 11 recente (build 26300) o renderizador confinado morria com `0xC0000142` antes de
+  abrir qualquer documento: criado com console oculto, o `conhost.exe` dele nascia como processo
+  filho, e a proibição de filhos barrava. Agora o renderizador nasce sem console
+  (`DETACHED_PROCESS`), com todas as barreiras mantidas.
+
+- No Windows a telemetria procurava o diretório em `HOME`/`XDG_STATE_HOME`, que não existem num
+  `cps.exe` aberto pelo Explorador, e ficava desligada sem avisar. Agora usa
+  `%LOCALAPPDATA%\CountPDFSimple`.
+
 - O aviso de JavaScript não aparecia no Ubuntu 24.04 (poppler 24.02) quando o script estava na ação
   de abertura do documento. O renderizador agora tem detecção própria, independente da versão do
   poppler. Ela também enxerga nomes ofuscados (`/J#53`) e catálogos comprimidos em object streams.
@@ -51,6 +207,8 @@ O formato segue o [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/), e
 
 ### Problemas conhecidos
 
+- Um PDF com fonte Type3 que chama a si mesma derruba o renderizador (falha do poppler). Fica
+  contido: a interface avisa e o documento pode ser reaberto (R-45).
 - PDFs muito grandes (mais de 4096 object streams) podem mostrar o aviso de JavaScript sem ter
   script; o documento abre normalmente (R-40).
 - No Flatpak, fontes do host em `/run/host/fonts` ficam fora das regras do Landlock (R-37, a

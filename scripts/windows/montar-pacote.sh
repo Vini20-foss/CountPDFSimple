@@ -1,0 +1,143 @@
+#!/usr/bin/env bash
+# Monta a pasta do programa para o instalador do Windows (docs/opencode/windows-plano.md,
+# etapa 5), a partir do MSYS2 UCRT64:
+#
+#   target/pacote/CountPDFSimple/
+#     bin/      cps.exe, cps-render.exe e só as DLLs que eles (e os módulos abaixo) importam
+#     lib/      módulo PNG do GdkPixbuf, com loaders.cache
+#     share/    esquemas do GTK, ícones Adwaita (sem icon-theme.cache, CI-HANDOFF), ícone do
+#               app, dados do poppler (CJK), traduções do GTK, licenças
+#     etc/      fonts.conf do fontconfig
+#   target/pacote/arquivos.sha384   hash de cada arquivo da pasta
+#
+# Cada biblioteca acha seus arquivos ao lado das próprias DLLs (prefixo bin/lib/share/etc), sem
+# variável de ambiente nenhuma: o cps.exe apaga as que mudariam isso (contracts C-07).
+#
+# Ao fim confere, sem executar nada, que toda DLL importada por todo .exe/.dll da pasta está em
+# bin/ ou no System32. Uma DLL faltando faria o Windows abrir uma caixa de erro na tela do
+# usuário (error_patterns EP-CPS-37).
+#
+# Uso (bash do MSYS2 UCRT64): scripts/windows/montar-pacote.sh [--sem-compilar]
+set -euo pipefail
+
+raiz="$(cd "$(dirname "$0")/../.." && pwd)"
+cd "$raiz"
+pre="${MINGW_PREFIX:-/ucrt64}"
+saida="$raiz/target/pacote"
+destino="$saida/CountPDFSimple"
+
+[ -d "$pre/bin" ] || { echo "rode no bash do MSYS2 UCRT64 ($pre não existe)" >&2; exit 1; }
+if [ "${1:-}" != "--sem-compilar" ]; then
+    cargo build --release --locked -p gui -p render
+fi
+
+rm -rf "$saida"
+mkdir -p "$destino"/{bin,etc,share}
+install -m755 target/release/cps.exe target/release/cps-render.exe "$destino/bin/"
+# Sem símbolos de depuração: 15 MB a menos e nada que ajude a mapear o binário instalado.
+strip --strip-all "$destino/bin/cps.exe" "$destino/bin/cps-render.exe"
+
+# --- módulos do GdkPixbuf: só PNG -----------------------------------------------------------
+# O GTK 4.24 desenha os ícones simbólicos (SVG) sozinho: sem o módulo SVG os ícones aparecem
+# iguais (conferido em 15/12) e saem o librsvg e o libxml2 (11 MB e um parser de SVG inteiro
+# a menos na GUI). O PDF nunca passa por aqui: só o renderizador confinado o lê.
+mods_rel="lib/gdk-pixbuf-2.0/2.10.0"
+mkdir -p "$destino/$mods_rel/loaders"
+modulos=(libpixbufloader-png.dll)
+for m in "${modulos[@]}"; do
+    install -m644 "$pre/$mods_rel/loaders/$m" "$destino/$mods_rel/loaders/"
+done
+# O loaders.cache do MSYS2 já usa caminhos relativos ao prefixo: fica só com os blocos dos
+# módulos copiados (blocos separados por linha em branco; o primeiro é o cabeçalho).
+awk -v RS= -v ORS='\n\n' -v lista="${modulos[*]}" '
+    BEGIN { n = split(lista, m, " ") }
+    NR == 1 { print; next }
+    { for (i = 1; i <= n; i++) if (index($0, m[i] "\"") > 0) { print; next } }
+' "$pre/$mods_rel/loaders.cache" > "$destino/$mods_rel/loaders.cache"
+for m in "${modulos[@]}"; do
+    grep -q "$m" "$destino/$mods_rel/loaders.cache" || { echo "loaders.cache sem $m" >&2; exit 1; }
+done
+
+# --- DLLs: fecho das importações, só do prefixo do MSYS2 ------------------------------------
+copiar_dependencias() {
+    local novas=0 f dll
+    while IFS= read -r -d '' f; do
+        while IFS= read -r dll; do
+            [ -n "$dll" ] || continue
+            if [ ! -e "$destino/bin/$(basename "$dll")" ]; then
+                install -m644 "$dll" "$destino/bin/"
+                novas=$((novas + 1))
+            fi
+        done < <(ldd "$f" | awk '{print $3}' | grep -i "^$pre/bin/" || true)
+    done < <(find "$destino" -type f \( -iname '*.exe' -o -iname '*.dll' \) -print0)
+    echo "$novas"
+}
+while [ "$(copiar_dependencias)" -gt 0 ]; do :; done
+
+# --- dados do GTK, do GLib e do poppler ------------------------------------------------------
+mkdir -p "$destino/share/glib-2.0/schemas"
+cp "$pre"/share/glib-2.0/schemas/org.gtk.gtk4.Settings.*.gschema.xml \
+    "$destino/share/glib-2.0/schemas/"
+glib-compile-schemas "$destino/share/glib-2.0/schemas"
+
+# Adwaita: só o que a interface desenha (simbólicos e escaláveis, mais o 16x16 de reserva).
+mkdir -p "$destino/share/icons/Adwaita" "$destino/share/icons/hicolor/scalable/apps"
+cp "$pre/share/icons/Adwaita/index.theme" "$destino/share/icons/Adwaita/"
+cp -r "$pre/share/icons/Adwaita/symbolic" "$pre/share/icons/Adwaita/scalable" \
+    "$pre/share/icons/Adwaita/16x16" "$destino/share/icons/Adwaita/"
+cp "$pre/share/icons/hicolor/index.theme" "$destino/share/icons/hicolor/"
+# O mesmo ícone oficial do .exe, do instalador e dos atalhos (dados/org.countpdfsimple.CPS.svg).
+install -m644 dados/org.countpdfsimple.CPS.svg "$destino/share/icons/hicolor/scalable/apps/"
+find "$destino/share/icons" -name icon-theme.cache -delete
+
+cp -r "$pre/share/poppler" "$destino/share/"
+mkdir -p "$destino/etc/fonts"
+cp -rL "$pre/etc/fonts/fonts.conf" "$pre/etc/fonts/conf.d" "$destino/etc/fonts/"
+
+# Traduções do GTK, do libadwaita e do GLib nos idiomas da interface (crates/gui/src/idioma.rs,
+# `lang_posix`): botões dos diálogos do sistema e a direção da direita para a esquerda no árabe.
+for lingua in pt_BR es zh_CN ru ko ja ar hi; do
+    for dominio in gtk40 libadwaita glib20 gdk-pixbuf; do
+        mo="$pre/share/locale/$lingua/LC_MESSAGES/$dominio.mo"
+        if [ -f "$mo" ]; then
+            mkdir -p "$destino/share/locale/$lingua/LC_MESSAGES"
+            install -m644 "$mo" "$destino/share/locale/$lingua/LC_MESSAGES/"
+        fi
+    done
+done
+
+# --- licenças: a do projeto e a de cada pacote do MSYS2 que entrou ---------------------------
+mkdir -p "$destino/share/licenses"
+install -m644 LICENSE "$destino/share/licenses/CountPDFSimple.txt"
+pacotes="$( (find "$destino/bin" -iname '*.dll'; find "$destino/lib" -iname '*.dll') |
+    while read -r f; do pacman -Qqo "$pre/${f#"$destino"/}" 2>/dev/null || true; done |
+    sort -u)"
+for p in $pacotes; do
+    nome="${p#"${MINGW_PACKAGE_PREFIX:-mingw-w64-ucrt-x86_64}"-}"
+    if [ -d "$pre/share/licenses/$nome" ]; then
+        cp -r "$pre/share/licenses/$nome" "$destino/share/licenses/"
+    fi
+done
+printf '%s\n' $pacotes > "$destino/share/licenses/PACOTES-MSYS2.txt"
+
+# --- conferência estática das importações ---------------------------------------------------
+sistema="/c/Windows/System32"
+faltando=0
+while IFS= read -r -d '' f; do
+    while IFS= read -r dll; do
+        minusc="${dll,,}"
+        case "$minusc" in api-ms-win-* | ext-ms-*) continue ;; esac
+        if [ -n "$(find "$destino/bin" -maxdepth 1 -iname "$dll" -print -quit)" ]; then continue; fi
+        if [ -n "$(find "$sistema" -maxdepth 1 -iname "$dll" -print -quit)" ]; then continue; fi
+        echo "FALTA: ${f#"$destino"/} importa $dll" >&2
+        faltando=1
+    done < <(objdump -p "$f" | sed -n 's/^\s*DLL Name: //p' | tr -d '\r')
+done < <(find "$destino" -type f \( -iname '*.exe' -o -iname '*.dll' \) -print0)
+[ "$faltando" -eq 0 ] || { echo "pacote incompleto" >&2; exit 1; }
+
+# --- hashes e resumo ------------------------------------------------------------------------
+(cd "$destino" && find . -type f | LC_ALL=C sort | sed 's|^\./||' | tr '\n' '\0' |
+    xargs -0 sha384sum) > "$saida/arquivos.sha384"
+echo "pasta: $destino"
+echo "arquivos: $(find "$destino" -type f | wc -l)  DLLs em bin: $(find "$destino/bin" -iname '*.dll' | wc -l)"
+echo "tamanho: $(du -sh "$destino" | cut -f1)"

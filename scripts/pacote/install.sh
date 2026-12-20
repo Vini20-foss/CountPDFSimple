@@ -89,7 +89,13 @@ case "$acao" in
     remover)
         echo "$arquivos" | while read -r f; do rm -f "$prefixo/$f"; done
         rmdir "$prefixo/libexec/countpdfsimple" 2>/dev/null || :
+        # Pastas que ficaram vazias da voz interna (share/countpdfsimple/voz/espeak-ng-data/…).
+        if [ -d "$prefixo/share/countpdfsimple" ]; then
+            find "$prefixo/share/countpdfsimple" -depth -type d -empty -delete 2>/dev/null || :
+        fi
         atualizar_caches
-        echo "Removido de $prefixo. Configuração e telemetria local ficam em ~/.local/state/CountPDFSimple."
+        echo "Removido de $prefixo. Ficam os dados de cada usuário: preferências em ~/.config/CountPDFSimple,"
+        echo "telemetria local em ~/.local/state/CountPDFSimple e idiomas da voz em ~/.local/share/CountPDFSimple/vozes"
+        echo "(mais a cópia montada em ~/.cache/CountPDFSimple). Apague essas pastas se quiser limpar tudo."
         ;;
 esac

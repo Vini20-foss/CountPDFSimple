@@ -6,6 +6,9 @@
 |---|---|---|
 | `CPS_TELEMETRIA` | `0` | desliga a telemetria local; nenhum arquivo é criado |
 | `CPS_DEBUG_DRAG` | qualquer | imprime no stderr os eventos de arrasto (depuração da interface) |
+| `CPS_PERMITIR_X11` | `1` | Linux: numa sessão Wayland o leitor tira `DISPLAY` e `XAUTHORITY` do próprio ambiente e usa só o Wayland, para não virar cliente do Xwayland ([modelo de ameaça](../seguranca/modelo.md)). `1` desliga isso; só para diagnóstico |
+| `CPS_SEM_DOACAO` | `1` | não mostra o pedido de doação na primeira abertura (testes automáticos); continua em **Sobre** |
+| `SPEECHD_ADDRESS` | `unix_socket:<caminho absoluto>` | Linux: socket do speech-dispatcher para ler em voz alta (o padrão é `$XDG_RUNTIME_DIR/speech-dispatcher/speechd.sock`). Qualquer outra forma, como `inet_socket:…`, é recusada e não há voz |
 
 O renderizador **não herda** o ambiente da interface. Ele recebe só `HOME`, `LANG`, `LC_ALL`,
 `LC_CTYPE`, `XDG_CACHE_HOME`, `XDG_CONFIG_HOME`, `XDG_DATA_HOME`, `FONTCONFIG_FILE` e

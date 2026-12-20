@@ -21,11 +21,15 @@ nunca um caminho, e não tem rede, `exec`, escrita em disco nem acesso a GPU.
 - **`cps`** (`crates/gui`): GTK4 + libadwaita. Não depende de poppler (portão `make no-poppler`).
   Abre o PDF, lança o renderizador, envia o descritor, recebe memfd e monta a tela.
 - **`cps-render`** (`crates/render`): poppler-glib + cairo. Um processo por documento. Aplica
-  higiene + Landlock + seccomp **antes** de receber/interpretar o PDF. Modo `--png` existe para
-  depuração; modo `--socket <fd>` é o usado pela GUI.
+  higiene + Landlock + seccomp **antes** de receber/interpretar o PDF (Linux). Modo `--png` existe
+  para depuração; modo `--socket <fd>` (Linux) e `--stdio` (Windows) são os usados pela GUI.
+- **`cps-voz`** (`crates/voz`, só Linux): eSpeak NG estático num processo confinado, usado quando
+  não há speech-dispatcher ou quando "usar sempre a voz interna" está ligado; devolve PCM em memfd
+  selado (C-12 no `contracts.md`).
 
-O binário do renderizador é lançado com `pre_exec`/`dup2` na posição 3; nenhum outro descritor é
-herdado.
+O binário do renderizador é lançado com `pre_exec`/`dup2` na posição 3 (Linux); no Windows nasce
+em AppContainer LPAC com pipes no stdio e handle do PDF duplicado pela GUI. Nenhum outro descritor
+é herdado.
 
 ## 3. Protocolo
 
@@ -50,7 +54,7 @@ Mensagem máxima de 64 KiB; pixels e texto nunca vão no socket.
 
 ### Respostas (renderizador → GUI)
 
-`Aberto { paginas, javascript, anexos }`, `Tamanho`, `Tile`, `Miniatura`, `TextoSelecionado`, `Achados` (com `pagina_largura`/
+`Aberto { paginas, javascript, anexos, midia }`, `Tamanho`, `Tile`, `Miniatura`, `TextoSelecionado`, `Achados` (com `pagina_largura`/
 `pagina_altura` no tile), `Pagina` (inteira) e `Erro { codigo }` (1 abrir, 2 sem documento,
 3 página, 4 geometria, 5 bitmap, 6 resposta acima do teto).
 
@@ -73,7 +77,7 @@ confere `fstat` e `F_GET_SEALS` **antes** de mapear. O renderizador não pode ma
   medidas usam 612×792 pt como estimativa e são corrigidas quando `Tamanho` chega. Só as slots que
   cruzam a viewport pedem `Tamanho`/`Tile`; a página atual é a que cobre o centro da viewport.
 - A página é dividida em tiles de 512×512 px na escala atual.
-- A GUI pede só o visível + 256 px de margem, com até 24 pedidos pendentes.
+- A GUI pede só o visível + 256 px de margem, com até 32 pedidos pendentes.
 - Cache LRU na GUI por `(página, escala em milésimos, tx, ty)`; teto de 192 MiB.
 - Pedidos rodam numa thread que possui o socket; respostas voltam por canal e são aplicadas no
   `MainContext` do GTK. A interface nunca bloqueia esperando render.
@@ -126,10 +130,12 @@ as texturas na GPU pelo GTK. Reavaliar só se tiles+cache não bastarem.
 ```text
 crates/protocolo      mensagens, tetos, (de)serialização — sem GUI nem poppler
 crates/transporte     socketpair, SCM_RIGHTS, memfd selado, mapeamento
-crates/confinamento   Landlock, seccomp, higiene, rlimits
-crates/render         cps-render: poppler + cairo + servidor de protocolo
-crates/gui            cps: GTK4/libadwaita, canvas de tiles, cache, validação
-docs/manual           este manual (mdBook)
+crates/confinamento   Landlock, seccomp, higiene, rlimits (Linux); AppContainer/job (Windows)
+crates/render         cps-render: poppler + cairo + servidor + detector de conteúdo ativo
+crates/telemetria     eventos e latências locais (nunca conteúdo)
+crates/voz            cps-voz: voz interna Linux confinada + pacotes .cpsvoz
+crates/gui            cps: GTK4/libadwaita, canvas de tiles, temas/visão, impressão, voz, i18n
+docs/manual           manual mdBook (este manual)
 docs/opencode         notas de engenharia: radar, padrões de erro, relatório do CI
 docs/fase0            verificação experimental e protótipos
 scripts/              CI, capturas de tela, executor de testes pesados

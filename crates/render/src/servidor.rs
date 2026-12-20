@@ -147,12 +147,17 @@ pub fn servir(sock: Canal) -> io::Result<()> {
                     continue;
                 };
                 // Detector próprio antes do poppler (EP-CPS-24, R-36).
-                let (aberto, js_proprio) = plataforma::abrir(anexo, senha.as_deref());
+                let (aberto, proprio) = plataforma::abrir(anexo, senha.as_deref());
                 match aberto {
                     Ok(d) => {
                         let paginas = d.n_pages().max(1) as u32;
-                        let javascript = js_proprio || d.has_javascript();
-                        let anexos = d.n_attachments();
+                        let javascript = proprio.javascript || d.has_javascript();
+                        // O poppler só conta a lista de anexos do documento; o detector próprio
+                        // acha também o anexo preso a uma anotação (conta como pelo menos um).
+                        let anexos = d
+                            .n_attachments()
+                            .max(u32::from(proprio.anexos))
+                            .min(protocolo::MAX_ANEXOS);
                         documento = Some(d);
                         responder(
                             &sock,
@@ -161,6 +166,7 @@ pub fn servir(sock: Canal) -> io::Result<()> {
                                 paginas,
                                 javascript,
                                 anexos,
+                                midia: proprio.midia,
                             },
                             None,
                         )?;

@@ -1,5 +1,14 @@
-<!-- @v:0.3 @h:cps1 @t:session_state @s:ativo @c:docs/opencode/session_state.md fixes: - deps: docs/fase0/RELATORIO.md, docs/plano.md, docs/opencode/journal.md -->
+<!-- @v:0.4 @h:cps1 @t:session_state @s:ativo @c:docs/opencode/session_state.md fixes: - deps: docs/fase0/RELATORIO.md, docs/plano.md, docs/opencode/journal.md -->
 # session_state — CountPDFSimple
+
+> **19/12/2026 — porte do branch Windows `79ecde8`.** O código Linux/Windows do kit de testes foi
+> integrado na branch `porte-windows-79ecde8` (tag de retomada `pre-porte-79ecde8` em `1ad77b6`).
+> A parte Linux é a principal e testável neste ambiente; o código Windows foi preservado (hashes
+> conferidos) e não editado. Ver `docs/opencode/journal.md` (seção de 19/12) para commits, fix
+> reaplicado (`EP-CPS-62`) e validação. O histórico abaixo é o da main até 11/12.
+> **Flatpak (19/12):** bundle do kit testado em instalação isolada e deixado aberto; Wayland
+> tem prioridade e X11 só é exposto sem Wayland (medido); voz no Flatpak é só a interna
+> (speech-dispatcher ausente no sandbox), enquanto o Linux nativo mantém as duas camadas.
 
 Projeto em `/home/error/opencode/CountPDFSimple` (movido de `~/.local/src/countpdfsimple`).
 
@@ -111,7 +120,11 @@ Objetivo: leitor de PDF GTK4 com renderizador poppler em processo separado (Land
 
 ## Próximo passo
 
-Validar R-35 em execução real — decisão pendente do usuário entre CI no GitHub (repo privado; hoje o
-repositório não tem remoto) e VM local (qemu-system, Debian 13 amd64 + arm64). Depois: links/sumário
-(R-14), impressão. Seguem abertos: Wayland real (R-29), `regras_leitura == 0` (R-28), corpus (R-05).
+Flatpak testado com o bundle do kit (aberto e renderizando; Wayland preferido comprovado). Próximo:
+testar a aplicação nativa local (`make install` com backup, ou `target/release/cps`) incluindo
+voz interna (`make voz`), impressão e doação com `CPS_SEM_DOACAO=1`. Riscos abertos: R-59
+(`Aberto.midia` sem bump de `VERSAO`), R-60 (fontes Noto nos Recommends do `.deb`) e R-62 (o
+PKGBUILD só compila depois da tag `v0.1.0`). O Flatpak do branch foi recompilado e conferido (R-61
+fechado em 20/12). Depois: R-14 (links/sumário), R-29 (Wayland real
+restante) e corpus ampliado (R-05).
 

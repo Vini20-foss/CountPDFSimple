@@ -1,4 +1,4 @@
-<!-- @v:0.2 @h:cps1 @t:radar @s:ativo @c:docs/opencode/radar.md fixes: - deps: docs/opencode/revisao-fragilidades.md -->
+<!-- @v:0.3 @h:cps1 @t:radar @s:ativo @c:docs/opencode/radar.md fixes: - deps: docs/opencode/revisao-fragilidades.md, crates/protocolo/src/lib.rs, scripts/empacotar.sh -->
 # radar — riscos e pendências ativas
 
 Revisão completa em `docs/opencode/revisao-fragilidades.md` (classes: corrigido, corrigível agora,
@@ -9,8 +9,10 @@ depende de ambiente, aceito). Aqui ficam só os riscos vivos e os fechados recen
 `clone` só `CLONE_THREAD`) já existem para `mmap`/`mprotect`/`clone`. Reduzir exige traçar corpus amplo.
 
 ## R-05 corpus de PDFs limitado (P3 · aberto)
-Testados speex, ghostscript, ijs, PCB e o corpus hostil sintético (8 casos). Corpus pdf.js/OSS-Fuzz
-exige rede e triagem; sem isso não se afirma cobertura do parser.
+Testados speex, ghostscript, ijs, PCB, o corpus hostil sintético (8 casos) e, no Windows, 36 casos
+gerados por `hostil_windows.rs` (ações remotas/UNC, bombas, decodificadores, recursão, xref) contra
+o renderizador confinado, sem nenhuma conexão de rede. Corpus pdf.js/OSS-Fuzz exige rede e
+triagem; sem isso não se afirma cobertura do parser.
 
 ## R-10 descoberta do renderizador sem hash (P3 · aceito)
 `cps` procura o binário em caminhos fixos e só confere `is_file`. Hash quebraria atualização e não
@@ -28,9 +30,11 @@ cobrem o essencial; decidir se vira camada opcional com fallback registrado.
 Quando entrarem, distinguir `Launch`/`GotoRemote`/`JavaScript`/`file:` de página interna e
 `http(s)`/`mailto`. Reportar só dados; nunca executar.
 
-## R-15 XFA/RichMedia/3D abrem sem aviso (P3 · aberto)
-Não são renderizados nem executados, mas não disparam o banner de conteúdo ativo. Detectar por
-anotação/formulário para avisar como já se faz com JavaScript/anexos.
+## R-15 XFA abre sem aviso (P3 · aberto, reduzido)
+RichMedia, Movie, Screen, Sound, Rendition e 3D agora disparam o aviso (`Aberto.midia`), e anexos
+presos a `FileAttachment` contam como anexo mesmo quando o poppler diz 0 (caso
+`anexo-cmd-em-anotacao` do teste hostil). Falta XFA: não é renderizado nem executado, mas não
+avisa.
 
 ## R-21 tiles obsoletos ainda são renderizados (P3 · aberto)
 Ao trocar página/zoom, pedidos já enfileirados continuam no worker e a resposta é descartada.
@@ -100,7 +104,8 @@ CI no GitHub Actions (`.github/workflows/ci.yml`, relatório em `docs/opencode/c
   compila e passa em tudo menos a detecção de JavaScript (EP-CPS-24, R-36).
 Aberto: (b) kernel antigo real. Os executores hospedados rodam kernel 7.0 com Landlock ABI 8
 (EP-CPS-26); ABIs 4–8 só simuladas. Caminho: VM com kernel 6.8 (qemu-system + KVM no executor).
-Flatpak (job exploratório): confinamento funciona dentro do sandbox (EP-CPS-28); falta manifesto.
+Flatpak (job exploratório): confinamento funciona dentro do sandbox (EP-CPS-28); o manifesto está em
+`empacotamento/flatpak/`, testado por `scripts/pacote/conferir-flatpak.sh` (job `flatpak (pacote)`).
 
 ## R-36 aviso de JavaScript ausente com poppler < 25.03 (P2 · fechado 12/12)
 No Ubuntu 24.04 (poppler 24.02) `has_javascript()` ignora `/OpenAction` do catálogo (EP-CPS-24).
@@ -119,7 +124,139 @@ O Flatpak monta as fontes do sistema em `/run/host/fonts` (e as do usuário em
 PDF que peça fonte só presente no host pode sair sem texto, em silêncio (EP-CPS-03). Testar com a
 comparação de bitmap usando uma fonte que só exista no host antes de decidir se a regra entra.
 
+## R-41 GTK4 no Windows sem UI Automation (P2 · aceito 13/12)
+O GTK 4 não expõe UIA no Windows: Narrador e NVDA não leem a interface. Decisão do fork (manter
+GTK + Fluent) aceita a limitação; rever se o GTK ganhar backend UIA ou se a interface mudar.
+
+## R-42 ASLR obrigatório do sistema × MSYS2 (P3 · contornado 13/12)
+Com ASLR obrigatório e bottom-up ligados no sistema, o `fork` do runtime MSYS2 falha (0xC0000142).
+O leitor não usa esse runtime. Bancada: exceção por caminho exato só em `C:\msys64\usr`
+(`scripts/windows/excecao-aslr-msys2.ps1`, testado com Pester). Rodar de novo após pacotes novos.
+
+## R-45 recursão de fonte Type3 derruba o renderizador (P3 · contido, depende do poppler)
+Fonte Type3 cujo glifo usa a própria fonte (ou duas que se chamam) leva o poppler 26.11 a recursão
+sem limite: `0xC0000005` no Windows. Com pilha de 8 MiB morre igual, só 19 s depois (testado e
+revertido). Contido: o processo é o renderizador confinado, a GUI mostra "renderizador encerrou —
+reabra" e não reinicia em laço. Casos `fonte-type3-recursiva`/`-mutua` em
+`crates/render/tests/hostil_windows.rs`. Reportar ao poppler.
+
+## R-50 instalador sem assinatura de código (P2 · decisão do mantenedor)
+Sem certificado, o SmartScreen avisa "O Windows protegeu o computador" nos primeiros downloads, e
+só o hash prova que o arquivo não foi trocado. Hoje: `SHA384SUMS` e `SHA3-512SUMS` ao lado do
+instalador (15/12). O hash só vale se o usuário o pegar de um canal diferente do download (página
+do release, não o mesmo espelho). Assinatura Authenticode exige certificado pago e identidade;
+assinatura pós-quântica (ML-DSA, SLH-DSA) exige chave guardada e ferramenta de verificação que o
+usuário tenha. Nenhuma das duas decidida.
+
+## R-51 instalador testado em parte (P2 · parcial 15/12)
+Feito: instalação real, arquivos e permissões conferidos, sondas no renderizador instalado.
+Falta o resto abaixo, e confirmar a correção de "Abrir com" (EP-CPS-46) e a recusa elevada
+(EP-CPS-47) num instalador novo.
+Gerado e conferido por fora (hashes, ícone, versão, importações). Falta: instalar como
+administrador, `conferir-instalacao.ps1`, sondas do isolamento com `CPS_RENDER_BIN` no
+renderizador instalado, atalhos e "Abrir com", atualização por cima e desinstalação. Depois,
+instalação silenciosa no CI (`windows-plano.md`, rigor dos testes).
+
+## R-52 DLLs do MSYS2 no pacote precisam de atualização de segurança (P2 · processo)
+O pacote leva 82 DLLs (poppler, GTK, e o que o poppler importa sem usar: curl, nss, openssl). Elas
+só são atualizadas quando o instalador é gerado de novo. O renderizador é isolado e sem rede, mas
+a GUI carrega GTK, GLib, cairo, pango e harfbuzz sem isolamento. Falta: rotina de release que
+atualiza o MSYS2 (`pacman -Syu`), regera e publica quando sair CVE relevante; lista de pacotes em
+`share/licenses/PACOTES-MSYS2.txt` serve de inventário.
+## R-53 traduções sem revisão nativa (P2 · parcial 16/12)
+Interface em 9 idiomas, 167 frases, catálogo completo por teste e cada idioma conferido na tela.
+Revisão por volta ao português no Google Tradutor (hi, zh, ja, ko, ar) e leitura direta (ru,
+en, es) corrigiu termos (EP-CPS-53). Falta: revisão por falante nativo antes de publicar;
+chinês simplificado e hindi no instalador (`.isl` não oficiais, download a decidir); manual do
+usuário só em pt-BR.
+## R-54 primeira abertura lenta depois de instalar (P2 · explicada 18/12)
+Era o vigia de 10 s matando o renderizador com a janela congelada (EP-CPS-51); corrigido
+(abertura fora da thread da interface, prazo inicial de 60 s). Confirmado pelo usuário no
+instalado (18/12): abre, só demora na primeira vez (antivírus e disco frio). Feito: aviso na
+barra depois de 4 s, preparo do renderizador ao abrir sem documento e seção no manual. Falta:
+avaliar cache de fontes do fontconfig para o contêiner (hoje relê as
+338 fontes do Windows a cada início) e os inícios da impressão e da apresentação, que ainda
+esperam na thread da interface.
+## R-55 código C fora da caixa de areia (P2 · aberto 16/12)
+O PDF (poppler, cairo, fontes do documento) só é lido no renderizador confinado. Na janela, que
+não é confinada, rodam GTK/Pango/HarfBuzz/cairo sobre dados que vêm do renderizador já
+conferidos pelo Rust: bitmaps (tamanho, stride e limite de 256 MiB conferidos antes de copiar)
+e texto (UTF-8 válido, até 4 MiB na seleção, 64 KiB por mensagem). O texto do documento ainda
+passa pelo shaping do HarfBuzz na janela (prévia da seleção, rótulos da busca) e vai para a
+área de transferência: superfície pequena, mas existe. Feito 16/12: a prévia da seleção na barra
+de status passa por `previa_segura` (48 caracteres, sem controle, sem marcas bidi/largura zero,
+no máximo 3 acentos combinantes seguidos; o texto copiado segue inteiro) e só uma abertura fica
+pendente por vez (`Tela::abrindo`; um pedido no meio recebe "Aguarde: outro documento ainda
+está abrindo"). Resta: rótulos da busca e a área de transferência ainda levam texto do
+documento ao Pango da janela.
+## R-56 leitura em voz alta e leitores de tela (P2 · aberto 16/12)
+O GTK 4.24.2 do MSYS2 foi compilado sem AccessKit (a DLL diz "accesskit - Disabled during GTK
+build"): no Windows, Narrador/NVDA/JAWS não enxergam a interface, e a página é bitmap, então o
+texto do PDF não chega a eles. Caminho proposto: botão "Ler em voz alta" com SAPI 5 (`sapi.dll`,
+vozes locais, sem rede), texto da página extraído pelo renderizador confinado e conferido como a
+seleção, `Speak` só com `SPF_IS_NOT_XML` (SSML pode puxar `<audio>` de arquivo ou URL) e
+assíncrono. A voz roda fora da caixa de areia: mesma classe de risco do HarfBuzz (R-55). PDF
+escaneado não tem texto (precisaria de OCR). Feito 16/12 para a seleção (C-10). Resta: o resto
+da interface continua invisível para leitores de tela (GTK sem AccessKit), ler a página inteira
+sem selecionar e OCR.
+## R-57 pré-visualização e impressão sob PDF hostil (P1 · corrigido 18/12, resta P3)
+Exploração no app instalado (18/12) com três PDFs feitos à mão: páginas altas (memória),
+XObjects aninhados (tempo) e geometria extrema. Achados: EP-CPS-55 a 58 (vazamento do
+renderizador e de 1 GB por abertura, memória sem teto, janela travada 60 s, reinício que lia o
+arquivo no fim); páginas > 4096 pt e < 6,5 pt sem prévia e impressas em branco. Tudo corrigido
+(C-11) e repetido contra o pacote novo: 85 MB em vez de 1 132 MB, janela sem travar, renderizador
+fechado ao cancelar, página boa impressa depois de uma ruim. Não achado: estouro de memória,
+leitura fora do bitmap ou execução na janela (bitmap conferido: stride = largura × 4, tamanho
+exato, tetos de lado e bytes). Observado no renderizador confinado: na página de XObjects
+aninhados o poppler lança uma exceção C++ que atravessa o Rust e termina em aborto ("Rust cannot
+catch foreign exceptions"): saída limpa, dentro da caixa de areia. Resta: o `draw-page` do
+diálogo do sistema ainda espera até 120 s por página ruim (contrato síncrono do GTK); um pedido
+já em andamento não é interrompido ao fechar (vai até o prazo); a impressão real até o papel não
+foi exercitada por mim (o diálogo moderno do Windows roda no shell).
+
+## R-59 `Aberto.midia` sem incremento da versão do protocolo (P3 · aberto 19/12)
+O branch adicionou `midia: bool` em `Resposta::Aberto` mantendo `VERSAO = 1`. GUI e renderizador
+de versões diferentes (cache em `~/.local` ou app aberto durante atualização) falham ao decodificar
+com "corpo inválido" e o renderizador é encerrado. Mitigação atual: ordem de busca prioriza o
+`LIBEXECDIR` compilado. Decidir bump de versão/handshake.
+
+## R-60 fontes Noto fora dos Recommends do `.deb` (P3 · aberto 19/12)
+`scripts/empacotar.sh` recomenda `fonts-dejavu-core` mas não `fonts-noto-core`/`fonts-noto-cjk`; em
+Ubuntu 24.04/Debian 13 mínimos, hindi e chinês podem renderizar em quadradinhos (a própria análise
+do zip já apontava isso). Adicionar às Recommends não altera o código Windows, mas o
+`fonts-noto-cjk` é grande (dezenas de MB) e Recommends são instaladas por padrão: decidir.
+
+## R-62 PKGBUILD só compila depois da tag `v0.1.0` (P3 · aberto 19/12)
+`empacotamento/arch/PKGBUILD` usa `source=...git#tag=v0.1.0`, que ainda não existe no GitHub:
+`makepkg` direto só funciona depois do release. Até lá, `scripts/pacote/testar-arch.sh` troca a
+fonte por `git+file://…#commit=<sha>` (o pacote de teste do porte foi feito assim). No release,
+conferir que a tag bate com `pkgver` e regenerar o `.SRCINFO` se algo mudar.
+
 ## Fechados recentes
+- R-61 Flatpak do porte não recompilado (20/12): recompilado do branch com o isolamento X11
+  (EP-CPS-62); `conferir-flatpak.sh` com `FUNCIONAL=1` sem falhas (permissões, arquivos, voz pt/en
+  no sandbox, `funcional.sh` 8/8).
+- R-58 contador de páginas invertido em árabe ("4 / 1" na página 1 de 4, EP-CPS-59): rodapé e
+  barra da apresentação por `idioma::contador`, isolado como LTR; conferido no pacote em árabe e
+  em português (18/12).
+- R-46 renderizador confinado capturava a tela, instalava gancho de teclado global e lia
+  `HKCU\…\RecentDocs` (sondas `tela`, `gancho`, `registro`): agora LPAC + estação de janelas e
+  desktop próprios; win32k lockdown inviável (GLib/cairo importam `user32`) (14/12).
+- R-47 renderizador comprometido derrubava a GUI com seção `SEC_RESERVE` (violação de acesso ao
+  copiar) e podia mandar seção apoiada em arquivo (`IN_PAGE_ERROR` em compartilhamento hostil):
+  `copiar_secao` só lê páginas confirmadas e recusa seção de arquivo (14/12).
+- R-48 relatório de problema: pânico com nome de usuário Unicode que muda de tamanho ao passar
+  para minúsculas (e o nome vazava), e chaves/valores do arquivo de telemetria iam crus para a
+  issue pública (Markdown, menções, caminhos): casamento por caractere e allowlist (14/12).
+- R-49 GUI abria qualquer caminho: `\\.\pipe\…`, `\\host\pipe\…` e dispositivos. Com a abertura
+  padrão do std, um servidor de pipe se passa pelo usuário assim que lê algo dele (medido; hoje a
+  GUI só lê, então não era explorável). `transporte::abrir_documento`: recusa, QoS anônimo e
+  `FILE_TYPE_DISK` (14/12).
+- R-43 renderizador confinado morria com 0xC0000142 no Windows 11 build 26300: o `conhost` do
+  console oculto nascia como filho e a proibição de filhos o barrava. `DETACHED_PROCESS`; suíte
+  Windows inteira passa com ASLR obrigatório no sistema (14/12).
+- R-44 telemetria dependia de `HOME` no Windows (desligada sem aviso fora do MSYS2): agora
+  `%LOCALAPPDATA%`; achado pelo ASan rodando fora do MSYS2 (13/12).
 - R-25 ABI 4/5: direitos de fs e tamanho do attr por ABI; ABI 4–9 simuladas (11/12).
 - R-32 `chmod` permitido no seccomp (furo de integridade, EP-CPS-17): removido + sonda (11/12).
 - R-33 memfd validado com tamanho antes dos selos (EP-CPS-18): ordem invertida (11/12).

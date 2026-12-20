@@ -1,19 +1,21 @@
-//! Integração do modo protocolo no Windows real: sobe o `cps-render.exe`, liga os pipes ao
-//! stdin/stdout dele, entrega o PDF por handle duplicado só com leitura, renderiza uma página e
-//! confere os pixels da seção puxada com `DUPLICATE_CLOSE_SOURCE` e copiada.
+//! Integração do modo protocolo no Windows real: sobe o `cps-render.exe` **confinado**
+//! (AppContainer, job object, mitigações), liga os pipes ao stdin/stdout dele, entrega o PDF por
+//! handle duplicado só com leitura, renderiza uma página e confere os pixels da seção puxada com
+//! `DUPLICATE_CLOSE_SOURCE` e copiada. Fora do confinamento ele tem de recusar servir.
 
 #![cfg(windows)]
-#![cfg_attr(not(feature = "windows-sem-sandbox"), allow(unused_imports))]
 
+use std::ffi::OsString;
 use std::os::windows::io::AsHandle;
 use std::path::PathBuf;
-use std::process::{Child, Command, Stdio};
+use std::process::{Command, Stdio};
+
+use confinamento::windows::Processo;
 
 use protocolo::{Pedido, Resposta};
 
 const BIN: &str = env!("CARGO_BIN_EXE_cps-render");
 
-#[cfg(feature = "windows-sem-sandbox")]
 /// Página 200x100 pt com um quadrado preto de 50 pt em (10, 10) a partir do canto inferior.
 fn pdf() -> Vec<u8> {
     let conteudo = b"0 0 0 rg 10 10 50 50 re f\n";
@@ -31,23 +33,37 @@ fn pdf() -> Vec<u8> {
     pdf
 }
 
-fn iniciar() -> (transporte::Canal, Child) {
+/// Como a GUI faz: ambiente mínimo (o `PATH` só porque no CI as DLLs ficam no MSYS2) e pasta
+/// própria do AppContainer como `TEMP`.
+fn iniciar_confinado() -> (transporte::Canal, Processo) {
     let (gui, render) = transporte::par().expect("pipes");
-    let (leitura, escrita) = render.em_handles();
-    let filho = Command::new(BIN)
-        .arg("--stdio")
-        .stdin(Stdio::from(leitura))
-        .stdout(Stdio::from(escrita))
-        .stderr(Stdio::piped())
-        .spawn()
-        .expect("iniciar cps-render");
+    let (entrada, saida) = render.em_handles();
+    let pasta = confinamento::windows::pasta_do_conteiner().expect("pasta do AppContainer");
+    let mut ambiente: Vec<(OsString, OsString)> = ["SystemRoot", "windir", "PATH"]
+        .iter()
+        .filter_map(|k| std::env::var_os(k).map(|v| (OsString::from(k), v)))
+        .collect();
+    for k in ["TEMP", "TMP", "LOCALAPPDATA"] {
+        ambiente.push((k.into(), pasta.clone().into_os_string()));
+    }
+    let bin = std::env::var_os("CPS_RENDER_BIN").map_or_else(|| PathBuf::from(BIN), PathBuf::from);
+    let bin = bin.as_path();
+    let filho = confinamento::windows::iniciar(confinamento::windows::Pedido {
+        programa: bin,
+        argumentos: &["--stdio"],
+        ambiente,
+        diretorio: bin.parent().expect("pasta do binário"),
+        entrada,
+        saida,
+        erro: None,
+    })
+    .expect("iniciar cps-render confinado");
     (gui, filho)
 }
 
-#[cfg(feature = "windows-sem-sandbox")]
 fn trocar(
     canal: &transporte::Canal,
-    filho: &Child,
+    filho: &Processo,
     id: u32,
     pedido: &Pedido,
     anexo: Option<u64>,
@@ -62,7 +78,6 @@ fn trocar(
     (resposta, secao)
 }
 
-#[cfg(feature = "windows-sem-sandbox")]
 fn arquivo_pdf(nome: &str) -> std::fs::File {
     let dir = PathBuf::from(env!("CARGO_TARGET_TMPDIR"));
     std::fs::create_dir_all(&dir).expect("criar target/tmp");
@@ -71,10 +86,9 @@ fn arquivo_pdf(nome: &str) -> std::fs::File {
     std::fs::File::open(&caminho).expect("abrir PDF")
 }
 
-#[cfg(feature = "windows-sem-sandbox")]
 #[test]
-fn serve_documento_por_pipes_com_handle_e_secao_copiada() {
-    let (canal, mut filho) = iniciar();
+fn serve_documento_confinado_por_pipes_com_handle_e_secao_copiada() {
+    let (canal, mut filho) = iniciar_confinado();
     let arquivo = arquivo_pdf("protocolo-windows.pdf");
     let numero = transporte::duplicar_para(
         filho.as_handle(),
@@ -133,14 +147,25 @@ fn serve_documento_por_pipes_com_handle_e_secao_copiada() {
 
     let quadro = protocolo::codificar_pedido(3, &Pedido::Encerrar).expect("codificar");
     canal.enviar(&quadro, None).expect("enviar Encerrar");
-    let estado = filho.wait().expect("esperar");
-    assert!(estado.success(), "o renderizador saiu com {estado:?}");
+    assert_eq!(
+        filho.wait().expect("esperar"),
+        0,
+        "o renderizador saiu com erro"
+    );
 }
 
-#[cfg(not(feature = "windows-sem-sandbox"))]
 #[test]
 fn sem_sandbox_o_renderizador_recusa_servir() {
-    let (canal, filho) = iniciar();
+    // Processo comum, como alguém rodando o binário à mão: tem de recusar servir.
+    let (canal, render) = transporte::par().expect("pipes");
+    let (leitura, escrita) = render.em_handles();
+    let filho = Command::new(BIN)
+        .arg("--stdio")
+        .stdin(Stdio::from(leitura))
+        .stdout(Stdio::from(escrita))
+        .stderr(Stdio::piped())
+        .spawn()
+        .expect("iniciar cps-render");
     drop(canal);
     let saida = filho.wait_with_output().expect("esperar");
     assert_eq!(saida.status.code(), Some(1));

@@ -1,0 +1,651 @@
+# CountPDFSimple — हिन्दी। प्रारूप: crates/gui/src/idioma.rs देखें।
+pt: Abra um PDF para apresentar.
+tr: प्रस्तुति के लिए पहले कोई PDF खोलें।
+
+pt: Abra um PDF para começar. O renderizador roda isolado e recebe apenas o descritor do arquivo.
+tr: शुरू करने के लिए कोई PDF खोलें। पन्ने एक अलग-थलग प्रक्रिया में बनते हैं, जिसे सिर्फ़ यही फ़ाइल मिलती है।
+
+pt: Abra um PDF para imprimir.
+tr: प्रिंट करने के लिए पहले कोई PDF खोलें।
+
+pt: Abrir
+tr: खोलें
+
+pt: Abrir PDF
+tr: PDF खोलें
+
+pt: Abrir no GitHub
+tr: GitHub पर खोलें
+
+pt: Afasta a página para ver mais conteúdo de uma vez.
+tr: पन्ना छोटा करता है, ताकि एक साथ ज़्यादा सामग्री दिखे।
+
+pt: Ajustar à largura
+tr: चौड़ाई के अनुसार
+
+pt: Ajuste de visão (página)
+tr: दृष्टि समायोजन (पन्ना)
+
+pt: Ajuste de visão (só a página na tela)
+tr: दृष्टि समायोजन (स्क्रीन पर सिर्फ़ पन्ना)
+
+pt: Alterna entre mover a página e selecionar texto.
+tr: पन्ना खिसकाने और टेक्स्ट चुनने के बीच बदलता है।
+
+pt: Alto contraste
+tr: उच्च कंट्रास्ट
+
+pt: Aparência
+tr: रूप
+
+pt: Aparência: tema, ajuste de visão e idioma
+tr: रूप: थीम, दृष्टि समायोजन और भाषा
+
+pt: Apresentar
+tr: प्रस्तुत करें
+
+pt: Apresentar em tela cheia (F5)
+tr: पूरी स्क्रीन पर प्रस्तुत करें (F5)
+
+pt: Apresentação em andamento
+tr: प्रस्तुति चल रही है
+
+pt: Apresentação — {}
+tr: प्रस्तुति — {}
+
+pt: Aproxima a página para ler detalhes.
+tr: बारीकियाँ पढ़ने के लिए पन्ना बड़ा करता है।
+
+pt: Arquivos anexados podem esconder programas ou scripts (por exemplo .exe, .cmd, .vbs ou .ps1) com nome de documento.
+tr: संलग्न फ़ाइलें दस्तावेज़ जैसे नाम के पीछे प्रोग्राम या स्क्रिप्ट (जैसे .exe, .cmd, .vbs या .ps1) छिपा सकती हैं।
+
+pt: Arraste sobre o texto da página para selecioná-lo e clique aqui.
+tr: पन्ने के टेक्स्ट पर खींचकर उसे चुनें, फिर यहाँ क्लिक करें।
+
+pt: Atalhos
+tr: कीबोर्ड शॉर्टकट
+
+pt: Aumentar zoom
+tr: ज़ूम बढ़ाएँ
+
+pt: Automático (do sistema)
+tr: अपने-आप (सिस्टम के अनुसार)
+
+pt: Avança uma página no documento.
+tr: दस्तावेज़ में एक पन्ना आगे जाता है।
+
+pt: Avançar sozinho
+tr: अपने-आप आगे बढ़ें
+
+pt: Avançar sozinho (P)
+tr: अपने-आप आगे बढ़ें (P)
+
+pt: Avanço manual
+tr: हाथ से आगे बढ़ाना
+
+pt: Buscando ({}/{})… {} pág. ({} ocorr.)
+tr: खोज जारी ({}/{})… {} पन्ने ({} नतीजे)
+
+pt: Buscando…
+tr: खोज जारी…
+
+pt: Buscar no PDF…
+tr: PDF में खोजें…
+
+pt: Buscar no documento
+tr: दस्तावेज़ में खोजें
+
+pt: Cancelar
+tr: रद्द करें
+
+pt: Claro
+tr: लाइट
+
+pt: Clique e selecione o arquivo na janela que aparecer.
+tr: क्लिक करें और खुलने वाली विंडो में फ़ाइल चुनें।
+
+pt: Clique em uma página para ir até ela.
+tr: किसी पन्ने पर क्लिक करके उस पर जाएँ।
+
+pt: Clique para abrir o menu e escolha uma opção.
+tr: मेन्यू खोलने के लिए क्लिक करें और कोई विकल्प चुनें।
+
+pt: Clique para abrir ou fechar. Ctrl+F abre o painel já na busca.
+tr: खोलने या बंद करने के लिए क्लिक करें। Ctrl+F पैनल को सीधे खोज पर खोलता है।
+
+pt: Clique uma vez. Para voltar ao tamanho real, use Ctrl+0.
+tr: एक बार क्लिक करें। असली आकार पर लौटने के लिए Ctrl+0 दबाएँ।
+
+pt: Clique, ou segure Ctrl e gire a roda do mouse para baixo.
+tr: क्लिक करें, या Ctrl दबाकर माउस का पहिया नीचे घुमाएँ।
+
+pt: Clique, ou segure Ctrl e gire a roda do mouse para cima.
+tr: क्लिक करें, या Ctrl दबाकर माउस का पहिया ऊपर घुमाएँ।
+
+pt: Clique, ou use a seta para a direita do teclado.
+tr: क्लिक करें, या कीबोर्ड की दाएँ तीर वाली कुंजी दबाएँ।
+
+pt: Clique, ou use a seta para a esquerda do teclado.
+tr: क्लिक करें, या कीबोर्ड की बाएँ तीर वाली कुंजी दबाएँ।
+
+pt: Começar da página {}
+tr: पन्ना {} से शुरू करें
+
+pt: Começar do início
+tr: शुरुआत से शुरू करें
+
+pt: Copia o texto selecionado para colar em outro programa.
+tr: चुना हुआ टेक्स्ट कॉपी करता है, ताकि उसे किसी दूसरे प्रोग्राम में चिपकाया जा सके।
+
+pt: Copiar (Ctrl+C)
+tr: कॉपी करें (Ctrl+C)
+
+pt: Copiar seleção (Ctrl+C)
+tr: चुना हुआ कॉपी करें (Ctrl+C)
+
+pt: Copiar texto
+tr: टेक्स्ट कॉपी करें
+
+pt: Ctrl+O  abrir PDF\nCtrl+P  imprimir\nF5  apresentar em tela cheia (na apresentação: → avança, ← volta, P pausa, + e − mudam o tempo, Esc sai)\nCtrl+B / F9  painel lateral\nCtrl+F  buscar texto no painel lateral\nCtrl+C / botão direito → Copiar  copiar texto selecionado\nCtrl+Shift+U / botão direito → Ler em voz alta  ler a seleção (de novo ou Esc para)\narrastar com botão esquerdo  selecionar texto na página\nShift+arrastar (ou modo mão / botão do meio)  mover documento\nCtrl++ / Ctrl+- / Ctrl+0 / Ctrl+roda  zoom\n↑ / ↓ / roda  rolar\n← / →  página anterior/próxima\nPgUp / PgDn  rolar uma tela\nHome / End  primeira/última página
+tr: Ctrl+O  PDF खोलें\nCtrl+P  प्रिंट करें\nF5  पूरी स्क्रीन पर प्रस्तुति (प्रस्तुति में: → आगे, ← पीछे, P रोकें, + और − समय बदलें, Esc बाहर निकलें)\nCtrl+B / F9  साइड पैनल\nCtrl+F  साइड पैनल में टेक्स्ट खोजें\nCtrl+C / दायाँ क्लिक → कॉपी करें  चुना हुआ टेक्स्ट कॉपी करें\nCtrl+Shift+U / राइट क्लिक → ज़ोर से पढ़ें  चयन पढ़ें (फिर से या Esc से रोकें)\nबाएँ बटन से खींचें  पन्ने पर टेक्स्ट चुनें\nShift+खींचें (या हाथ मोड / बीच का बटन)  दस्तावेज़ खिसकाएँ\nCtrl++ / Ctrl+- / Ctrl+0 / Ctrl+पहिया  ज़ूम\n↑ / ↓ / पहिया  स्क्रॉल\n← / →  पिछला/अगला पन्ना\nPgUp / PgDn  एक स्क्रीन स्क्रॉल\nHome / End  पहला/आखिरी पन्ना
+
+pt: Deuteranopia (verde)
+tr: ड्यूटेरानोपिया (हरा)
+
+pt: Dicas ao passar o mouse
+tr: माउस ले जाने पर सुझाव
+
+pt: Digite e pressione Enter
+tr: लिखें और Enter दबाएँ
+
+pt: Digite o número da página e pressione Enter. Home e End vão à primeira e à última.
+tr: पन्ने की संख्या लिखें और Enter दबाएँ। Home और End पहले और आखिरी पन्ने पर ले जाते हैं।
+
+pt: Digite o termo; os resultados aparecem enquanto você digita. Clique em um para ir até ele.
+tr: खोजा जाने वाला शब्द लिखें; लिखते-लिखते नतीजे दिखते हैं। किसी नतीजे पर क्लिक करके वहाँ जाएँ।
+
+pt: Digite para buscar
+tr: खोजने के लिए लिखें
+
+pt: Diminuir zoom
+tr: ज़ूम घटाएँ
+
+pt: Durante a apresentação: → ou Espaço avança, ← volta, P pausa, + e − mudam o tempo, Esc sai. As páginas aparecem com as cores originais do documento.
+tr: प्रस्तुति के दौरान: → या Space आगे, ← पीछे, P रोकता है, + और − समय बदलते हैं, Esc से बाहर। पन्ने दस्तावेज़ के मूल रंगों में दिखते हैं।
+
+pt: Encontra uma palavra em todas as páginas e destaca onde ela aparece.
+tr: सभी पन्नों में शब्द खोजता है और जहाँ वह आता है उसे उभारता है।
+
+pt: Entendi
+tr: समझ गया
+
+pt: Enviado para impressão: {} página(s).
+tr: प्रिंट के लिए भेजा गया: {} पन्ने।
+
+pt: Escolhe um arquivo PDF do computador para ler.
+tr: पढ़ने के लिए कंप्यूटर से कोई PDF फ़ाइल चुनता है।
+
+pt: Escuro
+tr: डार्क
+
+pt: Esta cópia do CountPDFSimple está numa pasta que outros programas podem alterar. Para sua segurança, instale-o pelo instalador oficial.
+tr: CountPDFSimple की यह प्रति ऐसे फ़ोल्डर में है जिसे दूसरे प्रोग्राम बदल सकते हैं। अपनी सुरक्षा के लिए इसे आधिकारिक इंस्टॉलर से इंस्टॉल करें।
+
+pt: Este documento contém arquivos anexados e vídeo ou áudio. Por segurança, esse recurso não está disponível no momento.
+tr: इस दस्तावेज़ में संलग्न फ़ाइलें और वीडियो या ऑडियो हैं। सुरक्षा के लिए यह सुविधा अभी उपलब्ध नहीं है।
+
+pt: Este documento contém arquivos anexados. Por segurança, esse recurso não está disponível no momento.
+tr: इस दस्तावेज़ में संलग्न फ़ाइलें हैं। सुरक्षा के लिए यह सुविधा अभी उपलब्ध नहीं है।
+
+pt: Este documento contém vídeo ou áudio. Por segurança, esse recurso não está disponível no momento.
+tr: इस दस्तावेज़ में वीडियो या ऑडियो है। सुरक्षा के लिए यह सुविधा अभी उपलब्ध नहीं है।
+
+pt: Este texto vai para uma issue pública no GitHub. Ele não leva conteúdo, nome nem caminho do documento. Confira abaixo; no GitHub, basta clicar em "Create".
+tr: यह टेक्स्ट GitHub पर एक सार्वजनिक issue के रूप में जाएगा। इसमें दस्तावेज़ की सामग्री, नाम या स्थान नहीं होता। नीचे जाँच लें; GitHub पर बस "Create" पर क्लिक करें।
+
+pt: Faz a página ocupar toda a largura da janela.
+tr: पन्ने को विंडो की पूरी चौड़ाई में फैलाता है।
+
+pt: Fechar
+tr: बंद करें
+
+pt: Fim da apresentação
+tr: प्रस्तुति समाप्त
+
+pt: Idioma
+tr: भाषा
+
+pt: Impressão cancelada.
+tr: प्रिंट रद्द किया गया।
+
+pt: Impressão em andamento.
+tr: प्रिंट जारी है।
+
+pt: Impressão enviada com {} página(s) em branco: {}
+tr: प्रिंट भेजा गया, पर {} पन्ने खाली रहे: {}
+
+pt: Imprimir
+tr: प्रिंट करें
+
+pt: Imprimir (Ctrl+P)
+tr: प्रिंट करें (Ctrl+P)
+
+pt: Imprimir…
+tr: प्रिंट करें…
+
+pt: Imprimir… (Ctrl+P)
+tr: प्रिंट करें… (Ctrl+P)
+
+pt: Ir para a página
+tr: पन्ने पर जाएँ
+
+pt: Leitor de PDF com o desenho das páginas feito num processo isolado, sem acesso à rede nem aos seus arquivos.
+tr: PDF रीडर, जो पन्ने एक अलग-थलग प्रक्रिया में बनाता है, जिसकी नेटवर्क या आपकी फ़ाइलों तक पहुँच नहीं है।
+
+pt: Leitura confortável
+tr: आरामदायक पढ़ाई
+
+pt: Ligado, arraste para mover a página. Desligado, arraste sobre o texto para selecionar.
+tr: चालू होने पर खींचकर पन्ना खिसकाएँ। बंद होने पर टेक्स्ट पर खींचकर उसे चुनें।
+
+pt: Limpar seleção (Esc)
+tr: चयन हटाएँ (Esc)
+
+pt: Mais opções
+tr: और विकल्प
+
+pt: Mais tempo por página (+)
+tr: हर पन्ने पर ज़्यादा समय (+)
+
+pt: Menos tempo por página (−)
+tr: हर पन्ने पर कम समय (−)
+
+pt: Miniaturas
+tr: थंबनेल
+
+pt: Modo mão
+tr: हाथ मोड
+
+pt: Mostra a página atual e leva você a qualquer outra.
+tr: मौजूदा पन्ना दिखाता है और किसी भी दूसरे पन्ने पर ले जाता है।
+
+pt: Mostra as miniaturas das páginas e a busca no documento.
+tr: पन्नों के थंबनेल और दस्तावेज़ में खोज दिखाता है।
+
+pt: Mostra cada página em tamanho pequeno; as que têm resultados da busca ficam marcadas.
+tr: हर पन्ना छोटे आकार में दिखाता है; जिन पन्नों में खोज के नतीजे हैं, उन पर निशान लगता है।
+
+pt: Mostra o documento aberto.
+tr: खुला दस्तावेज़ दिखाता है।
+
+pt: Nenhum documento aberto
+tr: कोई दस्तावेज़ खुला नहीं है
+
+pt: Nenhuma página contém o termo
+tr: किसी पन्ने में यह शब्द नहीं है
+
+pt: Neon
+tr: नियॉन
+
+pt: Não foi possível abrir: {}
+tr: खोला नहीं जा सका: {}
+
+pt: Não foi possível apresentar: {}
+tr: प्रस्तुत नहीं किया जा सका: {}
+
+pt: Não foi possível guardar a preferência: {}
+tr: सेटिंग सहेजी नहीं जा सकी: {}
+
+pt: Não foi possível imprimir: {}
+tr: प्रिंट नहीं किया जा सका: {}
+
+pt: Não foi possível mostrar esta página.
+tr: यह पन्ना दिखाया नहीं जा सका।
+
+pt: Não foi possível preparar a apresentação ({}). Pressione Esc para sair.
+tr: प्रस्तुति तैयार नहीं हो सकी ({})। बाहर निकलने के लिए Esc दबाएँ।
+
+pt: Não foi possível preparar a impressão: {}
+tr: प्रिंट तैयार नहीं हो सका: {}
+
+pt: O CountPDFSimple está aberto como administrador. Por segurança, ele não abre documentos assim: feche e abra de novo pelo atalho.
+tr: CountPDFSimple व्यवस्थापक के रूप में चल रहा है। सुरक्षा के लिए यह इस तरह दस्तावेज़ नहीं खोलता: इसे बंद करें और शॉर्टकट से फिर खोलें।
+
+pt: O CountPDFSimple fechou inesperadamente da última vez ({}). Se quiser, use Relatar problema.
+tr: पिछली बार CountPDFSimple अचानक बंद हो गया था ({})। चाहें तो "समस्या बताएँ" का उपयोग करें।
+
+pt: O JavaScript deste documento foi desativado, por segurança.
+tr: सुरक्षा के लिए इस दस्तावेज़ का JavaScript बंद कर दिया गया है।
+
+pt: O JavaScript do documento nunca é executado por este leitor.
+tr: यह रीडर दस्तावेज़ का JavaScript कभी नहीं चलाता।
+
+pt: O JavaScript também foi desativado.
+tr: JavaScript भी बंद कर दिया गया है।
+
+pt: O Windows não aceitou uma proteção do CountPDFSimple ao carregar componentes. Use Relatar problema para nos avisar.
+tr: घटक लोड करते समय Windows ने CountPDFSimple की एक सुरक्षा स्वीकार नहीं की। हमें बताने के लिए "समस्या बताएँ" का उपयोग करें।
+
+pt: O idioma muda quando o CountPDFSimple for aberto de novo.
+tr: CountPDFSimple अगली बार खोलने पर भाषा बदल जाएगी।
+
+pt: O texto e as imagens das páginas continuam disponíveis normalmente. Se você não tem certeza da origem deste arquivo, recomendamos não abri-lo em outros programas.
+tr: पन्नों का टेक्स्ट और चित्र सामान्य रूप से उपलब्ध रहते हैं। अगर आपको इस फ़ाइल के स्रोत का भरोसा नहीं है, तो हम सलाह देते हैं कि इसे दूसरे प्रोग्राम में न खोलें।
+
+pt: Painel lateral
+tr: साइड पैनल
+
+pt: Pausado · {} s por página
+tr: रुका हुआ · हर पन्ने पर {} सेकंड
+
+pt: Pausar (P)
+tr: रोकें (P)
+
+pt: Pedimos desculpas pelo incômodo. Para proteger você e o seu computador, o CountPDFSimple não abre, não salva e não reproduz conteúdo embutido em documentos PDF no momento.
+tr: असुविधा के लिए क्षमा करें। आपकी और आपके कंप्यूटर की सुरक्षा के लिए CountPDFSimple अभी PDF दस्तावेज़ों में जुड़ी सामग्री को न खोलता है, न सहेजता है, न चलाता है।
+
+pt: Por segurança, o CountPDFSimple não abre documentos como administrador. Feche esta janela e abra o leitor pelo atalho do menu Iniciar ou da área de trabalho.
+tr: सुरक्षा के लिए CountPDFSimple व्यवस्थापक के रूप में दस्तावेज़ नहीं खोलता। यह विंडो बंद करें और रीडर को Start मेन्यू या डेस्कटॉप के शॉर्टकट से खोलें।
+
+pt: Preparando a apresentação…
+tr: प्रस्तुति तैयार हो रही है…
+
+pt: Protanopia (vermelho)
+tr: प्रोटानोपिया (लाल)
+
+pt: Pré-visualização — {}
+tr: पूर्वावलोकन — {}
+
+pt: Próxima página
+tr: अगला पन्ना
+
+pt: Próxima página (→)
+tr: अगला पन्ना (→)
+
+pt: Página
+tr: पन्ना
+
+pt: Página anterior
+tr: पिछला पन्ना
+
+pt: Página anterior (←)
+tr: पिछला पन्ना (←)
+
+pt: Página {} de {}
+tr: पन्ना {} / {}
+
+pt: Recomeçar ao chegar ao fim
+tr: आखिर तक पहुँचने पर फिर से शुरू करें
+
+pt: Recursos indisponíveis por segurança
+tr: सुरक्षा के लिए अनुपलब्ध सुविधाएँ
+
+pt: Relatar problema
+tr: समस्या बताएँ
+
+pt: Reúne a lista de atalhos, informações do programa e as dicas.
+tr: शॉर्टकट की सूची, प्रोग्राम की जानकारी और सुझाव एक जगह रखता है।
+
+pt: Role com a roda do mouse, use Ctrl+roda para zoom e arraste sobre o texto para selecionar.
+tr: माउस के पहिए से स्क्रॉल करें, ज़ूम के लिए Ctrl+पहिया, और टेक्स्ट चुनने के लिए उस पर खींचें।
+
+pt: Saiba mais
+tr: और जानें
+
+pt: Sair da apresentação (Esc)
+tr: प्रस्तुति से बाहर निकलें (Esc)
+
+pt: Sem ajuste
+tr: कोई समायोजन नहीं
+
+pt: Sobre
+tr: परिचय
+
+pt: Tema
+tr: थीम
+
+pt: Tempo por página (segundos)
+tr: हर पन्ने का समय (सेकंड)
+
+pt: Termo muito longo
+tr: खोज शब्द बहुत लंबा है
+
+pt: Tons de cinza
+tr: ग्रेस्केल
+
+pt: Tritanopia (azul/amarelo)
+tr: ट्राइटानोपिया (नीला/पीला)
+
+pt: Troca de página depois do tempo escolhido
+tr: चुने गए समय के बाद पन्ना बदलता है
+
+pt: Volta uma página no documento.
+tr: दस्तावेज़ में एक पन्ना पीछे जाता है।
+
+pt: Vídeo e áudio embutidos são um caminho conhecido para explorar falhas de tocadores de mídia.
+tr: जुड़े हुए वीडियो और ऑडियो मीडिया प्लेयर की कमज़ोरियों का फ़ायदा उठाने का जाना-पहचाना रास्ता हैं।
+
+pt: arquivo de {} bytes excede o limite
+tr: {} बाइट की फ़ाइल सीमा से बड़ी है
+
+pt: copiado para a área de transferência ({} caractere(s))
+tr: क्लिपबोर्ड पर कॉपी किया गया ({} अक्षर)
+
+pt: demais páginas não listadas
+tr: बाकी पन्ने सूची में नहीं हैं
+
+pt: documento recusado (código {})
+tr: दस्तावेज़ अस्वीकार किया गया (कोड {})
+
+pt: extraindo texto selecionado…
+tr: चुना हुआ टेक्स्ट निकाला जा रहा है…
+
+pt: nenhum texto na área selecionada
+tr: चुने गए हिस्से में कोई टेक्स्ट नहीं है
+
+pt: nenhum texto selecionado (arraste com o mouse sobre o texto)
+tr: कोई टेक्स्ट नहीं चुना गया (माउस से टेक्स्ट पर खींचें)
+
+pt: não abriu o navegador ({}); use "Copiar texto" no relato
+tr: ब्राउज़र नहीं खुला ({}); रिपोर्ट में "टेक्स्ट कॉपी करें" का उपयोग करें
+
+pt: o caminho não é um arquivo regular
+tr: यह पथ कोई सामान्य फ़ाइल नहीं है
+
+pt: preparando o relato (testando o renderizador)…
+tr: रिपोर्ट तैयार हो रही है (रेंडरर की जाँच)…
+
+pt: pág.
+tr: पन्ना
+
+pt: pág. {}  •  {} achado(s)
+tr: पन्ना {}  •  {} नतीजे
+
+pt: renderizador encerrou ({}) — reabra o documento
+tr: रेंडरर रुक गया ({}) — दस्तावेज़ फिर से खोलें
+
+pt: renderizador recusou (código {})
+tr: रेंडरर ने मना किया (कोड {})
+
+pt: resposta inesperada ao abrir
+tr: खोलते समय अनपेक्षित जवाब
+
+pt: rolagem contínua limitada a 2 000 páginas; use o campo pág. para saltar
+tr: लगातार स्क्रॉल 2,000 पन्नों तक सीमित है; किसी पन्ने पर जाने के लिए पन्ना वाला खाना इस्तेमाल करें
+
+pt: selecionado ({} car.): "{}" — Ctrl+C ou botão direito → Copiar
+tr: चुना गया ({} अक्षर): "{}" — Ctrl+C या दायाँ क्लिक → कॉपी करें
+
+pt: sem detalhes disponíveis
+tr: कोई विवरण उपलब्ध नहीं
+
+pt: sem prévia: {}
+tr: पूर्वावलोकन नहीं: {}
+
+pt: {} página(s) destacada(s) ({} ocorr.)
+tr: {} पन्ने उभारे गए ({} नतीजे)
+
+pt: {} página(s), com as cores originais do documento. Impressora, papel e orientação você escolhe no próximo passo; cada página é ajustada à área imprimível.
+tr: {} पन्ने, दस्तावेज़ के मूल रंगों में। प्रिंटर, कागज़ और दिशा आप अगले चरण में चुनेंगे; हर पन्ना छपने वाले हिस्से में फ़िट किया जाता है।
+
+pt: {} s por página
+tr: हर पन्ने पर {} सेकंड
+
+pt: Área de leitura
+tr: पढ़ने का क्षेत्र
+
+pt: Abrindo o documento…
+tr: दस्तावेज़ खोला जा रहा है…
+
+pt: texto chegou sem descritor
+tr: पाठ बिना डिस्क्रिप्टर के आया
+
+pt: Aguarde: outro documento ainda está abrindo
+tr: कृपया प्रतीक्षा करें: एक अन्य दस्तावेज़ अभी खुल रहा है
+
+pt: o renderizador terminou sem responder
+tr: रेंडरर बिना जवाब दिए बंद हो गया
+
+pt: Ler em voz alta (Ctrl+Shift+U)
+tr: ज़ोर से पढ़ें (Ctrl+Shift+U)
+
+pt: lendo em voz alta os primeiros {} caracteres — Ctrl+Shift+U ou Esc para parar
+tr: पहले {} अक्षर ज़ोर से पढ़े जा रहे हैं — रोकने के लिए Ctrl+Shift+U या Esc
+
+pt: lendo em voz alta — Ctrl+Shift+U ou Esc para parar
+tr: ज़ोर से पढ़ा जा रहा है — रोकने के लिए Ctrl+Shift+U या Esc
+
+pt: leitura interrompida
+tr: पढ़ना रोक दिया गया
+
+pt: leitura concluída
+tr: पढ़ना पूरा हुआ
+
+pt: a voz do Windows não está disponível
+tr: Windows की आवाज़ उपलब्ध नहीं है
+
+pt: nenhuma voz do sistema encontrada (instale o speech-dispatcher)
+tr: सिस्टम की कोई आवाज़ नहीं मिली (speech-dispatcher इंस्टॉल करें)
+
+pt: A impressão anterior ainda está aberta.
+tr: पिछला प्रिंट अभी भी खुला है।
+
+pt: Preparando a impressão…
+tr: प्रिंट की तैयारी हो रही है…
+
+pt: A prévia mostra as primeiras {} páginas; todas serão impressas.
+tr: पूर्वावलोकन में पहले {} पृष्ठ दिखाए गए हैं; सभी पृष्ठ प्रिंट होंगे।
+
+pt: Abrindo o documento… A primeira abertura depois de instalar ou atualizar leva alguns segundos enquanto o Windows verifica os arquivos novos. É normal e não se repete.
+tr: दस्तावेज़ खोला जा रहा है… इंस्टॉल या अपडेट के बाद पहली बार खोलने में कुछ सेकंड लगते हैं, क्योंकि Windows नई फ़ाइलों की जाँच करता है। यह सामान्य है और दोबारा नहीं होता।
+
+pt: Leitura em voz alta
+tr: ज़ोर से पढ़ना
+
+pt: Usar sempre a voz interna
+tr: हमेशा अंतर्निहित आवाज़ का उपयोग करें
+
+pt: Idioma da voz interna
+tr: अंतर्निहित आवाज़ की भाषा
+
+pt: Automático (pela escrita do texto)
+tr: स्वचालित (पाठ की लिपि के अनुसार)
+
+pt: a voz interna não está instalada (veja Ler em voz alta no Linux, no manual)
+tr: अंतर्निहित आवाज़ इंस्टॉल नहीं है (मैनुअल में 'Linux पर ज़ोर से पढ़ना' देखें)
+
+pt: falta o idioma {} para a voz interna — trecho pulado (veja o manual)
+tr: अंतर्निहित आवाज़ के लिए {} भाषा नहीं है — अंश छोड़ा गया (मैनुअल देखें)
+
+pt: a voz interna parou
+tr: अंतर्निहित आवाज़ रुक गई
+
+pt: não foi possível tocar o áudio (instale libgtk-4-media-gstreamer e gstreamer1.0-plugins-good)
+tr: ऑडियो नहीं चलाया जा सका (libgtk-4-media-gstreamer और gstreamer1.0-plugins-good इंस्टॉल करें)
+
+pt: A voz interna não está instalada (veja Ler em voz alta no Linux, no manual).
+tr: अंतर्निहित आवाज़ इंस्टॉल नहीं है (मैनुअल में “Linux पर ज़ोर से पढ़ना” देखें)।
+
+pt: Faltam (pacote à parte): {}
+tr: नहीं हैं (अलग पैक): {}
+
+pt: Idiomas da voz interna: {}
+tr: अंतर्निहित आवाज़ की भाषाएँ: {}
+
+pt: Instalar idioma da voz interna
+tr: अंतर्निहित आवाज़ के लिए भाषा इंस्टॉल करें
+
+pt: Instalar idioma…
+tr: भाषा इंस्टॉल करें…
+
+pt: Pacote de idioma (.cpsvoz)
+tr: भाषा पैक (.cpsvoz)
+
+pt: Pacotes da versão {} da voz: {}
+tr: आवाज़ संस्करण {} के पैक: {}
+
+pt: Pacotes recusados:
+tr: अस्वीकृत पैक:
+
+pt: Pasta dos pacotes: {}
+tr: पैक फ़ोल्डर: {}
+
+pt: Voz em uso: a do sistema (speech-dispatcher); sem ela, a voz interna.
+tr: उपयोग में आवाज़: सिस्टम की (speech-dispatcher); उसके बिना, अंतर्निहित आवाज़।
+
+pt: Voz em uso: só a voz interna.
+tr: उपयोग में आवाज़: केवल अंतर्निहित आवाज़।
+
+pt: Vozes da leitura
+tr: पढ़ने की आवाज़ें
+
+pt: Vozes…
+tr: आवाज़ें…
+
+pt: arquivo grande demais para um pacote de idioma
+tr: फ़ाइल भाषा पैक के लिए बहुत बड़ी है
+
+pt: idioma {} instalado na voz interna
+tr: अंतर्निहित आवाज़ में {} भाषा इंस्टॉल हो गई
+
+pt: não foi possível ler o arquivo
+tr: फ़ाइल पढ़ी नहीं जा सकी
+
+pt: não há pasta de dados do usuário (HOME)
+tr: उपयोगकर्ता का डेटा फ़ोल्डर (HOME) नहीं है
+
+pt: não é um pacote de idioma da versão {} (arquivo corrompido, adulterado ou de outro programa)
+tr: यह संस्करण {} का भाषा पैक नहीं है (फ़ाइल खराब, छेड़छाड़ की हुई या किसी दूसरे प्रोग्राम की है)
+
+pt: o pacote {} é da versão {} da voz; este leitor usa a {} — baixe o pacote novo
+tr: पैक {} आवाज़ संस्करण {} का है; यह रीडर {} उपयोग करता है — नया पैक डाउनलोड करें
+
+pt: Chave Pix (aleatória)
+tr: Pix कुंजी (यादृच्छिक)
+
+pt: Copiar Pix copia e cola
+tr: Pix कॉपी-पेस्ट कोड कॉपी करें
+
+pt: Copiar chave
+tr: कुंजी कॉपी करें
+
+pt: Doe qualquer valor para nos ajudar
+tr: हमारी मदद के लिए कोई भी राशि दान करें
+
+pt: Licença e créditos
+tr: लाइसेंस और श्रेय
+
+pt: Pix: aponte a câmera do app do seu banco para o código ou use a chave aleatória abaixo.
+tr: Pix (ब्राज़ील): अपने बैंक ऐप का कैमरा कोड पर रखें या नीचे दी गई यादृच्छिक कुंजी का उपयोग करें।
+
+pt: QR Code do Pix para doação
+tr: दान के लिए Pix QR कोड
+
+pt: Versão {}
+tr: संस्करण {}
+
+pt: chave copiada
+tr: कुंजी कॉपी हो गई
+
+pt: código Pix copiado
+tr: Pix कोड कॉपी हो गया

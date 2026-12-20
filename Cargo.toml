@@ -7,6 +7,7 @@ members = [
     "crates/render",
     "crates/telemetria",
     "crates/gui",
+    "crates/voz",
 ]
 
 [workspace.package]

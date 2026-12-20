@@ -6,13 +6,19 @@ CountPDFSimple **mostra as páginas e não executa nada**.
 | Conteúdo | O que o leitor faz |
 |---|---|
 | JavaScript | não executa (não existe motor de JavaScript no programa); mostra um aviso |
-| arquivos anexos | não abre nem extrai; mostra um aviso com a quantidade |
+| arquivos anexos (na lista do documento ou presos a anotações) | não abre, não extrai e não salva; mostra um aviso |
 | ações de abrir programa ou outro arquivo (`Launch`, `GoToR`) | ignoradas: não há caminho no código que as execute |
 | envio de formulário (`SubmitForm`) | ignorado; o formulário aparece só como imagem |
-| mídia, 3D, Flash | não reproduzidos |
+| vídeo, áudio, 3D, Flash | não reproduzidos; mostra um aviso |
 | links | ainda não são seguidos nesta versão |
 
 O aviso serve para **informar**, não para proteger: mesmo que a detecção falhe, nada é executado.
+
+A faixa diz, com educação, que por segurança o recurso não está disponível no momento. O botão
+**Saiba mais** explica o motivo: anexos podem esconder programas (.exe, .cmd, .vbs, .ps1)
+com nome de documento, e vídeos embutidos são um caminho conhecido para explorar tocadores de
+mídia. Se você não tem certeza da origem do arquivo, não o abra em outros programas para "ver o
+anexo": é exatamente o que um PDF malicioso espera que aconteça.
 
 ## Como o JavaScript é detectado
 

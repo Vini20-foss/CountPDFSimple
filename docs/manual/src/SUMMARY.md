@@ -27,6 +27,7 @@
 
 - [Arquitetura](desenvolvimento/arquitetura.md)
 - [Compilar e testar](desenvolvimento/compilar-e-testar.md)
+- [Bancada no Windows](desenvolvimento/bancada-windows.md)
 - [Integração contínua](desenvolvimento/ci.md)
 - [Fuzz e ferramentas de análise](desenvolvimento/analise.md)
 

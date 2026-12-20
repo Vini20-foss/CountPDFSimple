@@ -103,6 +103,34 @@ jobs:
         if: ${{ !cancelled() }}
         run: cargo test -p render --test comparacao --locked -- --nocapture
 
+      # Voz própria (camada 2): motor espeak-ng 1.52 mínimo e o cps-voz confinado.
+      # docs/opencode/plano-voz-camada2.md
+      - name: Voz própria — compilar o motor
+        if: ${{ !cancelled() }}
+        run: scripts/voz/construir-espeak.sh
+
+      - name: Voz própria — clippy e testes (sondas incluídas)
+        if: ${{ !cancelled() }}
+        run: |
+          cargo clippy -p voz --features motor,gerador --all-targets --locked -- -D warnings
+          cargo test -p voz --features motor --locked -- --nocapture
+
+      # Pacotes de idioma: refeitos a partir do motor deste CI, têm de bater com o manifesto
+      # compilado (crates/voz/src/manifesto.rs). Os .cpsvoz e o SHA384SUMS ficam como artefato.
+      - name: Voz própria — pacotes de idioma reproduzem o manifesto
+        if: ${{ !cancelled() }}
+        run: scripts/voz/empacotar-idiomas.sh
+
+      - name: Voz própria — guardar pacotes de idioma
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          # Um nome por job: o upload-artifact recusa nome repetido na mesma execução.
+          name: voz-pacotes-${{ matrix.job }}
+          path: |
+            target/voz-pacotes/*.cpsvoz
+            target/voz-pacotes/SHA384SUMS
+
       - name: cps não linka poppler
         if: ${{ !cancelled() }}
         run: make no-poppler
@@ -110,10 +138,12 @@ jobs:
       - name: Instalação de teste (PREFIX=/usr)
         if: ${{ !cancelled() }}
         run: |
-          make install DESTDIR="$PWD/destdir" PREFIX=/usr
-          find destdir -type f | sort
+          make install VOZ=1 DESTDIR="$PWD/destdir" PREFIX=/usr
+          find destdir -type f -not -path '*/espeak-ng-data/*' | sort
           test -x destdir/usr/bin/cps
           test -x destdir/usr/libexec/countpdfsimple/cps-render
+          test -x destdir/usr/libexec/countpdfsimple/cps-voz
+          test -f destdir/usr/share/countpdfsimple/voz/espeak-ng-data/phontab
           # Tarefa 1: o cps de pacote tem de procurar em /usr/libexec.
           grep -q /usr/libexec/countpdfsimple destdir/usr/bin/cps
           desktop-file-validate destdir/usr/share/applications/org.countpdfsimple.CPS.desktop
@@ -130,6 +160,24 @@ jobs:
             dpkg-deb -f dist/*.deb Depends
             if dpkg-deb -c dist/*.deb | grep -q icon-theme.cache; then echo "cache de ícones no .deb"; exit 1; fi
           fi
+
+      # O .deb instalado de verdade (com as Recommends), conferido e removido: arquivos, .desktop,
+      # metainfo e a voz instalada falando pt e en com o confinamento real.
+      - name: .deb instalado e conferido
+        if: ${{ !cancelled() && matrix.distro != 'arch' }}
+        run: |
+          sudo_se() { if [ "$(id -u)" -eq 0 ]; then "$@"; else sudo "$@"; fi; }
+          sudo_se apt-get install -y -q ./dist/*.deb
+          scripts/pacote/conferir-instalado.sh /usr /usr/libexec/countpdfsimple
+          sudo_se apt-get remove -y -q countpdfsimple
+          test ! -e /usr/libexec/countpdfsimple
+
+      # PKGBUILD do commit atual: makepkg como usuário comum, namcap, .SRCINFO em dia, pacote
+      # instalado e conferido (com o teste funcional no sway), pacotes de idioma iguais ao
+      # manifesto e remoção sem restos.
+      - name: PKGBUILD (makepkg, namcap, conferir)
+        if: ${{ !cancelled() && matrix.distro == 'arch' }}
+        run: scripts/pacote/testar-arch.sh "$GITHUB_WORKSPACE"
 
       - name: Guardar pacotes de teste
         if: ${{ !cancelled() }}
@@ -237,6 +285,33 @@ jobs:
       - name: Testes de confinamento dentro do sandbox do Flatpak
         run: sh scripts/ci-flatpak-explorar.sh
 
+  # O Flatpak de verdade (empacotamento/flatpak): compila o manifesto no GNOME 51 e confere o app
+  # instalado no sandbox: permissões (sem rede, sem pastas, sem speech-dispatcher), arquivos, a
+  # voz interna falando com o confinamento aninhado e o teste funcional no sway.
+  flatpak-pacote:
+    name: flatpak (pacote)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: flatpak-builder e GNOME 51
+        run: |
+          sudo apt-get update -q
+          sudo apt-get install -y -q --no-install-recommends flatpak flatpak-builder dbus-user-session
+          flatpak remote-add --user --if-not-exists flathub https://dl.flathub.org/repo/flathub.flatpakrepo
+          flatpak install --user -y --noninteractive flathub org.gnome.Sdk//51 \
+            org.gnome.Platform//51 org.freedesktop.Sdk.Extension.rust-stable//26.08
+      - name: Compositor e ferramentas Wayland (teste funcional)
+        run: sh scripts/ci-deps-wayland.sh ubuntu
+      - name: flatpak-builder
+        run: |
+          flatpak-builder --user --install --force-clean flatpak-build \
+            empacotamento/flatpak/org.countpdfsimple.CPS.yml
+      - name: Conferir no sandbox
+        run: FUNCIONAL=1 dbus-run-session -- scripts/pacote/conferir-flatpak.sh
+
   # Manual (mdBook): compila e confere links internos, âncoras e imagens.
   # Port para Windows, etapa 1 (docs/opencode/windows-plano.md): só os crates portáveis e a
   # biblioteca do renderizador (poppler + cairo do MSYS2 de verdade). Transporte e confinamento
@@ -285,25 +360,36 @@ jobs:
           cargo --version
           pkgconf --modversion poppler-glib cairo gtk4 libadwaita-1
 
-      - name: Testes portáveis e transporte Windows (pipes, handles, seções)
-        run: cargo test --locked -p protocolo -p telemetria -p transporte
+      - name: Leitura para o AppContainer só onde o programa e suas DLLs moram
+        # Instalado, o programa fica em Program Files, que já concede leitura a "ALL RESTRICTED
+        # APPLICATION PACKAGES" (S-1-15-2-2), o único grupo que o renderizador LPAC enxerga. No CI
+        # as DLLs estão no MSYS2 e o binário em target/: só estas duas recebem leitura+execução.
+        # O perfil e o TEMP do usuário continuam fechados (as sondas provam).
+        env:
+          MSYS2_ARG_CONV_EXCL: '*'
+        run: |
+          mkdir -p target
+          icacls "$(cygpath -w /ucrt64)" /grant '*S-1-15-2-2:(OI)(CI)RX' /T /C /Q > /dev/null
+          icacls "$(cygpath -w "$PWD/target")" /grant '*S-1-15-2-2:(OI)(CI)RX'
 
-      - name: Sem a feature de desenvolvimento, o renderizador recusa servir (falha fechada)
-        if: ${{ !cancelled() }}
-        run: cargo test --locked -p render --test protocolo_windows
+      - name: Diagnóstico da sandbox (informativo, não decide o resultado)
+        # Mostra com qual combinação de mitigações o renderizador confinado sobe nesta versão do
+        # Windows. Quem decide o job são os testes abaixo, sempre com a sandbox completa.
+        run: |
+          cargo build --locked -p render --bin cps-render --example diagnostico_sandbox
+          ./target/debug/examples/diagnostico_sandbox.exe "$(cygpath -w "$PWD/target/debug/cps-render.exe")"
 
-      - name: GUI e renderizador entre dois processos reais (pipes, PDF por handle, vigia)
-        if: ${{ !cancelled() }}
-        run: cargo test --locked --no-fail-fast -p render -p gui --features render/windows-sem-sandbox
+      - name: Testes portáveis, transporte e confinamento Windows
+        run: cargo test --locked -p protocolo -p telemetria -p transporte -p confinamento
 
-      - name: Confinamento (só Linux) compila vazio
+      - name: Renderizador confinado, sondas de fuga e GUI (processos reais)
         if: ${{ !cancelled() }}
-        run: cargo check --locked -p confinamento
+        run: cargo test --locked --no-fail-fast -p render -p gui
 
       - name: Interface no Windows real (capturas para revisão)
         if: ${{ !cancelled() }}
         run: |
-          cargo build --locked -p gui -p render --features render/windows-sem-sandbox
+          cargo build --locked -p gui -p render
           bash scripts/windows/capturas-ci.sh
 
       - name: Publicar capturas

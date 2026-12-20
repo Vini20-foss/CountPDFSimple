@@ -4,24 +4,27 @@
 
 # CountPDFSimple
 
-**Leitor de PDF para Linux em que o código que interpreta o PDF nunca roda no processo da interface.**
+**Leitor de PDF para Linux e Windows em que o código que interpreta o PDF nunca roda no processo da interface.**
 
-[![CI](https://github.com/Vini20-foss/CountPDFSimple/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/Vini20-foss/CountPDFSimple/actions/workflows/ci.yml)
 [![Licença: GPL-3.0-or-later](https://img.shields.io/badge/licen%C3%A7a-GPL--3.0--or--later-blue)](LICENSE)
 [![Rust 1.99+](https://img.shields.io/badge/rust-1.99%2B-orange?logo=rust)](https://www.rust-lang.org)
 [![GTK 4 · libadwaita](https://img.shields.io/badge/GTK_4-libadwaita-4a86cf?logo=gnome)](https://gtk.org)
-[![Linux x86_64 · aarch64](https://img.shields.io/badge/Linux-x86__64%20%C2%B7%20aarch64-lightgrey?logo=linux&logoColor=white)](#requisitos)
+[![Windows 10 1809+ · 11 · x64](https://img.shields.io/badge/Windows-10%201809%2B%20%C2%B7%2011%20%C2%B7%20x64-0078d4)](#requisitos)
 
 [Manual](docs/manual/src/introducao.md) ·
-[Instalação](docs/manual/src/usuario/instalacao.md) ·
+[Instalação](docs/manual/src/usuario/instalacao.md#windows) ·
 [Segurança](docs/manual/src/seguranca/modelo.md) ·
 [Arquitetura](docs/manual/src/desenvolvimento/arquitetura.md) ·
 [Contribuir](CONTRIBUTING.md) ·
 [Mudanças](CHANGELOG.md)
 
-<img src="docs/manual/src/imagens/busca.png" alt="CountPDFSimple com o painel de miniaturas e uma busca destacando as ocorrências" width="860">
+<img src="docs/manual/src/imagens/windows/busca.png" alt="CountPDFSimple no Windows com o painel de miniaturas e uma busca destacando as ocorrências" width="860">
 
 </div>
+
+> Este repositório reúne o trabalho Linux original e o **fork para Windows** do CountPDFSimple.
+> O Linux é a plataforma principal de teste (Landlock/seccomp, voz interna, pacotes `.deb`, Arch e
+> Flatpak); o Windows (AppContainer LPAC, instalador) é validado no CI e numa VM Windows.
 
 ## Por quê
 
@@ -32,103 +35,105 @@ interpretador herda tudo isso.
 O CountPDFSimple separa os dois:
 
 ```text
- ┌───────────────────────────┐   socket SEQPACKET    ┌────────────────────────────┐
- │ cps — interface GTK 4     │ ── descritor do PDF ─▶ │ cps-render — poppler       │
- │ nunca lê bytes do PDF     │ ◀── pixels em memfd ── │ Landlock + seccomp         │
- │ valida tudo que recebe    │      selado            │ sem rede, exec, escrita    │
- └───────────────────────────┘                        └────────────────────────────┘
+ ┌───────────────────────────┐     pipe anônimo     ┌──────────────────────────────┐
+ │ cps.exe — interface GTK 4 │ ── handle do PDF ──▶ │ cps-render.exe — poppler     │
+ │ nunca lê bytes do PDF     │ ◀── pixels numa ──── │ AppContainer LPAC + job      │
+ │ valida tudo que recebe    │   seção de memória   │ sem rede, arquivos, registro,│
+ └───────────────────────────┘                      │ tela, teclado nem filhos     │
+                                                    └──────────────────────────────┘
 ```
 
-- O renderizador recebe **só o descritor** do arquivo, nunca o caminho.
-- Ele se confina com **Landlock** e **seccomp** antes do primeiro byte do documento e, se o kernel
-  não permitir, **recusa-se a abrir** (falha fechada).
-- Os pixels voltam em **memória selada**, que o renderizador não pode mais alterar; a interface
-  confere selos, tamanho e dimensões antes de usar.
-- Cada garantia tem uma **sonda de fuga** automatizada, e um teste exige que a página confinada
-  saia idêntica, byte a byte, à página sem confinamento.
+- O renderizador recebe **só um handle somente leitura** do arquivo, nunca o caminho.
+- Ele roda num **AppContainer menos privilegiado (LPAC)**, numa estação de janelas e num desktop
+  só dele, dentro de um *job object* que proíbe processos filhos e limita CPU e memória. Sem
+  essas barreiras, ele **se recusa a abrir** o documento.
+- Os pixels voltam numa seção de memória que a interface mapeia só para leitura e copia antes de
+  validar (tamanho, dimensões, memória realmente existente), para que o renderizador não possa
+  trocá-los depois da conferência.
+- Cada barreira tem uma **sonda de fuga** automatizada: rede, arquivos, registro, tela, teclado,
+  área de transferência, janelas e caminhos de rede.
 
 Detalhes em [Modelo de segurança](docs/manual/src/seguranca/modelo.md).
 
 ## Recursos
 
-- Rolagem contínua, zoom de 25% a 800% renderizado em ladrilhos, com cache
-- Painel de miniaturas e salto direto para uma página
-- Seleção e cópia de texto (higienizado antes da área de transferência)
-- Busca sem acentos, com destaque das páginas e das ocorrências
-- Aviso de JavaScript e anexos embutidos, que nunca são executados nem abertos
-- Telemetria apenas local, sem conteúdo do documento, que pode ser desligada
-- Instalação de usuário, sem root, com ícone e associação a PDF
+| | |
+|---|---|
+| <img src="docs/manual/src/imagens/windows/aparencia.png" alt="Menu Aparência com temas, ajuste de visão e idioma" width="420"> | **Aparência**: temas Automático, Claro, Escuro, Leitura confortável e Neon; **ajuste de visão** para daltonismo (protanopia, deuteranopia, tritanopia), alto contraste e tons de cinza; **idioma** da interface. |
+| <img src="docs/manual/src/imagens/windows/ler-em-voz-alta.png" alt="Menu do botão direito com Ler em voz alta" width="420"> | **Ler em voz alta**: selecione o texto e use o botão direito ou `Ctrl+Shift+U`. Usa a voz do próprio Windows, sem internet, sempre como texto puro. |
+| <img src="docs/manual/src/imagens/windows/impressao-previa.png" alt="Pré-visualização de impressão" width="420"> | **Imprimir** com pré-visualização nas cores originais, a até 300 dpi, por um segundo renderizador isolado. |
+| <img src="docs/manual/src/imagens/windows/apresentacao.png" alt="Modo apresentação em tela cheia" width="420"> | **Modo apresentação** (`F5`): tela cheia, avanço manual ou automático de 1 s a 1 h por página. |
+| <img src="docs/manual/src/imagens/windows/idioma-arabe.png" alt="Interface em árabe, da direita para a esquerda" width="420"> | **9 idiomas**: português do Brasil, inglês, espanhol, chinês simplificado, russo, coreano, japonês, árabe (da direita para a esquerda) e hindi. Segue o Windows; sem tradução, inglês. |
+| <img src="docs/manual/src/imagens/windows/relatar-problema.png" alt="Diálogo Relatar problema" width="420"> | **Relatar problema**: testa o isolamento e monta uma issue do GitHub sem conteúdo, nome ou caminho do documento. Nada é enviado sem você clicar. |
 
-**Ainda não:** links, sumário, PDFs com senha e impressão.
+E também:
 
-## Início rápido
+- Rolagem contínua, zoom de 25% a 800% renderizado em ladrilhos, painel de miniaturas.
+- Seleção e cópia de texto higienizado; busca sem acentos, com destaque.
+- Aviso de JavaScript, anexos e vídeo/áudio embutidos, que nunca são executados nem abertos.
+- Telemetria apenas local, sem conteúdo do documento, que pode ser desligada.
 
-**Binários prontos** (x86_64 e aarch64) ficam em **Releases**: `.deb` para Ubuntu 24.04+ e
-Debian 13, e `.tar.gz` com `install.sh` para as demais distros. Confira o `SHA256SUMS` e siga o
-capítulo [Instalação](docs/manual/src/usuario/instalacao.md).
+**Ainda não:** links, sumário e PDFs com senha. A janela ainda não é lida por leitores de tela
+(o GTK no Windows não expõe a interface a eles); o **Ler em voz alta** cobre o texto do documento.
 
-```bash
-sudo apt install ./countpdfsimple_*_amd64.deb                  # Debian/Ubuntu
-tar xzf countpdfsimple-*-linux-x86_64.tar.gz && cd countpdfsimple-*/ && ./install.sh --usuario
+## Instalar
+
+Baixe da página **Releases** o `CountPDFSimple-<versão>-instalador-x64.exe` e os arquivos
+`SHA384SUMS` e `SHA3-512SUMS`. Confira o hash antes de abrir:
+
+```powershell
+(Get-FileHash .\CountPDFSimple-0.1.0-instalador-x64.exe -Algorithm SHA384).Hash.ToLower()
+Get-Content .\SHA384SUMS
 ```
 
-**A partir do código-fonte:**
+As duas sequências têm de ser iguais. O instalador instala em `C:\Program Files\CountPDFSimple`,
+com atalho no menu Iniciar e "Abrir com" para PDF. A **primeira abertura** depois de instalar leva
+alguns segundos enquanto o Windows verifica os arquivos novos; é normal e não se repete. Passo a
+passo em [Instalação](docs/manual/src/usuario/instalacao.md#windows).
 
-```bash
-# Debian 13 / Ubuntu 24.04+
-sudo apt install build-essential pkg-config libgtk-4-dev libadwaita-1-dev \
-    libpoppler-glib-dev libcairo2-dev librsvg2-bin desktop-file-utils
-rustup toolchain install 1.99
+## Compilar
 
-git clone https://github.com/Vini20-foss/CountPDFSimple.git
-cd CountPDFSimple
-make install                                   # instala em ~/.local, sem root
-xdg-mime default org.countpdfsimple.CPS.desktop application/pdf   # opcional
+A bancada usa MSYS2 UCRT64 (GTK 4, libadwaita, poppler) e Rust 1.99. O passo a passo, os scripts
+de empacotamento e de instalador e os testes de confinamento estão em
+[Bancada no Windows](docs/manual/src/desenvolvimento/bancada-windows.md).
+
+```powershell
+cargo test --locked -p gui
+scripts\windows\gerar-instalador.ps1
 ```
-
-Arch Linux e outras opções: [Instalação](docs/manual/src/usuario/instalacao.md).
 
 ## Requisitos
 
 | | Mínimo |
 |---|---|
-| Sistema | Linux x86_64 ou aarch64, Landlock ABI ≥ 4 (kernel 6.7+) e seccomp |
-| Bibliotecas | GTK 4.12, libadwaita 1.5, poppler-glib 21.12, cairo, fontconfig |
-| Compilação | Rust 1.99 (edition 2024) |
-
-Testado em execução real no CI: **Ubuntu 24.04** (x86_64 e aarch64), **Debian 13**, **Arch Linux**
-e, de forma exploratória, **Flatpak** (GNOME 51). Veja
-[Requisitos e compatibilidade](docs/manual/src/sistema/requisitos.md).
+| Sistema | Windows 10 versão 1809 ou mais novo, Windows 11; 64 bits (x64) |
+| Instalação | uma conta de administrador, uma vez |
+| Compilação | Rust 1.99 (edition 2024), MSYS2 UCRT64 |
 
 ## Documentação
 
 O manual fica em [`docs/manual/`](docs/manual/src/SUMMARY.md), no formato
-[mdBook](https://rust-lang.github.io/mdBook/), e pode ser lido direto no GitHub ou compilado:
-
-```bash
-cargo install mdbook && mdbook serve docs/manual --open
-```
+[mdBook](https://rust-lang.github.io/mdBook/), e pode ser lido direto no GitHub.
 
 | Parte | Para quem |
 |---|---|
 | [Guia do usuário](docs/manual/src/usuario/instalacao.md) | quem vai usar o leitor |
-| [Instalação no sistema](docs/manual/src/sistema/requisitos.md) | quem empacota para uma distribuição |
 | [Segurança](docs/manual/src/seguranca/modelo.md) | quem quer saber o que o isolamento garante |
 | [Desenvolvimento](docs/manual/src/desenvolvimento/arquitetura.md) | quem contribui com código |
 | [Referência](docs/manual/src/referencia/linha-de-comando.md) | linha de comando, variáveis, arquivos, códigos de erro |
+| [`docs/opencode/`](docs/opencode/radar.md) | registro de engenharia: riscos, contratos, erros e diário |
 
 ## Estado do projeto
 
-Versão **0.1.0**, ainda sem lançamento e sem pacotes. O isolamento limita o dano de um PDF
-malicioso, mas a campanha contínua de fuzz com AddressSanitizer ainda falta: não trate PDFs de
-origem desconhecida como rotina sem cautela. Riscos abertos em
+Versão **0.1.0**, ainda sem lançamento oficial. O isolamento limita o dano de um PDF malicioso, mas a campanha contínua de fuzz ainda
+falta e o instalador ainda não tem assinatura digital de código: não trate PDFs de origem
+desconhecida como rotina sem cautela. Riscos abertos em
 [`docs/opencode/radar.md`](docs/opencode/radar.md).
 
 ## Contribuir
 
-Leia o [guia de contribuição](CONTRIBUTING.md). Ele explica como preparar o ambiente, quais
-portões de qualidade todo commit precisa passar e as regras para mexer no confinamento. Para
-falhas de segurança, siga a [política de segurança](SECURITY.md), não abra uma issue pública.
+Leia o [guia de contribuição](CONTRIBUTING.md). Para falhas de segurança, siga a
+[política de segurança](SECURITY.md), não abra uma issue pública.
 
 ## Licença
 

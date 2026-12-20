@@ -52,6 +52,8 @@ jobs:
           cargo_v="$(sed -n 's/^version = "\(.*\)"/\1/p' Cargo.toml | head -1)"
           echo "tag $tag, Cargo.toml $cargo_v"
           test "$tag" = "$cargo_v"
+          # A versão também tem de estar no metainfo (lojas de aplicativos, Flatpak).
+          grep -q "<release version=\"$tag\"" dados/org.countpdfsimple.CPS.metainfo.xml
 
       - name: Dependências
         run: sh scripts/ci-deps.sh ubuntu
@@ -66,8 +68,23 @@ jobs:
           cargo test -p render --test comparacao --locked -- --nocapture
           make no-poppler
 
+      # Com a voz interna: compila o motor eSpeak NG fixado e refaz a base e os pacotes de idioma,
+      # que têm de bater byte a byte com o manifesto embutido no leitor (nas duas arquiteturas).
       - name: Empacotar
         run: SOURCE_DATE_EPOCH="$(git log -1 --format=%ct)" scripts/empacotar.sh "${GITHUB_REF_NAME#v}"
+
+      - name: Voz instalada fala (pacote .tar.gz extraído)
+        run: |
+          d="$(mktemp -d)"
+          tar -C "$d" -xzf dist/*.tar.gz
+          p="$(echo "$d"/countpdfsimple-*)"
+          python3 -I scripts/voz/fumaca.py "$p/libexec/countpdfsimple/cps-voz" \
+            "$p/share/countpdfsimple/voz/espeak-ng-data" pt en
+
+      # Os .cpsvoz são iguais nas duas arquiteturas (conferido acima): publicados uma vez só.
+      - name: Pacotes de idioma da voz
+        if: matrix.arq == 'x86_64'
+        run: cp target/voz-pacotes/*.cpsvoz dist/
 
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
@@ -76,8 +93,50 @@ jobs:
           if-no-files-found: error
           retention-days: 7
 
+  # Bundle .flatpak (um arquivo; `flatpak install` baixa o GNOME 51 do Flathub). Conferido no
+  # sandbox antes de sair: permissões, arquivos, voz e teste funcional.
+  flatpak:
+    name: flatpak-${{ matrix.arq }}
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 90
+    strategy:
+      fail-fast: true
+      matrix:
+        include:
+          - arq: x86_64
+            runner: ubuntu-24.04
+          - arq: aarch64
+            runner: ubuntu-24.04-arm
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: flatpak-builder e GNOME 51
+        run: |
+          sudo apt-get update -q
+          sudo apt-get install -y -q --no-install-recommends flatpak flatpak-builder dbus-user-session
+          flatpak remote-add --user --if-not-exists flathub https://dl.flathub.org/repo/flathub.flatpakrepo
+          flatpak install --user -y --noninteractive flathub org.gnome.Sdk//51 \
+            org.gnome.Platform//51 org.freedesktop.Sdk.Extension.rust-stable//26.08
+          sh scripts/ci-deps-wayland.sh ubuntu
+      - name: Compilar, conferir e gerar o bundle
+        run: |
+          flatpak-builder --user --install --force-clean --repo=flatpak-repo flatpak-build \
+            empacotamento/flatpak/org.countpdfsimple.CPS.yml
+          FUNCIONAL=1 dbus-run-session -- scripts/pacote/conferir-flatpak.sh
+          mkdir -p dist
+          flatpak build-bundle --runtime-repo=https://dl.flathub.org/repo/flathub.flatpakrepo \
+            flatpak-repo "dist/countpdfsimple-${GITHUB_REF_NAME#v}-${{ matrix.arq }}.flatpak" \
+            org.countpdfsimple.CPS
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: dist-flatpak-${{ matrix.arq }}
+          path: dist/*
+          if-no-files-found: error
+          retention-days: 7
+
   publicar:
-    needs: construir
+    needs: [construir, flatpak]
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     permissions:
@@ -91,11 +150,15 @@ jobs:
           path: dist
           merge-multiple: true
 
-      - name: SHA256SUMS
+      # Um SHA384SUMS só, para todos os arquivos: o leitor confere os .cpsvoz pelo SHA-384, e o
+      # manual manda conferir por este arquivo. Se o instalador do Windows entrar neste release,
+      # junte as linhas dele aqui em vez de enviar outro SHA384SUMS.
+      - name: SHA256SUMS e SHA384SUMS
         working-directory: dist
         run: |
-          sha256sum -- * > SHA256SUMS
-          cat SHA256SUMS
+          sha256sum -- *.tar.gz *.deb *.flatpak *.cpsvoz > SHA256SUMS
+          sha384sum -- *.tar.gz *.deb *.flatpak *.cpsvoz > SHA384SUMS
+          cat SHA256SUMS SHA384SUMS
 
       # Atestações do GitHub em repositório privado exigem o plano Enterprise Cloud; num
       # repositório público são gratuitas. Enquanto o repositório for privado, fica só o SHA256SUMS.
@@ -106,6 +169,8 @@ jobs:
           subject-path: |
             dist/*.tar.gz
             dist/*.deb
+            dist/*.flatpak
+            dist/*.cpsvoz
 
       - name: Criar release (rascunho)
         env:
@@ -123,10 +188,16 @@ jobs:
           |---|---|
           | `countpdfsimple-*-linux-x86_64.tar.gz` / `-aarch64.tar.gz` | qualquer distro com glibc 2.39+ (Ubuntu 24.04+, Debian 13, Fedora 40+, Arch): `sudo ./install.sh` ou `./install.sh --usuario` |
           | `countpdfsimple_*_amd64.deb` / `_arm64.deb` | Ubuntu 24.04+ e Debian 13: `sudo apt install ./countpdfsimple_*.deb` |
+          | `cps-voz-<idioma>-<versão>.cpsvoz` | idiomas extras da voz interna (es, ru, zh, ar, hi, ko, ja), para qualquer arquitetura: Leitura em voz alta → Instalar idioma… |
+
+          | `countpdfsimple-*-x86_64.flatpak` / `-aarch64.flatpak` | qualquer distro com Flatpak: `flatpak install --user ./countpdfsimple-*.flatpak` (baixa o GNOME 51 do Flathub) |
+
+          Arch Linux: `empacotamento/arch/PKGBUILD` com `makepkg -si` (capítulo "Instalação" do manual).
 
           Conferir antes de instalar:
           ```
           sha256sum -c SHA256SUMS --ignore-missing
+          sha384sum -c SHA384SUMS --ignore-missing
           gh attestation verify <arquivo> --repo Vini20-foss/CountPDFSimple
           ```
           NOTAS
