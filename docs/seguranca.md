@@ -134,6 +134,27 @@ Numa sessão Wayland, o leitor se desliga do X11 (o protocolo gráfico antigo, q
 programa espiar outros). Se o usuário precisar do X11, `CPS_PERMITIR_X11=1` desfaz isso. No
 Flatpak, sem rede e sem acesso a pastas: os PDFs chegam pelo seletor de arquivos do sistema.
 
+### 2.10 Senha de PDF
+
+Quando o PDF exige senha, a janela a pede num campo de senha do GTK (que guarda o texto em memória
+protegida) e a envia **só** ao renderizador, pelo mesmo canal privado do documento (no Linux, um
+par de sockets sem nome; no Windows, um pipe anônimo herdado só pelo renderizador). Cuidados:
+
+- nunca vai para disco, linha de comando, variável de ambiente, telemetria, barra de status nem
+  **Relatar problema**; nem as mensagens de depuração mostram a senha;
+- cada cópia que o leitor faz (campo, mensagem, buffers de envio e recepção) é **apagada com
+  zeros** assim que deixa de ser usada, e a última quando o documento fecha;
+- senha errada derruba o renderizador e a próxima tentativa sobe um novo, limpo; depois de cinco
+  erros o leitor desiste;
+- no Linux, ao receber uma senha, a interface se marca como não depurável: outros programas do
+  usuário deixam de poder ler a memória dela (e o sistema não grava `core dump` dela);
+- a conversão da senha para o formato dos PDFs antigos (Latin-1) é preparada **antes** do
+  confinamento (Linux) ou logo antes de abrir (Windows), sem abrir exceções nas trancas;
+- a partir do poppler 26.05, uma senha que não pode ser convertida derruba o poppler; o leitor
+  confere isso antes e recusa a senha com uma mensagem própria, em vez de deixar o processo cair.
+
+O que fica de fora está em [Limites conhecidos](#4-limites-conhecidos).
+
 ## 3. Como foi verificado
 
 Em resumo, sem números que mudam a cada versão:
@@ -173,7 +194,12 @@ O que **não** está resolvido, dito sem rodeios:
 | Leitores de tela no Windows | o GTK do Windows não expõe a interface ao Narrador/NVDA; o botão "Ler em voz alta" cobre o texto do documento |
 | Instalador do Windows sem assinatura de código | só o hash prova que o arquivo não foi trocado, e só se você o pegar da página oficial |
 | Traduções sem revisão de falante nativo | podem ter termos estranhos |
-| Ainda não abre links, sumário nem PDFs com senha | recursos futuros; links serão classificados antes de qualquer ação |
+| Ainda não abre links nem sumário | recursos futuros; links serão classificados antes de qualquer ação |
+| Cópias da senha dentro do poppler | o renderizador (confinado, sem rede) guarda cópias internas da senha enquanto o documento está aberto; elas somem quando ele encerra |
+| Senha e memória de troca (swap) | as cópias do leitor são apagadas ao fechar, mas não são travadas na RAM; o sistema pode ter levado alguma ao swap antes disso |
+| Windows: processo da interface sem trava extra | no Linux a interface fica impossível de depurar por outros programas do usuário depois de receber uma senha; no Windows, um programa com os mesmos privilégios ainda pode ler a memória dela |
+| Senhas fora do alfabeto latino | com poppler 26.05 ou mais novo (Windows, Flatpak, Arch) senhas com caracteres acima de U+00FF não são aceitas, por uma falha do poppler; com versões anteriores (Debian, Ubuntu) funcionam |
+| Restrições do dono (imprimir, copiar) | como em outros leitores livres, não são impostas; elas não são proteção real, porque o arquivo abre sem senha |
 
 ## 5. Encontrou um problema?
 

@@ -125,7 +125,10 @@ impl Canal {
     pub fn enviar(&self, dados: &[u8], anexo: Option<u64>) -> io::Result<()> {
         let tamanho = u32::try_from(dados.len())
             .map_err(|_| io::Error::new(io::ErrorKind::InvalidInput, "quadro grande demais"))?;
-        let mut quadro = Vec::with_capacity(CABECALHO_QUADRO + dados.len());
+        // Cópia de tamanho exato (sem realocação) e zerada no fim: o quadro pode levar a senha
+        // do documento.
+        let mut quadro =
+            zeroize::Zeroizing::new(Vec::with_capacity(CABECALHO_QUADRO + dados.len()));
         quadro.extend_from_slice(&tamanho.to_le_bytes());
         quadro.extend_from_slice(&anexo.unwrap_or(0).to_le_bytes());
         quadro.extend_from_slice(dados);

@@ -249,11 +249,15 @@ enum Evento {
 fn trabalhar(
     bin: PathBuf,
     arquivo: File,
+    senha: Option<protocolo::Senha>,
     area: (f64, f64),
     pedidos: mpsc::Receiver<u32>,
     eventos: async_channel::Sender<Evento>,
 ) {
-    let sessao = match Sessao::abrir(&bin, &arquivo) {
+    let sessao = Sessao::abrir(&bin, &arquivo, senha.as_ref());
+    // Aberta a sessão, a senha não é mais necessária aqui: zerada já.
+    drop(senha);
+    let sessao = match sessao {
         Ok(s) => s,
         Err(e) => {
             let _ = eventos.send_blocking(Evento::Falhou(e));
@@ -545,11 +549,13 @@ fn botao(icone: &str, dica: &str) -> gtk::Button {
 }
 
 /// Diálogo de preparo (modo, tempo, repetir, de onde começar) e depois a tela cheia.
+#[allow(clippy::too_many_arguments)]
 pub fn preparar(
     janela: &adw::ApplicationWindow,
     status: &gtk::Label,
     bin: PathBuf,
     arquivo: File,
+    senha: Option<protocolo::Senha>,
     titulo: &str,
     paginas: u32,
     pagina_atual: u32,
@@ -617,14 +623,15 @@ pub fn preparar(
         .build();
 
     // O arquivo só vai para uma das duas saídas; quem começar leva.
-    let pacote = Rc::new(RefCell::new(Some((bin, arquivo))));
+    // Se o diálogo fechar sem começar, o pacote (e a senha nele) cai junto e é zerado.
+    let pacote = Rc::new(RefCell::new(Some((bin, arquivo, senha))));
     let comecar = {
         let janela = janela.clone();
         let status = status.clone();
         let dialogo = dialogo.clone();
         let titulo = titulo.to_string();
         move |inicial: u32| {
-            let Some((bin, arquivo)) = pacote.borrow_mut().take() else {
+            let Some((bin, arquivo, senha)) = pacote.borrow_mut().take() else {
                 return;
             };
             let config = Apresentacao {
@@ -638,7 +645,9 @@ pub fn preparar(
                 status.set_text(&tf("Não foi possível guardar a preferência: {}", &[&e]));
             }
             dialogo.close();
-            iniciar(&janela, bin, arquivo, &titulo, paginas, inicial, config);
+            iniciar(
+                &janela, bin, arquivo, senha, &titulo, paginas, inicial, config,
+            );
         }
     };
     let c = comecar.clone();
@@ -648,10 +657,12 @@ pub fn preparar(
     dialogo.present(Some(janela));
 }
 
+#[allow(clippy::too_many_arguments)]
 fn iniciar(
     principal: &adw::ApplicationWindow,
     bin: PathBuf,
     arquivo: File,
+    senha: Option<protocolo::Senha>,
     titulo: &str,
     paginas: u32,
     inicial: u32,
@@ -718,7 +729,7 @@ fn iniciar(
 
     let (tx_pedidos, rx_pedidos) = mpsc::channel();
     let (tx_eventos, rx_eventos) = async_channel::unbounded();
-    std::thread::spawn(move || trabalhar(bin, arquivo, area, rx_pedidos, tx_eventos));
+    std::thread::spawn(move || trabalhar(bin, arquivo, senha, area, rx_pedidos, tx_eventos));
 
     let palco = Rc::new(Palco {
         janela: janela.clone(),

@@ -69,7 +69,7 @@ interface simples.
 
 | Produto | Como renderiza | Isolamento | Conteúdo ativo | Observação |
 |---|---|---|---|---|
-| **CountPDFSimple** | poppler em **processo separado**, recebe só o arquivo aberto, devolve memória lacrada | Linux: Landlock + seccomp; Windows: AppContainer LPAC + job; sem rede, execução ou GPU; a interface valida tudo | sem motor JS; JS/anexos detectados e inertes; mapa de vetores | minimalista, GPL, sem rede; ainda sem links, sumário e senha |
+| **CountPDFSimple** | poppler em **processo separado**, recebe só o arquivo aberto, devolve memória lacrada | Linux: Landlock + seccomp; Windows: AppContainer LPAC + job; sem rede, execução ou GPU; a interface valida tudo | sem motor JS; JS/anexos detectados e inertes; mapa de vetores | minimalista, GPL, sem rede; ainda sem links e sumário |
 | **zathura + zathura-sandbox** | poppler no mesmo processo da UI, seccomp | seccomp (sandbox do próprio zathura) | sem JS | leve e maduro; interface e parser compartilham processo |
 | **Okular** | poppler na aplicação KDE | sem isolamento de processo dedicado | pode ter plugins/JS conforme build | rico em recursos, superfície grande |
 | **Evince** | poppler no processo da aplicação | sandbox de aplicativo (Flatpak) ou nenhum | sem JS | integrado ao GNOME |
@@ -85,5 +85,4 @@ não tem.
 ## 7. Limites e próximos passos
 
 Os limites conhecidos estão em [Modelo de segurança](../seguranca/modelo.md#limites-conhecidos).
-Os próximos recursos planejados são links (classificados antes de qualquer ação), sumário e PDFs
-com senha.
+Os próximos recursos planejados são links (classificados antes de qualquer ação) e sumário.

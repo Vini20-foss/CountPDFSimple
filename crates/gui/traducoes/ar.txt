@@ -649,3 +649,30 @@ tr: تم نسخ المفتاح
 
 pt: código Pix copiado
 tr: تم نسخ رمز Pix
+
+pt: Documento protegido
+tr: مستند محمي
+
+pt: Senha
+tr: كلمة المرور
+
+pt: Senha do documento
+tr: كلمة مرور المستند
+
+pt: Senha incorreta para “{}”. Tente de novo.
+tr: كلمة المرور غير صحيحة لـ «{}». حاول مرة أخرى.
+
+pt: documento protegido por senha
+tr: مستند محمي بكلمة مرور
+
+pt: senha incorreta
+tr: كلمة المرور غير صحيحة
+
+pt: “{}” é protegido por senha.
+tr: «{}» محمي بكلمة مرور.
+
+pt: A senha tem caracteres que o leitor ainda não consegue usar (fora do alfabeto latino). Tente de novo.
+tr: تحتوي كلمة المرور على أحرف لا يستطيع القارئ استخدامها بعد (خارج الأبجدية اللاتينية). حاول مرة أخرى.
+
+pt: senha com caracteres não suportados
+tr: كلمة مرور بأحرف غير مدعومة

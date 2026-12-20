@@ -10,6 +10,8 @@ libc = "0.2"
 
 # Só as APIs que o transporte Windows usa (pipes, handles, seções de memória).
 [target.'cfg(windows)'.dependencies]
+# Zera a cópia do quadro montada em `Canal::enviar` (pode levar a senha do documento).
+zeroize = "1"
 windows-sys = { version = "0.61", features = [
     "Win32_Foundation",
     "Win32_Security",

@@ -41,7 +41,7 @@ não oferecer essas barreiras, o renderizador se recusa a abrir o documento.
 
 ## O que ainda não faz
 
-Links, sumário (outline) e PDFs com senha. A janela ainda não é lida por leitores de tela, porque
+Links e sumário (outline). A janela ainda não é lida por leitores de tela, porque
 o GTK no Windows não expõe a interface a eles. Decisões e próximos passos estão em
 [Processo, decisões e problemas](apendices/processo.md).
 

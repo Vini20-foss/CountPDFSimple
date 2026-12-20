@@ -649,3 +649,30 @@ tr: 키가 복사되었습니다
 
 pt: código Pix copiado
 tr: Pix 코드가 복사되었습니다
+
+pt: Documento protegido
+tr: 보호된 문서
+
+pt: Senha
+tr: 암호
+
+pt: Senha do documento
+tr: 문서 암호
+
+pt: Senha incorreta para “{}”. Tente de novo.
+tr: “{}”의 암호가 올바르지 않습니다. 다시 시도하세요.
+
+pt: documento protegido por senha
+tr: 암호로 보호된 문서
+
+pt: senha incorreta
+tr: 암호가 올바르지 않음
+
+pt: “{}” é protegido por senha.
+tr: “{}”은(는) 암호로 보호되어 있습니다.
+
+pt: A senha tem caracteres que o leitor ainda não consegue usar (fora do alfabeto latino). Tente de novo.
+tr: 암호에 아직 사용할 수 없는 문자(라틴 문자 이외)가 있습니다. 다시 시도하세요.
+
+pt: senha com caracteres não suportados
+tr: 지원되지 않는 문자가 포함된 암호

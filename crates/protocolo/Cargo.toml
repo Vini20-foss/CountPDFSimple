@@ -8,6 +8,8 @@ license.workspace = true
 [dependencies]
 serde = { version = "1", features = ["derive"] }
 postcard = { version = "1", default-features = false, features = ["use-std"] }
+# Zera a senha do documento e os quadros que a carregam (ver `Senha`).
+zeroize = "1"
 
 [dev-dependencies]
 proptest = "1"

@@ -9,6 +9,15 @@ O formato segue o [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/), e
 
 ### Adicionado
 
+- **PDFs com senha**: o leitor pede a senha num diálogo (até cinco tentativas) e abre
+  documentos AES-256, AES-128 e RC4, inclusive senhas antigas com acentos (Latin-1). A senha só
+  vai ao renderizador confinado, nunca é gravada nem registrada, e cada cópia é apagada com
+  zeros depois do uso; no Linux a interface fica não depurável ao recebê-la. Novo código de erro
+  7 (senha necessária ou incorreta); o código 1 passa a significar só PDF corrompido. Impressão
+  e apresentação de um documento com senha reaproveitam a senha já digitada. Nova dependência:
+  `zeroize`. Código 8: senha com caracteres fora do alfabeto latino quando o poppler é 26.05 ou
+  mais novo, que derrubaria o renderizador (falha do poppler; o leitor recusa antes). Correção do
+  Windows confinado (`GetCPInfo` antes da conversão da senha) vinda do teste na VM.
 - **Pacotes do Linux com a voz interna**: `.deb` e `.tar.gz` passam a levar o `cps-voz` e a base
   (pt e en); o `.deb` recomenda também `libgtk-4-media-gstreamer` e `gstreamer1.0-plugins-good`,
   que tocam a voz. **PKGBUILD do Arch** (`empacotamento/arch`, compila a tag com `makepkg`,

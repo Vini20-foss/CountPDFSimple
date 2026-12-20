@@ -40,8 +40,16 @@ Arrastar e soltar arquivos ainda não é suportado.
 Fechar a janela encerra o renderizador. Se ele morrer no meio do uso, a interface avisa e a próxima
 ação abre um renderizador novo.
 
-> PDFs protegidos por senha ainda não são suportados: o documento é recusado e a interface mostra
-> o código do erro (veja [Códigos de erro](../referencia/codigos-de-erro.md)).
+### PDFs com senha
+
+Se o documento exige senha para abrir, aparece o diálogo **Documento protegido**. Digite a senha e
+pressione Enter (o ícone de olho mostra o que foi digitado). Senha errada: o diálogo volta, até
+cinco vezes; **Cancelar** desiste. Documentos que têm só senha de **dono** (que restringe imprimir
+ou copiar) abrem direto, sem pedir nada.
+
+A senha nunca é gravada em disco, não entra na telemetria nem no **Relatar problema**, e é apagada
+da memória quando o documento é fechado. Detalhes em
+[Segurança](https://github.com/Vini20-foss/CountPDFSimple/blob/main/docs/seguranca.md#210-senha-de-pdf).
 
 ## Doar
 

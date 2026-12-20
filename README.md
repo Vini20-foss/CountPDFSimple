@@ -62,9 +62,10 @@ E também:
 - Rolagem contínua, zoom de 25% a 800% renderizado em ladrilhos, painel de miniaturas.
 - Seleção e cópia de texto higienizado; busca sem acentos, com destaque.
 - Aviso de JavaScript, anexos e vídeo/áudio embutidos, que nunca são executados nem abertos.
+- PDFs com senha: a senha é pedida num diálogo, nunca gravada, e apagada da memória ao fechar.
 - Telemetria apenas local, sem conteúdo do documento, que pode ser desligada.
 
-**Ainda não:** links, sumário e PDFs com senha. No Windows a janela ainda não é lida por
+**Ainda não:** links e sumário. No Windows a janela ainda não é lida por
 leitores de tela; o **Ler em voz alta** cobre o texto do documento.
 
 ## Instalar

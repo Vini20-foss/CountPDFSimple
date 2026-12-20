@@ -649,3 +649,30 @@ tr: clave copiada
 
 pt: código Pix copiado
 tr: código Pix copiado
+
+pt: Documento protegido
+tr: Documento protegido
+
+pt: Senha
+tr: Contraseña
+
+pt: Senha do documento
+tr: Contraseña del documento
+
+pt: Senha incorreta para “{}”. Tente de novo.
+tr: Contraseña incorrecta para «{}». Inténtelo de nuevo.
+
+pt: documento protegido por senha
+tr: documento protegido con contraseña
+
+pt: senha incorreta
+tr: contraseña incorrecta
+
+pt: “{}” é protegido por senha.
+tr: «{}» está protegido con contraseña.
+
+pt: A senha tem caracteres que o leitor ainda não consegue usar (fora do alfabeto latino). Tente de novo.
+tr: La contraseña tiene caracteres que el lector aún no puede usar (fuera del alfabeto latino). Inténtalo de nuevo.
+
+pt: senha com caracteres não suportados
+tr: contraseña con caracteres no admitidos

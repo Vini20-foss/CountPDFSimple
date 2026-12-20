@@ -7,6 +7,7 @@
 #![forbid(unsafe_code)]
 
 use serde::{Deserialize, Serialize};
+use zeroize::{Zeroize, Zeroizing};
 
 /// Versão do protocolo no cabeçalho das mensagens.
 pub const VERSAO: u16 = 1;
@@ -17,9 +18,21 @@ pub const CABECALHO_LEN: usize = 12;
 /// Teto de uma mensagem no socket (pixels nunca vão aqui; vão em memfd).
 pub const MAX_MENSAGEM: usize = 64 * 1024;
 
-/// Teto de texto em qualquer campo (senha, título, mensagem de erro). Fica abaixo de
+/// Teto de texto em qualquer campo (título, mensagem de erro). Fica abaixo de
 /// `MAX_MENSAGEM` com folga para o quadro: texto no teto ainda precisa caber no corpo.
 pub const MAX_TEXTO: usize = MAX_MENSAGEM - 1024;
+
+/// Teto da senha de um documento, em bytes UTF-8. O PDF usa no máximo 127 bytes (AES-256,
+/// revisão 6); 1 KiB sobra para qualquer leitor e mantém o pedido pequeno.
+pub const MAX_SENHA: usize = 1024;
+
+/// Código de `Resposta::Erro` para "o documento pede senha, ou a senha está errada". Os outros
+/// códigos ficam no renderizador; este é compartilhado porque a GUI reage a ele (pede a senha).
+pub const ERRO_SENHA: u16 = 7;
+/// A senha tem caracteres que o poppler em uso não consegue receber com segurança (acima de
+/// U+00FF, ou conversor Latin-1 indisponível, a partir do poppler 26.05). Não é "senha errada":
+/// ela nem chegou a ser testada.
+pub const ERRO_SENHA_NAO_SUPORTADA: u16 = 8;
 
 /// Teto de página aceito do renderizador.
 pub const MAX_PAGINAS: u32 = 100_000;
@@ -89,11 +102,52 @@ impl Cabecalho {
     }
 }
 
+/// Senha de um documento protegido.
+///
+/// Só existe para ir da GUI ao renderizador. Regras:
+/// - `Debug` nunca mostra o valor (um `{:?}` num log ou num pânico não a vaza);
+/// - a memória é zerada quando o valor sai de escopo (`Drop`), inclusive nas cópias (`Clone`);
+/// - no fio é um texto comum (`serde(transparent)`): o formato do protocolo não muda.
+#[derive(Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(transparent)]
+pub struct Senha(String);
+
+impl Senha {
+    pub fn nova(texto: String) -> Self {
+        Senha(texto)
+    }
+
+    pub fn como_str(&self) -> &str {
+        &self.0
+    }
+
+    pub fn len(&self) -> usize {
+        self.0.len()
+    }
+
+    pub fn is_empty(&self) -> bool {
+        self.0.is_empty()
+    }
+}
+
+impl Drop for Senha {
+    fn drop(&mut self) {
+        // Zera a capacidade inteira, não só o comprimento.
+        self.0.zeroize();
+    }
+}
+
+impl std::fmt::Debug for Senha {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.write_str("Senha(oculta)")
+    }
+}
+
 /// Pedidos da GUI para o renderizador.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub enum Pedido {
     /// Abre o documento já entregue por SCM_RIGHTS; senha é opcional.
-    Abrir { senha: Option<String> },
+    Abrir { senha: Option<Senha> },
     /// Renderiza uma página inteira na escala pedida.
     Renderizar { pagina: u32, escala: f64 },
     /// Renderiza uma miniatura da página com a largura pedida.
@@ -264,13 +318,6 @@ fn corpo(bytes: &[u8], tipo_esperado: u16) -> Result<(u32, &[u8]), ErroProtocolo
     Ok((cabecalho.id, &bytes[CABECALHO_LEN..]))
 }
 
-fn validar_texto(texto: Option<&String>, campo: &'static str) -> Result<(), ErroProtocolo> {
-    if texto.is_some_and(|s| s.len() > MAX_TEXTO) {
-        return Err(ErroProtocolo::Limite(campo));
-    }
-    Ok(())
-}
-
 fn coordenada_valida(v: f64) -> bool {
     v.is_finite() && v >= 0.0 && v <= f64::from(MAX_LADO_PX)
 }
@@ -286,7 +333,12 @@ fn retangulo_valido(x1: f64, y1: f64, x2: f64, y2: f64) -> bool {
 
 fn validar_pedido(p: &Pedido) -> Result<(), ErroProtocolo> {
     match p {
-        Pedido::Abrir { senha } => validar_texto(senha.as_ref(), "senha"),
+        Pedido::Abrir { senha } => {
+            if senha.as_ref().is_some_and(|s| s.len() > MAX_SENHA) {
+                return Err(ErroProtocolo::Limite("senha"));
+            }
+            Ok(())
+        }
         Pedido::Renderizar { pagina, escala } => {
             if *pagina >= MAX_PAGINAS {
                 return Err(ErroProtocolo::Limite("pagina"));
@@ -456,10 +508,16 @@ fn validar_resposta(r: &Resposta) -> Result<(), ErroProtocolo> {
     }
 }
 
-pub fn codificar_pedido(id: u32, pedido: &Pedido) -> Result<Vec<u8>, ErroProtocolo> {
+/// Codifica um pedido. O quadro volta em [`Zeroizing`]: um pedido pode levar a senha do
+/// documento, e o buffer é zerado quando sai de escopo. O corpo é montado num buffer de tamanho
+/// fixo (sem realocação, que deixaria cópias soltas na memória) e também é zerado.
+pub fn codificar_pedido(id: u32, pedido: &Pedido) -> Result<Zeroizing<Vec<u8>>, ErroProtocolo> {
     validar_pedido(pedido)?;
-    let corpo = postcard::to_stdvec(pedido).map_err(|_| ErroProtocolo::Codec)?;
-    quadro(id, TIPO_PEDIDO, &corpo)
+    let mut rascunho = Zeroizing::new(vec![0u8; MAX_MENSAGEM]);
+    let usado = postcard::to_slice(pedido, &mut rascunho[..])
+        .map_err(|_| ErroProtocolo::Codec)?
+        .len();
+    quadro(id, TIPO_PEDIDO, &rascunho[..usado]).map(Zeroizing::new)
 }
 
 pub fn decodificar_pedido(bytes: &[u8]) -> Result<(u32, Pedido), ErroProtocolo> {
@@ -522,7 +580,7 @@ mod tests {
         for pedido in [
             Pedido::Abrir { senha: None },
             Pedido::Abrir {
-                senha: Some("segredo".into()),
+                senha: Some(Senha::nova("segredo".into())),
             },
             Pedido::Renderizar {
                 pagina: 7,
@@ -827,7 +885,7 @@ mod tests {
 
     #[test]
     fn recusa_texto_acima_do_teto() {
-        let senha = Some("x".repeat(MAX_TEXTO + 1));
+        let senha = Some(Senha::nova("x".repeat(MAX_SENHA + 1)));
         assert_eq!(
             codificar_pedido(1, &Pedido::Abrir { senha }),
             Err(ErroProtocolo::Limite("senha"))
@@ -880,17 +938,49 @@ mod tests {
     }
 
     #[test]
+    fn senha_nunca_aparece_no_debug() {
+        let pedido = Pedido::Abrir {
+            senha: Some(Senha::nova("hunter2-segredo".into())),
+        };
+        let texto = format!("{pedido:?} {pedido:#?}");
+        assert!(!texto.contains("hunter2"), "{texto}");
+        assert!(texto.contains("Senha(oculta)"), "{texto}");
+    }
+
+    #[test]
+    fn senha_tem_o_mesmo_formato_de_um_texto_no_fio() {
+        // `serde(transparent)`: GUI e renderizador de versões vizinhas continuam se entendendo.
+        let com_tipo = postcard::to_stdvec(&Senha::nova("abc".into())).unwrap();
+        let texto = postcard::to_stdvec(&String::from("abc")).unwrap();
+        assert_eq!(com_tipo, texto);
+    }
+
+    #[test]
+    fn senha_acima_do_teto_e_recusada_na_decodificacao() {
+        // Quem monta o quadro à mão (renderizador ou GUI adulterados) também esbarra no teto.
+        let corpo = postcard::to_stdvec(&Pedido::Abrir {
+            senha: Some(Senha::nova("x".repeat(MAX_SENHA + 1))),
+        })
+        .unwrap();
+        let q = quadro(1, TIPO_PEDIDO, &corpo).unwrap();
+        assert_eq!(decodificar_pedido(&q), Err(ErroProtocolo::Limite("senha")));
+    }
+
+    #[test]
     fn validacao_aceita_os_limites_exatos() {
-        assert!(validar_texto(Some(&"x".repeat(MAX_TEXTO)), "senha").is_ok());
-        // O texto no teto precisa caber no quadro; antes do ajuste a serialização estourava.
-        assert!(
-            codificar_pedido(
-                1,
-                &Pedido::Abrir {
-                    senha: Some("x".repeat(MAX_TEXTO)),
-                }
-            )
-            .is_ok()
+        // A senha no teto cabe no quadro e volta inteira.
+        let senha = Senha::nova("é".repeat(MAX_SENHA / 2));
+        assert_eq!(senha.len(), MAX_SENHA);
+        let quadro = codificar_pedido(
+            1,
+            &Pedido::Abrir {
+                senha: Some(senha.clone()),
+            },
+        )
+        .unwrap();
+        assert_eq!(
+            decodificar_pedido(&quadro).unwrap().1,
+            Pedido::Abrir { senha: Some(senha) }
         );
         assert!(
             validar_pedido(&Pedido::Renderizar {
@@ -1040,7 +1130,9 @@ mod proptests {
 
     fn pedido_arb() -> impl Strategy<Value = Pedido> {
         prop_oneof![
-            proptest::option::of(".{0,64}").prop_map(|senha| Pedido::Abrir { senha }),
+            proptest::option::of(".{0,64}").prop_map(|s| Pedido::Abrir {
+                senha: s.map(Senha::nova)
+            }),
             (0u32..MAX_PAGINAS, 0.01f64..MAX_ESCALA)
                 .prop_map(|(pagina, escala)| Pedido::Renderizar { pagina, escala }),
             (0u32..MAX_PAGINAS, 1u32..=MAX_MINIATURA_PX)
