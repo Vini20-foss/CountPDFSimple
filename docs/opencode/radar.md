@@ -220,13 +220,6 @@ de versões diferentes (cache em `~/.local` ou app aberto durante atualização)
 com "corpo inválido" e o renderizador é encerrado. Mitigação atual: ordem de busca prioriza o
 `LIBEXECDIR` compilado. Decidir bump de versão/handshake.
 
-## R-61 Flatpak da branch portada ainda não recompilado (P3 · aberto 19/12)
-O teste de abertura usou o bundle do kit (`79ecde8`) em instalação isolada; ele abriu e renderizou
-no runtime GNOME 51. Falta rebuildar o Flatpak da branch `porte-windows-79ecde8` (exige
-`org.gnome.Sdk//51`, poppler 26.12 e eSpeak NG) para incluir `EP-CPS-61` e as mudanças de doc.
-O manifesto já usa `--socket=fallback-x11`; medido no sandbox que Wayland é preferido e X11 só
-aparece sem Wayland (C-14).
-
 ## R-60 fontes Noto fora dos Recommends do `.deb` (P3 · aberto 19/12)
 `scripts/empacotar.sh` recomenda `fonts-dejavu-core` mas não `fonts-noto-core`/`fonts-noto-cjk`; em
 Ubuntu 24.04/Debian 13 mínimos, hindi e chinês podem renderizar em quadradinhos (a própria análise
@@ -240,6 +233,9 @@ fonte por `git+file://…#commit=<sha>` (o pacote de teste do porte foi feito as
 conferir que a tag bate com `pkgver` e regenerar o `.SRCINFO` se algo mudar.
 
 ## Fechados recentes
+- R-61 Flatpak do porte não recompilado (20/12): recompilado do branch com o isolamento X11
+  (EP-CPS-62); `conferir-flatpak.sh` com `FUNCIONAL=1` sem falhas (permissões, arquivos, voz pt/en
+  no sandbox, `funcional.sh` 8/8).
 - R-58 contador de páginas invertido em árabe ("4 / 1" na página 1 de 4, EP-CPS-59): rodapé e
   barra da apresentação por `idioma::contador`, isolado como LTR; conferido no pacote em árabe e
   em português (18/12).

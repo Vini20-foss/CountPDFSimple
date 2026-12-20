@@ -122,8 +122,9 @@ Objetivo: leitor de PDF GTK4 com renderizador poppler em processo separado (Land
 
 Flatpak testado com o bundle do kit (aberto e renderizando; Wayland preferido comprovado). Próximo:
 testar a aplicação nativa local (`make install` com backup, ou `target/release/cps`) incluindo
-voz interna (`make voz`), impressão e doação com `CPS_SEM_DOACAO=1`. Recompilar o Flatpak da
-branch (R-61). Riscos abertos: R-59 (`Aberto.midia` sem bump de `VERSAO`), R-60 (fontes Noto nos
-Recommends do `.deb`), R-61 (rebuild Flatpak). Depois: R-14 (links/sumário), R-29 (Wayland real
+voz interna (`make voz`), impressão e doação com `CPS_SEM_DOACAO=1`. Riscos abertos: R-59
+(`Aberto.midia` sem bump de `VERSAO`), R-60 (fontes Noto nos Recommends do `.deb`) e R-62 (o
+PKGBUILD só compila depois da tag `v0.1.0`). O Flatpak do branch foi recompilado e conferido (R-61
+fechado em 20/12). Depois: R-14 (links/sumário), R-29 (Wayland real
 restante) e corpus ampliado (R-05).
 

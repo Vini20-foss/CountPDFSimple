@@ -688,3 +688,21 @@
   Para instalar: remover a manual antes e `sudo pacman -U dist/countpdfsimple-0.1.0-2-x86_64.pkg.tar.zst`.
   PKGBUILD ainda aponta a tag upstream `v0.1.0` (R-62); o build local usa override de commit.
 - @log documento em `~/Downloads/fix-display.md` com as correções fora do branch do kit.
+
+## 20/12/2026 — integração do porte no branch `claude-vini/jolly-cannon-pxnwwm`
+
+- @log Os hashes da seção anterior (`2a4cf2e`, `1ad77b6`, `5a560d0`, `10ce3ec`, `da4e8a4`, `423cd57`)
+  são do repositório local do usuário e não existem no GitHub. O porte entrou por mesclagem de três
+  vias sobre `79ecde8` (19 arquivos; só `error_patterns` e `journal` tiveram conflito, com o commit
+  do cursor) e o isolamento X11 virou EP-CPS-62.
+- @log Isolamento conferido com controle: sessão Wayland (sway headless) + Xvfb `:99` +
+  `GDK_BACKEND=x11`. Padrão: 0 conexões no Xvfb e janela no sway; `CPS_PERMITIR_X11=1`: 4 conexões
+  no Xvfb e nenhuma janela no sway.
+- @log Efeito colateral achado: `scripts/capturas.sh` (Xvfb) abriria o app na sessão Wayland de quem
+  o roda; passa a tirar `WAYLAND_DISPLAY`. Conferido rodando-o dentro do sway: capturas no Xvfb,
+  nenhuma janela no sway.
+- @log Workspace: fmt, clippy `-D warnings`, 270 testes; `funcional.sh` 8/8. Arch (`testar-arch.sh`,
+  `pkgrel 2`): `check()`, 7 pacotes de idioma = manifesto, conferidor e funcional, remoção limpa;
+  `namcap` avisa "Dependency included, but may not be needed ('gst-plugins-good')", esperado: o
+  plugin é carregado pelo GStreamer em tempo de execução, não ligado no binário. Flatpak
+  recompilado do branch: `conferir-flatpak.sh` sem falhas (R-61 fechado).
