@@ -73,9 +73,9 @@
   <content_rating type="oars-1.1"/>
 
   <releases>
-    <release version="0.1.0" date="2026-12-19" type="development">
+    <release version="0.1.0" date="2026-12-20" type="development">
       <description>
-        <p>First Linux packages (.deb, Arch, Flatpak), built-in voice and Pix donation.</p>
+        <p>First release: Windows installer and Linux packages (.deb, Arch, Flatpak), password-protected PDFs, built-in voice and Pix donation.</p>
       </description>
     </release>
   </releases>
