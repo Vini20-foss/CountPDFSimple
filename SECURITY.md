@@ -13,9 +13,9 @@ O projeto ainda não tem versão lançada. Correções de segurança vão para o
 
 **Não abra issue pública** para falhas de segurança.
 
-- Enquanto o repositório for privado, fale diretamente com o mantenedor (Vini20-foss) por um canal
+- Fale diretamente com o mantenedor (Vini20-foss) por um canal
   privado.
-- Quando o repositório for público, use o relatório privado do GitHub: aba **Security →
+- Use o relatório privado do GitHub: aba **Security →
   Report a vulnerability**.
 
 Inclua, se possível:
