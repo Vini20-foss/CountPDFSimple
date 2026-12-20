@@ -105,7 +105,7 @@ CI no GitHub Actions (`.github/workflows/ci.yml`, relatório em `docs/opencode/c
 Aberto: (b) kernel antigo real. Os executores hospedados rodam kernel 7.0 com Landlock ABI 8
 (EP-CPS-26); ABIs 4–8 só simuladas. Caminho: VM com kernel 6.8 (qemu-system + KVM no executor).
 Flatpak (job exploratório): confinamento funciona dentro do sandbox (EP-CPS-28); o manifesto está em
-`empacotamento/flatpak/` (não testado neste porte).
+`empacotamento/flatpak/`, testado por `scripts/pacote/conferir-flatpak.sh` (job `flatpak (pacote)`).
 
 ## R-36 aviso de JavaScript ausente com poppler < 25.03 (P2 · fechado 12/12)
 No Ubuntu 24.04 (poppler 24.02) `has_javascript()` ignora `/OpenAction` do catálogo (EP-CPS-24).
@@ -220,11 +220,6 @@ de versões diferentes (cache em `~/.local` ou app aberto durante atualização)
 com "corpo inválido" e o renderizador é encerrado. Mitigação atual: ordem de busca prioriza o
 `LIBEXECDIR` compilado. Decidir bump de versão/handshake.
 
-## R-62 PKGBUILD aponta para tag upstream, não para o commit portado (P3 · aberto 19/12)
-`empacotamento/arch/PKGBUILD` mantém `source=...git#tag=v0.1.0` (o build local do pacote usou a
-substituição para `git+file://...#commit=da4e8a4`, igual ao `testar-arch.sh`). Antes de publicar o
-branch/tag no GitHub, atualizar o source/tag; o artefato `.pkg.tar.zst` em `dist/` já está pronto.
-
 ## R-61 Flatpak da branch portada ainda não recompilado (P3 · aberto 19/12)
 O teste de abertura usou o bundle do kit (`79ecde8`) em instalação isolada; ele abriu e renderizou
 no runtime GNOME 51. Falta rebuildar o Flatpak da branch `porte-windows-79ecde8` (exige
@@ -235,7 +230,14 @@ aparece sem Wayland (C-14).
 ## R-60 fontes Noto fora dos Recommends do `.deb` (P3 · aberto 19/12)
 `scripts/empacotar.sh` recomenda `fonts-dejavu-core` mas não `fonts-noto-core`/`fonts-noto-cjk`; em
 Ubuntu 24.04/Debian 13 mínimos, hindi e chinês podem renderizar em quadradinhos (a própria análise
-do zip já apontava isso). Adicionar às Recommends não altera o código Windows.
+do zip já apontava isso). Adicionar às Recommends não altera o código Windows, mas o
+`fonts-noto-cjk` é grande (dezenas de MB) e Recommends são instaladas por padrão: decidir.
+
+## R-62 PKGBUILD só compila depois da tag `v0.1.0` (P3 · aberto 19/12)
+`empacotamento/arch/PKGBUILD` usa `source=...git#tag=v0.1.0`, que ainda não existe no GitHub:
+`makepkg` direto só funciona depois do release. Até lá, `scripts/pacote/testar-arch.sh` troca a
+fonte por `git+file://…#commit=<sha>` (o pacote de teste do porte foi feito assim). No release,
+conferir que a tag bate com `pkgver` e regenerar o `.SRCINFO` se algo mudar.
 
 ## Fechados recentes
 - R-58 contador de páginas invertido em árabe ("4 / 1" na página 1 de 4, EP-CPS-59): rodapé e

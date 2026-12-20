@@ -144,7 +144,7 @@ O workflow de release faz o mesmo nas duas arquiteturas e publica um bundle
   instalados manualmente por **Leitura em voz alta → Instalar idioma…** (portal).
 - **Wayland primeiro, X11 só como fallback.** Medido no sandbox: em sessão Wayland,
   `WAYLAND_DISPLAY=wayland-1`, `DISPLAY` vazio e `/tmp/.X11-unix` vazio; numa sessão sem Wayland,
-  `DISPLAY=:0` e `/tmp/.X11-unix/X0` aparecem. O código ainda aplica `EP-CPS-61`
+  `DISPLAY=:0` e `/tmp/.X11-unix/X0` aparecem. O código ainda aplica `EP-CPS-62`
   (`isolar_do_x11`) como defesa em profundidade.
 - O GNOME SDK não traz poppler-glib; o manifesto compila o poppler 26.12.0 (tarball fixado por
   SHA-256), só a biblioteca glib, sem rede, assinatura digital nem Qt.

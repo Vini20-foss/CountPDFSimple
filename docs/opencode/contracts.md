@@ -159,7 +159,7 @@
   `dri`; sem rede e sem `--filesystem` (PDFs pelo portal).
 - **Wayland preferido, X11 só fallback.** Medido no sandbox: com Wayland, `WAYLAND_DISPLAY` é
   `wayland-1`, `DISPLAY` fica vazio e `/tmp/.X11-unix` não é exposto; sem Wayland, `DISPLAY=:0` e
-  `/tmp/.X11-unix/X0` aparecem. O `cps` ainda aplica `EP-CPS-61` (`isolar_do_x11`) como defesa em
+  `/tmp/.X11-unix/X0` aparecem. O `cps` ainda aplica `EP-CPS-62` (`isolar_do_x11`) como defesa em
   profundidade.
 - Voz: runtime sem speech-dispatcher/socket; a voz interna (`cps-voz` + base pt/en) é usada
   diretamente; extras `.cpsvoz` são instalados manualmente (portal) na pasta XDG do app.

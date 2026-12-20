@@ -180,10 +180,12 @@ dependência obrigatória (instalada automaticamente). Opcionais, só para a voz
 sudo pacman -S --needed --asdeps speech-dispatcher espeak-ng
 ```
 
-Se você recebeu o pacote pronto (`countpdfsimple-0.1.0-2-x86_64.pkg.tar.zst`), não precisa
-compilar nem rodar script: `sudo pacman -U ./countpdfsimple-0.1.0-2-x86_64.pkg.tar.zst` instala
-tudo (o `pacman` resolve `gst-plugins-good`). Antes de usar o pacote do sistema, remova uma
-instalação manual anterior em `~/.local` para não haver dois `cps` no `PATH`.
+Se você recebeu o pacote pronto (`countpdfsimple-<versão>-x86_64.pkg.tar.zst`), não precisa
+compilar: `sudo pacman -U ./countpdfsimple-<versão>-x86_64.pkg.tar.zst` instala tudo (o `pacman`
+resolve `gst-plugins-good`). Se antes você instalou pelo `.tar.gz` com `./install.sh --usuario`
+ou com `make install` (padrão `~/.local`), remova essa instalação primeiro
+(`./install.sh --usuario --remover` ou `make uninstall`): o `~/.local/bin/cps` viria antes do
+`/usr/bin/cps` no `PATH`.
 
 Para remover: `sudo pacman -Rns countpdfsimple`.
 

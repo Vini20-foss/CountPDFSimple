@@ -634,7 +634,8 @@
   (novo `voz`), manual mdBook, empacotamento, CI, voz interna, Pix, suporte Windows.
 - @log commit `10ce3ec` reaplica o fix da main `2a4cf2e` (isolamento X11 em sessão Wayland) no
   `crates/gui/src/main.rs`, guardado por `cfg(target_os = "linux")`, com o teste original;
-  renumerado como `EP-CPS-61` para não colidir com o `EP-CPS-24` do branch (detecção de JS).
+  renumerado como `EP-CPS-61` para não colidir com o `EP-CPS-24` do branch (detecção de JS);
+  na integração com o commit do cursor (que já era EP-CPS-61) passou a `EP-CPS-62`.
 - @log preservação Windows: 38 arquivos Windows/CI/empacotamento têm SHA-256 conferido contra o
   zip (manifesto em `/tmp/opencode/windows-preservado.sha256`); nenhum foi editado.
 - @log dependências novas (`miniz_oxide`, `adler2`, `sha2`/`digest`/`block-buffer` etc.) baixadas
@@ -659,7 +660,7 @@
 - @log **Wayland preferido, X11 só fallback (medido no sandbox):** sessão Wayland →
   `WAYLAND_DISPLAY=wayland-1`, `DISPLAY` vazio, `/tmp/.X11-unix` vazio; env sem
   `WAYLAND_DISPLAY` → `DISPLAY=:0`, `/tmp/.X11-unix/X0`. O manifesto usa
-  `--socket=wayland` + `--socket=fallback-x11`; o fix `EP-CPS-61` da branch é defesa em
+  `--socket=wayland` + `--socket=fallback-x11`; o fix `EP-CPS-62` da branch é defesa em
   profundidade (o bundle do kit é anterior a ele).
 - @log **voz:** dentro do Flatpak não há `/usr/bin/speech-dispatcher` nem socket; `Config`
   usa `usa_sistema = !interna_sempre && !flatpak`, então a voz interna (base pt/en, extras

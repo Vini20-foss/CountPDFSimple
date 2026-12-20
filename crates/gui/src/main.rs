@@ -3590,7 +3590,7 @@ fn main() {
         None => instalacao::conferir(),
     });
 
-    // Porte da main (2a4cf2e, EP-CPS-61): primeira coisa no Linux, antes de qualquer thread.
+    // Isolamento do X11 (EP-CPS-62): primeira coisa no Linux, antes de qualquer thread.
     #[cfg(target_os = "linux")]
     if isolar_do_x11(
         std::env::var_os("WAYLAND_DISPLAY").as_deref(),

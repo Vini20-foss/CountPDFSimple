@@ -9,15 +9,11 @@ O formato segue o [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/), e
 
 ### Adicionado
 
-- **Pacote Arch atualizado (`pkgrel 2`)**: o PKGBUILD agora empacota o estado portado (Linux
-  principal), com a voz interna (`cps-voz` + base pt/en) e `gst-plugins-good` como **dependência
-  obrigatória** para tocar o áudio da voz interna; `speech-dispatcher` e `espeak-ng` continuam
-  opcionais para a voz do sistema. Inclui o isolamento X11/Wayland (`EP-CPS-61`), o manual e o
-  metainfo. Pacote pronto para instalação direta via `pacman -U` sem script manual.
 - **Pacotes do Linux com a voz interna**: `.deb` e `.tar.gz` passam a levar o `cps-voz` e a base
   (pt e en); o `.deb` recomenda também `libgtk-4-media-gstreamer` e `gstreamer1.0-plugins-good`,
   que tocam a voz. **PKGBUILD do Arch** (`empacotamento/arch`, compila a tag com `makepkg`,
-  `/usr/lib/countpdfsimple`) e **manifesto Flatpak** (`empacotamento/flatpak`, GNOME 51, poppler
+  `/usr/lib/countpdfsimple`; `gst-plugins-good` é dependência, para a voz interna tocar sem
+  passo manual, e `speech-dispatcher`/`espeak-ng` ficam opcionais) e **manifesto Flatpak** (`empacotamento/flatpak`, GNOME 51, poppler
   compilado no manifesto, sem rede e sem acesso a pastas; só a voz interna). Metainfo do
   AppStream para lojas de aplicativos. `make voz` + `make install VOZ=1` para quem compila.
 - Os pacotes de idioma (`.cpsvoz`) passam a ser publicados no Release, com `SHA384SUMS`; o
@@ -125,6 +121,12 @@ O formato segue o [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/), e
   `LIBEXECDIR`.
 
 ### Corrigido
+
+- **Linux: o leitor deixa de abrir conexão X11 numa sessão Wayland.** O GTK já escolhia o
+  Wayland, mas o driver Vulkan da NVIDIA abria uma conexão com o Xwayland sozinho quando achava
+  `DISPLAY`, e no X11 um cliente pode observar outro. Numa sessão Wayland o leitor tira `DISPLAY`
+  e `XAUTHORITY` do próprio ambiente antes de iniciar o GTK; `CPS_PERMITIR_X11=1` desliga, para
+  diagnóstico. Sessões só X11 continuam como antes (EP-CPS-62).
 
 - **Windows: cursor do modo mão.** O GTK pedia os cursores `grab`/`grabbing` ao tema de cursores,
   que o pacote do Windows não tem, e mostrava um cursor genérico. O leitor desenha agora a mão

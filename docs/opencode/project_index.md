@@ -14,8 +14,8 @@ Windows preservado sem alteração de código.
 | `crates/voz` | voz interna Linux (`cps-voz`, eSpeak NG confinado), pacotes `.cpsvoz`, protocolo próprio | 36 testes de unidade; `cps_voz` exige feature `motor` (0 no teste padrão); formato e manifesto SHA-384 | sha2, transporte, confinamento (Linux) |
 | `crates/gui` | `cps`: canal de páginas, busca/seleção, temas/visão, impressão, apresentação, voz, i18n (9 idiomas), Pix, relato, dicas, HiDPI/Wayland, Windows | 112 testes; `build.rs` (ícone/VERSIONINFO no Windows) | gtk4 0.11, libadwaita 0.9, protocolo, transporte, telemetria; Windows: confinamento, windows-sys; Linux: libc, voz |
 | `fuzz/` | alvos libFuzzer (decodificador, renderizador, javascript) | ativo via `scripts/pesado.sh` | cargo-fuzz |
-| `scripts/` | `pesado.sh`, `empacotar.sh`, pacote/Arch/Flatpak, Wayland, voz, doação, Windows (PowerShell/Inno) | 3.677 linhas; execução não feita no porte | bash/python/pwsh |
-| `empacotamento/` | PKGBUILD Arch, manifesto Flatpak | presente; não testado neste porte | — |
+| `scripts/` | `pesado.sh`, `empacotar.sh`, pacote/Arch/Flatpak, Wayland, voz, doação, Windows (PowerShell/Inno) | `testar-arch.sh`, `conferir-instalado.sh` e `conferir-flatpak.sh` rodam no CI; Windows na VM | bash/python/pwsh |
+| `empacotamento/` | PKGBUILD Arch, manifesto Flatpak | Arch: `testar-arch.sh` (makepkg, namcap, instalar, remover); Flatpak: `conferir-flatpak.sh` | — |
 | `.github/` | CI (Linux/ARM/Arch/Flatpak/Wayland/Windows/manual/auditoria) e release | preservado do zip | GitHub Actions |
 | `docs/manual/` | manual mdBook (usuário, segurança, desenvolvimento, referência) | 47 arquivos, 17 capturas Windows | mdBook |
 | `docs/opencode/` | estado, contratos, radar, padrões de erro, dossiê, journal, relatórios | atualizado em 19/12 | — |

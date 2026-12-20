@@ -9,7 +9,7 @@
 #   (o job exploratório do CI mostrou que funciona sem afrouxar nada);
 # - --socket=wayland + --socket=fallback-x11: Wayland tem prioridade; medido no sandbox que, em
 #   sessão Wayland, DISPLAY fica vazio e /tmp/.X11-unix não é exposto; sem Wayland, o X11 aparece
-#   como fallback (DISPLAY=:0, /tmp/.X11-unix/X0). O cps ainda aplica EP-CPS-61 por dentro;
+#   como fallback (DISPLAY=:0, /tmp/.X11-unix/X0). O cps ainda aplica EP-CPS-62 por dentro;
 # - --socket=pulseaudio só para tocar a voz interna. Não há acesso ao speech-dispatcher
 #   (decisão 4 do plano da voz): no Linux nativo a leitura tem duas camadas (sistema →
 #   interna), mas dentro do Flatpak a camada do sistema não é acessível no sandbox e a voz

@@ -5,7 +5,7 @@
 > integrado na branch `porte-windows-79ecde8` (tag de retomada `pre-porte-79ecde8` em `1ad77b6`).
 > A parte Linux é a principal e testável neste ambiente; o código Windows foi preservado (hashes
 > conferidos) e não editado. Ver `docs/opencode/journal.md` (seção de 19/12) para commits, fix
-> reaplicado (`EP-CPS-61`) e validação. O histórico abaixo é o da main até 11/12.
+> reaplicado (`EP-CPS-62`) e validação. O histórico abaixo é o da main até 11/12.
 > **Flatpak (19/12):** bundle do kit testado em instalação isolada e deixado aberto; Wayland
 > tem prioridade e X11 só é exposto sem Wayland (medido); voz no Flatpak é só a interna
 > (speech-dispatcher ausente no sandbox), enquanto o Linux nativo mantém as duas camadas.

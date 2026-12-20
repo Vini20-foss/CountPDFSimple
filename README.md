@@ -22,10 +22,9 @@
 
 </div>
 
-> Este repositório integra o **fork para Windows** do CountPDFSimple ao trabalho Linux original.
-> Neste ambiente, **Linux é a plataforma principal de teste** (Landlock/seccomp, voz interna,
-> manual e CI); o código Windows (AppContainer LPAC, instalador, PowerShell/Inno) é preservado
-> sem alteração e validado no CI/VM Windows.
+> Este repositório reúne o trabalho Linux original e o **fork para Windows** do CountPDFSimple.
+> O Linux é a plataforma principal de teste (Landlock/seccomp, voz interna, pacotes `.deb`, Arch e
+> Flatpak); o Windows (AppContainer LPAC, instalador) é validado no CI e numa VM Windows.
 
 ## Por quê
 
@@ -126,10 +125,7 @@ O manual fica em [`docs/manual/`](docs/manual/src/SUMMARY.md), no formato
 
 ## Estado do projeto
 
-Versão **0.1.0**, ainda sem lançamento oficial. Estado em 19/12/2026: árvore do branch Windows
-`79ecde8` integrada sobre a `main` (`porte-windows-79ecde8`), com o fix Linux de isolamento X11
-reaplicado (`EP-CPS-61`) e `cargo test --workspace --locked` verde no Linux; Windows preservado
-byte a byte. O isolamento limita o dano de um PDF malicioso, mas a campanha contínua de fuzz ainda
+Versão **0.1.0**, ainda sem lançamento oficial. O isolamento limita o dano de um PDF malicioso, mas a campanha contínua de fuzz ainda
 falta e o instalador ainda não tem assinatura digital de código: não trate PDFs de origem
 desconhecida como rotina sem cautela. Riscos abertos em
 [`docs/opencode/radar.md`](docs/opencode/radar.md).

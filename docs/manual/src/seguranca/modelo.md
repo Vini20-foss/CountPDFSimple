@@ -78,7 +78,7 @@ renderizador (Landlock + seccomp) por dentro:
   `WAYLAND_DISPLAY=wayland-1`, `DISPLAY` vazio e `/tmp/.X11-unix` vazio/ausente. Sem
   `WAYLAND_DISPLAY` (sessão X11 pura): `DISPLAY=:0` e `/tmp/.X11-unix/X0` presentes. O
   `--socket=fallback-x11` do Flatpak só expõe o X11 quando não há Wayland.
-- **Defesa em profundidade:** no Linux o `cps` aplica o isolamento `EP-CPS-61`
+- **Defesa em profundidade:** no Linux o `cps` aplica o isolamento `EP-CPS-62`
   (`isolar_do_x11`): com `WAYLAND_DISPLAY` presente, remove `DISPLAY`/`XAUTHORITY` e fixa
   `GDK_BACKEND=wayland` antes de qualquer thread (desliga com `CPS_PERMITIR_X11=1`). Isso impede
   o ICD Vulkan da NVIDIA de abrir X11 no Wayland nativo e também cobre o Flatpak se o socket X11

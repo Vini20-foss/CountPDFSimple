@@ -3,7 +3,7 @@
 
 > **Nota de 19/12/2026:** este é um relatório histórico das execuções de 12/12. Depois dele o
 > `R-36` foi fechado com o detector próprio de JavaScript (EP-CPS-24 do branch, que não deve ser
-> confundido com o EP-CPS-61 da main), o manifesto Flatpak foi adicionado e o branch Windows/voz
+> confundido com o EP-CPS-62, o isolamento X11), o manifesto Flatpak foi adicionado e o branch Windows/voz
 > evoluiu; ver `journal.md`, `radar.md` e `.github/workflows/`.
 
 Workflow: `.github/workflows/ci.yml`. Runs de referência: 48914745529 (1º), 48915410516 (2º, com a
