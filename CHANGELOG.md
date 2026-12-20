@@ -121,6 +121,11 @@ O formato segue o [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/), e
 
 ### Corrigido
 
+- **Windows: cursor do modo mão.** O GTK pedia os cursores `grab`/`grabbing` ao tema de cursores,
+  que o pacote do Windows não tem, e mostrava um cursor genérico. O leitor desenha agora a mão
+  aberta (modo mão) e a mão fechada (arrastando); abrir outro documento com o modo mão ligado já
+  mostra a mão (EP-CPS-61).
+
 - Voz interna: os pacotes de idioma japonês e coreano saíam com bytes diferentes conforme a
   distribuição em que o motor era compilado (no Arch o `ja` não batia com o manifesto feito no
   Ubuntu). O compilador de dicionários do eSpeak NG desempatava grupos de regras de mesmo nome

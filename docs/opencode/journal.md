@@ -618,3 +618,9 @@
   lugares que juntavam número com número (busca e prévia de impressão já vêm de frases traduzidas
   com texto em volta). Teste novo, gui 85 testes, clippy limpo. Pacote recompilado e aberto em
   árabe: "1 / 4"; em português, igual a antes. Instalador novo gerado (EP-CPS-59).
+- @log Versão 79ecde8 importada no branch `teste-79ecde8` (c147116): voz do Linux e doação por Pix; no
+  Windows só a doação aparece. Correções anteriores conferidas no código, testes e sondas passam.
+- @log EP-CPS-61: no Windows o modo mão mostrava cursor genérico (sem tema de cursores; `grab`/
+  `grabbing` sem par `IDC_*`). `cursor.rs` desenha mão aberta e fechada com cairo e entrega como
+  textura ao GTK, com o nome de reserva. gui 90 testes. Pedido de doação conferido no app
+  instalado: aparece na primeira abertura e grava `doacao_vista=sim`.

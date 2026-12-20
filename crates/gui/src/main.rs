@@ -11,6 +11,7 @@ mod alinhado;
 mod apresentacao;
 mod conteudo_ativo;
 mod cores;
+mod cursor;
 mod dicas;
 mod doacao;
 mod falha;
@@ -265,7 +266,7 @@ impl Slot {
         sobreposicao.set_child(Some(&canvas));
         sobreposicao.add_overlay(&camada);
         sobreposicao.add_overlay(&selecao_caixa);
-        sobreposicao.set_cursor_from_name(Some("text"));
+        cursor::aplicar(&sobreposicao, cursor::Cursor::Texto);
 
         let caixa = gtk::Box::new(gtk::Orientation::Vertical, 0);
         caixa.append(&sobreposicao);
@@ -1153,6 +1154,10 @@ impl Tela {
             let slot = Slot::nova();
             self.estimar(&slot);
             Self::conectar_selecao_slot(self, &slot, indice as u32);
+            // Documento aberto com o modo mão já ligado: as páginas novas já mostram a mão.
+            if self.modo_arrastar.is_active() {
+                cursor::aplicar(&slot.sobreposicao, cursor::Cursor::Mao);
+            }
             self.paginas_box.append(&slot.caixa);
             slots.push(slot);
         }
@@ -1195,7 +1200,7 @@ impl Tela {
                         t.rolagem.hadjustment().value(),
                         t.rolagem.vadjustment().value(),
                     ));
-                    s.sobreposicao.set_cursor_from_name(Some("grabbing"));
+                    cursor::aplicar(&s.sobreposicao, cursor::Cursor::MaoFechada);
                     return;
                 }
                 modo_pan.set(false);
@@ -1251,12 +1256,12 @@ impl Tela {
             let modo_pan = em_pan;
             arrasto.connect_drag_end(move |_, dx, dy| {
                 if modo_pan.get() {
-                    let cursor = if t.modo_arrastar.is_active() {
-                        "grab"
+                    let c = if t.modo_arrastar.is_active() {
+                        cursor::Cursor::Mao
                     } else {
-                        "text"
+                        cursor::Cursor::Texto
                     };
-                    s.sobreposicao.set_cursor_from_name(Some(cursor));
+                    cursor::aplicar(&s.sobreposicao, c);
                     t.atualizar_visivel();
                     return;
                 }
@@ -2747,9 +2752,13 @@ fn montar(app: &adw::Application, sombra: telemetria::Telemetria) -> Rc<Tela> {
     copiar_botao.connect_clicked(move |_| t.copiar_selecao("botao"));
     let t = tela.clone();
     modo_arrastar.connect_toggled(move |botao| {
-        let cursor = if botao.is_active() { "grab" } else { "text" };
+        let c = if botao.is_active() {
+            cursor::Cursor::Mao
+        } else {
+            cursor::Cursor::Texto
+        };
         for slot in t.slots.borrow().iter() {
-            slot.sobreposicao.set_cursor_from_name(Some(cursor));
+            cursor::aplicar(&slot.sobreposicao, c);
         }
     });
     let t = tela.clone();
