@@ -442,3 +442,15 @@ Windows o pacote não leva tema de cursores e o GDK só mapeia nomes com par nat
 IDC_HAND, `move` → IDC_SIZEALL): `grab` caía num cursor genérico e o modo mão não parecia mão.
 Achado pelo usuário no app instalado. Regra: no Windows, cursor sem `IDC_*` equivalente é
 desenhado pelo próprio leitor (`cursor.rs`, cairo → textura, nome de reserva).
+
+## EP-CPS-62 GUI em Wayland abria conexão X11 (Xwayland) — REAPLICADO NO PORTE (19/12)
+No branch portado (base 79ecde8) o `main.rs` não tinha o isolamento que existia só na `main`
+local do usuário (commit local `2a4cf2e`, nunca enviado ao GitHub). Em sessão
+Wayland com ICD Vulkan da NVIDIA, `DISPLAY` fazia o Vulkan abrir X11 mesmo com a janela Wayland.
+Regra restaurada: em Linux com `WAYLAND_DISPLAY`, remover `DISPLAY`/`XAUTHORITY` e fixar
+`GDK_BACKEND=wayland` antes de qualquer thread; `CPS_PERMITIR_X11=1` desliga. Guardado por
+`cfg(target_os = "linux")`; teste `sessao_wayland_isola_do_x11_salvo_liberacao_explicita`.
+A numeração antiga na main local era EP-CPS-24, que aqui é outro achado (detecção de JS), e o
+EP-CPS-61 já era o cursor do modo mão: por isso EP-CPS-62.
+Efeito colateral: `scripts/capturas.sh` (Xvfb, `GDK_BACKEND=x11`) passa a tirar `WAYLAND_DISPLAY`
+do ambiente, senão o app abria na sessão Wayland de quem roda o script em vez do Xvfb.

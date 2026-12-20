@@ -7,9 +7,14 @@
 # - sem rede e sem --filesystem: os PDFs chegam pelo portal (Abrir… e "Abrir com" do gerenciador
 #   de arquivos), e o renderizador continua confinado por Landlock e seccomp dentro do sandbox
 #   (o job exploratório do CI mostrou que funciona sem afrouxar nada);
+# - --socket=wayland + --socket=fallback-x11: Wayland tem prioridade; medido no sandbox que, em
+#   sessão Wayland, DISPLAY fica vazio e /tmp/.X11-unix não é exposto; sem Wayland, o X11 aparece
+#   como fallback (DISPLAY=:0, /tmp/.X11-unix/X0). O cps ainda aplica EP-CPS-61 por dentro;
 # - --socket=pulseaudio só para tocar a voz interna. Não há acesso ao speech-dispatcher
-#   (decisão 4 do plano da voz): dentro do Flatpak a leitura em voz alta usa só a voz interna,
-#   e os idiomas extras (.cpsvoz) entram por Leitura em voz alta > Instalar idioma… (portal).
+#   (decisão 4 do plano da voz): no Linux nativo a leitura tem duas camadas (sistema →
+#   interna), mas dentro do Flatpak a camada do sistema não é acessível no sandbox e a voz
+#   interna é usada diretamente — pt e en vêm no pacote; os demais idiomas (.cpsvoz) entram
+#   manualmente por Leitura em voz alta > Instalar idioma… (portal).
 #
 # Fonte do app: a pasta do repositório (para compilar o que está no disco). Para publicar
 # (Flathub), troque por `type: git` com a tag e o commit, e troque a rede no build por um

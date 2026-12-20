@@ -172,12 +172,18 @@ makepkg -si
 
 O `-s` instala as dependências de compilação (Rust, cmake, git, librsvg) e o `-i` instala o
 pacote. Os arquivos vão para `/usr/bin/cps`, `/usr/lib/countpdfsimple/` e
-`/usr/share/countpdfsimple/voz/`. Opcionais: `speech-dispatcher` e `espeak-ng` (voz do sistema) e
-`gst-plugins-good` (para tocar a voz interna):
+`/usr/share/countpdfsimple/voz/`. A voz interna já vem no pacote e `gst-plugins-good` é
+dependência obrigatória (instalada automaticamente). Opcionais, só para a voz do sistema:
+`speech-dispatcher` e `espeak-ng`:
 
 ```bash
-sudo pacman -S --needed --asdeps gst-plugins-good speech-dispatcher espeak-ng
+sudo pacman -S --needed --asdeps speech-dispatcher espeak-ng
 ```
+
+Se você recebeu o pacote pronto (`countpdfsimple-0.1.0-2-x86_64.pkg.tar.zst`), não precisa
+compilar nem rodar script: `sudo pacman -U ./countpdfsimple-0.1.0-2-x86_64.pkg.tar.zst` instala
+tudo (o `pacman` resolve `gst-plugins-good`). Antes de usar o pacote do sistema, remova uma
+instalação manual anterior em `~/.local` para não haver dois `cps` no `PATH`.
 
 Para remover: `sudo pacman -Rns countpdfsimple`.
 

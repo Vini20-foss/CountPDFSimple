@@ -3562,6 +3562,21 @@ fn definir_idioma_do_gtk(lingua: idioma::Idioma) {
     }
 }
 
+/// Numa sessão Wayland a GUI não deve falar com o Xwayland: seria uma superfície a mais (cliente
+/// X11 pode observar outros clientes X11). O GTK já escolhe Wayland, mas o ICD Vulkan da NVIDIA
+/// (`libGLX_nvidia`, referenciado no `nvidia_icd.json`) abre conexão X11 sozinho se achar `DISPLAY`.
+/// Sem `DISPLAY` o renderizador Vulkan do GTK continua funcionando (medido: `GskVulkanRenderer`
+/// em `GdkWaylandToplevel`, sem socket X11). `CPS_PERMITIR_X11=1` desliga, para diagnóstico.
+#[cfg(target_os = "linux")]
+fn isolar_do_x11(
+    wayland_display: Option<&std::ffi::OsStr>,
+    permitir_x11: Option<&std::ffi::OsStr>,
+) -> bool {
+    let em_wayland = wayland_display.is_some_and(|valor| !valor.is_empty());
+    let liberado = permitir_x11.is_some_and(|valor| valor == "1");
+    em_wayland && !liberado
+}
+
 fn main() {
     // Antes de tudo (e de qualquer thread): DLL em tempo de execução só da pasta do programa ou do
     // System32, e nenhuma variável do usuário mudando de onde o GTK carrega módulos.
@@ -3574,6 +3589,20 @@ fn main() {
         Some(_) => instalacao::Estado::DllSemRestricao,
         None => instalacao::conferir(),
     });
+
+    // Porte da main (2a4cf2e, EP-CPS-61): primeira coisa no Linux, antes de qualquer thread.
+    #[cfg(target_os = "linux")]
+    if isolar_do_x11(
+        std::env::var_os("WAYLAND_DISPLAY").as_deref(),
+        std::env::var_os("CPS_PERMITIR_X11").as_deref(),
+    ) {
+        // SAFETY: começo do processo, antes de a telemetria ou o GTK lerem o ambiente.
+        unsafe {
+            std::env::remove_var("DISPLAY");
+            std::env::remove_var("XAUTHORITY");
+            std::env::set_var("GDK_BACKEND", "wayland");
+        }
+    }
 
     // Idioma: a escolha do usuário ou o do sistema; sem tradução, inglês.
     let lingua = idioma::resolver(preferencias::carregar().idioma);
@@ -3665,6 +3694,20 @@ fn main() {
 
 #[cfg(test)]
 mod tests {
+    #[cfg(target_os = "linux")]
+    #[test]
+    fn sessao_wayland_isola_do_x11_salvo_liberacao_explicita() {
+        use super::isolar_do_x11;
+        let os = |s: &'static str| Some(std::ffi::OsStr::new(s));
+        assert!(isolar_do_x11(os("wayland-1"), None));
+        assert!(isolar_do_x11(os("wayland-1"), os("0")));
+        assert!(isolar_do_x11(os("wayland-1"), os("")));
+        assert!(!isolar_do_x11(os("wayland-1"), os("1")));
+        // Sessão X11 pura: sem Wayland não há o que isolar; o app tem de abrir no X11.
+        assert!(!isolar_do_x11(None, None));
+        assert!(!isolar_do_x11(os(""), None));
+    }
+
     #[test]
     fn pinca_anda_em_degraus_e_fecha_no_valor_final() {
         use super::passo_pinca;

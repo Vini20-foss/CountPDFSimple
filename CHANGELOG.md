@@ -9,6 +9,11 @@ O formato segue o [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/), e
 
 ### Adicionado
 
+- **Pacote Arch atualizado (`pkgrel 2`)**: o PKGBUILD agora empacota o estado portado (Linux
+  principal), com a voz interna (`cps-voz` + base pt/en) e `gst-plugins-good` como **dependência
+  obrigatória** para tocar o áudio da voz interna; `speech-dispatcher` e `espeak-ng` continuam
+  opcionais para a voz do sistema. Inclui o isolamento X11/Wayland (`EP-CPS-61`), o manual e o
+  metainfo. Pacote pronto para instalação direta via `pacman -U` sem script manual.
 - **Pacotes do Linux com a voz interna**: `.deb` e `.tar.gz` passam a levar o `cps-voz` e a base
   (pt e en); o `.deb` recomenda também `libgtk-4-media-gstreamer` e `gstreamer1.0-plugins-good`,
   que tocam a voz. **PKGBUILD do Arch** (`empacotamento/arch`, compila a tag com `makepkg`,

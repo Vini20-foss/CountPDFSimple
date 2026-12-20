@@ -1,4 +1,4 @@
-<!-- @v:0.2 @h:cps1 @t:radar @s:ativo @c:docs/opencode/radar.md fixes: - deps: docs/opencode/revisao-fragilidades.md -->
+<!-- @v:0.3 @h:cps1 @t:radar @s:ativo @c:docs/opencode/radar.md fixes: - deps: docs/opencode/revisao-fragilidades.md, crates/protocolo/src/lib.rs, scripts/empacotar.sh -->
 # radar — riscos e pendências ativas
 
 Revisão completa em `docs/opencode/revisao-fragilidades.md` (classes: corrigido, corrigível agora,
@@ -104,7 +104,8 @@ CI no GitHub Actions (`.github/workflows/ci.yml`, relatório em `docs/opencode/c
   compila e passa em tudo menos a detecção de JavaScript (EP-CPS-24, R-36).
 Aberto: (b) kernel antigo real. Os executores hospedados rodam kernel 7.0 com Landlock ABI 8
 (EP-CPS-26); ABIs 4–8 só simuladas. Caminho: VM com kernel 6.8 (qemu-system + KVM no executor).
-Flatpak (job exploratório): confinamento funciona dentro do sandbox (EP-CPS-28); falta manifesto.
+Flatpak (job exploratório): confinamento funciona dentro do sandbox (EP-CPS-28); o manifesto está em
+`empacotamento/flatpak/` (não testado neste porte).
 
 ## R-36 aviso de JavaScript ausente com poppler < 25.03 (P2 · fechado 12/12)
 No Ubuntu 24.04 (poppler 24.02) `has_javascript()` ignora `/OpenAction` do catálogo (EP-CPS-24).
@@ -212,6 +213,30 @@ catch foreign exceptions"): saída limpa, dentro da caixa de areia. Resta: o `dr
 diálogo do sistema ainda espera até 120 s por página ruim (contrato síncrono do GTK); um pedido
 já em andamento não é interrompido ao fechar (vai até o prazo); a impressão real até o papel não
 foi exercitada por mim (o diálogo moderno do Windows roda no shell).
+
+## R-59 `Aberto.midia` sem incremento da versão do protocolo (P3 · aberto 19/12)
+O branch adicionou `midia: bool` em `Resposta::Aberto` mantendo `VERSAO = 1`. GUI e renderizador
+de versões diferentes (cache em `~/.local` ou app aberto durante atualização) falham ao decodificar
+com "corpo inválido" e o renderizador é encerrado. Mitigação atual: ordem de busca prioriza o
+`LIBEXECDIR` compilado. Decidir bump de versão/handshake.
+
+## R-62 PKGBUILD aponta para tag upstream, não para o commit portado (P3 · aberto 19/12)
+`empacotamento/arch/PKGBUILD` mantém `source=...git#tag=v0.1.0` (o build local do pacote usou a
+substituição para `git+file://...#commit=da4e8a4`, igual ao `testar-arch.sh`). Antes de publicar o
+branch/tag no GitHub, atualizar o source/tag; o artefato `.pkg.tar.zst` em `dist/` já está pronto.
+
+## R-61 Flatpak da branch portada ainda não recompilado (P3 · aberto 19/12)
+O teste de abertura usou o bundle do kit (`79ecde8`) em instalação isolada; ele abriu e renderizou
+no runtime GNOME 51. Falta rebuildar o Flatpak da branch `porte-windows-79ecde8` (exige
+`org.gnome.Sdk//51`, poppler 26.12 e eSpeak NG) para incluir `EP-CPS-61` e as mudanças de doc.
+O manifesto já usa `--socket=fallback-x11`; medido no sandbox que Wayland é preferido e X11 só
+aparece sem Wayland (C-14).
+
+## R-60 fontes Noto fora dos Recommends do `.deb` (P3 · aberto 19/12)
+`scripts/empacotar.sh` recomenda `fonts-dejavu-core` mas não `fonts-noto-core`/`fonts-noto-cjk`; em
+Ubuntu 24.04/Debian 13 mínimos, hindi e chinês podem renderizar em quadradinhos (a própria análise
+do zip já apontava isso). Adicionar às Recommends não altera o código Windows.
+
 ## Fechados recentes
 - R-58 contador de páginas invertido em árabe ("4 / 1" na página 1 de 4, EP-CPS-59): rodapé e
   barra da apresentação por `idioma::contador`, isolado como LTR; conferido no pacote em árabe e

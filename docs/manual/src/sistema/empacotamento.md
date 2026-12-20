@@ -82,9 +82,10 @@ CPS_LIBEXECDIR=/usr/lib/countpdfsimple cargo build --release
   (tabelas Unicode, licença Unicode-DFS-2016). No `.deb` eles também vão no `copyright`; no
   Arch, em `/usr/share/licenses/countpdfsimple/`.
 - Para tocar a voz interna, o GTK precisa do módulo de mídia GStreamer e do `wavparse` e da saída
-  de áudio do `gst-plugins-good`: Recommends do `.deb` (`libgtk-4-media-gstreamer`,
-  `gstreamer1.0-plugins-good`), optdepends do PKGBUILD (`gst-plugins-good`; o `gtk4` do Arch já
-  traz o GStreamer). O runtime do GNOME já tem os dois.
+  de áudio do `gst-plugins-good`: no Arch, `gst-plugins-good` é **dependência obrigatória** do
+  PKGBUILD (o `gtk4` já traz o GStreamer; o `pkgrel 2` passou a exigir o pacote de plugins); no
+  Debian/Ubuntu são Recommends do `.deb` (`libgtk-4-media-gstreamer`,
+  `gstreamer1.0-plugins-good`). O runtime do GNOME já tem os dois.
 
 ## Debian e `.tar.gz`
 
@@ -99,7 +100,9 @@ O `PKGBUILD` compila a partir da tag `v<versão>` do Git; o motor vem por
 `git+https://github.com/espeak-ng/espeak-ng.git#commit=…`, e o `construir-espeak.sh` confere o
 commit de novo. Os crates são baixados no `prepare()` (`cargo fetch --locked`); `build()`,
 `check()` e `package()` rodam sem rede. `options=('!lto')`: o LTO do makepkg deixaria só bitcode
-do GCC nas bibliotecas estáticas do motor, que o `rustc` liga sem `-flto`.
+do GCC nas bibliotecas estáticas do motor, que o `rustc` liga sem `-flto`. A voz interna é
+incluída no pacote (`cps-voz` + base pt/en) e `gst-plugins-good` é dependência obrigatória;
+`speech-dispatcher` e `espeak-ng` ficam em `optdepends` para a voz do sistema (opcional).
 
 ```bash
 cd empacotamento/arch && makepkg -si
@@ -135,7 +138,14 @@ O workflow de release faz o mesmo nas duas arquiteturas e publica um bundle
 
 - **Permissões:** `wayland`, `fallback-x11`, `dri`, `ipc` e `pulseaudio` (só para a voz interna).
   Sem rede, sem `--filesystem` (os PDFs chegam pelo portal) e sem acesso ao speech-dispatcher:
-  no Flatpak a leitura em voz alta usa só a voz interna (decisão 4 do plano da voz).
+  no Flatpak a leitura em voz alta tem duas camadas no projeto (sistema → interna), mas a camada
+  do sistema não existe no sandbox (runtime sem `speech-dispatcher` nem socket), então a voz
+  interna é usada diretamente, com português e inglês na base e os demais idiomas em `.cpsvoz`
+  instalados manualmente por **Leitura em voz alta → Instalar idioma…** (portal).
+- **Wayland primeiro, X11 só como fallback.** Medido no sandbox: em sessão Wayland,
+  `WAYLAND_DISPLAY=wayland-1`, `DISPLAY` vazio e `/tmp/.X11-unix` vazio; numa sessão sem Wayland,
+  `DISPLAY=:0` e `/tmp/.X11-unix/X0` aparecem. O código ainda aplica `EP-CPS-61`
+  (`isolar_do_x11`) como defesa em profundidade.
 - O GNOME SDK não traz poppler-glib; o manifesto compila o poppler 26.12.0 (tarball fixado por
   SHA-256), só a biblioteca glib, sem rede, assinatura digital nem Qt.
 - O job exploratório do CI mostrou que o Landlock e o seccomp do renderizador funcionam dentro

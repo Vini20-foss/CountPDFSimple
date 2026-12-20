@@ -45,10 +45,13 @@ Windows não expõe a interface para eles (R-56).
 
 ### No Linux
 
-No Linux a leitura usa o **speech-dispatcher**, o serviço de voz do desktop. Muitas instalações
-de desktop já o trazem (o Ubuntu traz, junto com o leitor de tela Orca); outras não. Se o rodapé
-mostrar **nenhuma voz do sistema encontrada (instale o speech-dispatcher)**, instale o serviço e
-uma voz:
+A leitura em voz alta no Linux tem **duas camadas**: primeiro a **voz do sistema**, pelo
+**speech-dispatcher** (o serviço de voz do desktop, o mesmo do leitor de tela Orca); se ele não
+estiver disponível ou falhar, o leitor usa a **voz interna do aplicativo** (`cps-voz`, confinada).
+Muitas instalações de desktop já trazem o speech-dispatcher (o Ubuntu traz, junto com o Orca);
+outras não. Se a voz do sistema não estiver disponível, o leitor tenta a voz interna. Se nenhuma
+das duas puder ler, o rodapé mostra **nenhuma voz do sistema encontrada (instale o
+speech-dispatcher)**; instale o serviço e uma voz:
 
 | Distribuição | Comando |
 |---|---|
@@ -82,18 +85,19 @@ Sem o speech-dispatcher, o leitor usa a **voz interna**, se ela estiver instalad
 espeak-ng roda num processo separado, sem rede e sem acesso aos seus arquivos, e o som sai pelo
 GTK (precisa de `libgtk-4-media-gstreamer` e `gstreamer1.0-plugins-good` no Ubuntu e Debian).
 
-A voz interna vem em todos os pacotes do Linux (`.deb`, Arch, Flatpak e `.tar.gz`; veja
-[Instalação](instalacao.md)). Os pacotes de idioma ficam na página **Releases** do
-repositório, junto do `SHA384SUMS`.
-
-A voz interna vem com **português e inglês**. Os outros idiomas da interface (espanhol, russo,
-chinês, árabe, hindi, coreano e japonês) são **pacotes à parte**, um arquivo por idioma:
-`cps-voz-<código>-<versão>.cpsvoz`, por exemplo `cps-voz-ru-1.52.0.cpsvoz`.
+A voz interna é a **segunda camada** da leitura: entra quando o speech-dispatcher não está
+disponível ou quando **Usar sempre a voz interna** está ligado. Ela vem em todos os pacotes do
+Linux (`.deb`, Arch, Flatpak e `.tar.gz`; veja [Instalação](instalacao.md)), sempre com
+**português e inglês** por padrão. Os pacotes de idioma extras ficam na página **Releases** do
+repositório, junto do `SHA384SUMS`: espanhol, russo, chinês, árabe, hindi, coreano e japonês são
+**pacotes à parte**, um arquivo por idioma: `cps-voz-<código>-<versão>.cpsvoz`, por exemplo
+`cps-voz-ru-1.52.0.cpsvoz`, instalados manualmente pelo menu ou copiados para a pasta de pacotes.
 
 No menu (☰) → **Leitura em voz alta**:
 
 - **Usar sempre a voz interna**: não tenta o speech-dispatcher. Desligado por padrão. No
-  Flatpak a voz interna é a única, e a opção não aparece.
+  Flatpak a camada do sistema não é acessível (o sandbox não expõe o speech-dispatcher), então a
+  voz interna é usada diretamente e a opção não aparece.
 - **Idioma da voz interna**: **Automático** escolhe por frase pela escrita do texto (cirílico →
   russo, árabe, devanágari → hindi, hangul → coreano, kana → japonês, ideogramas → chinês). A
   escrita latina não separa português, inglês e espanhol: vale o idioma da interface (ou
@@ -114,8 +118,11 @@ mkdir -p ~/.local/share/CountPDFSimple/vozes
 cp ~/Downloads/cps-voz-ru-1.52.0.cpsvoz ~/.local/share/CountPDFSimple/vozes/
 ```
 
-No Flatpak a pasta é `~/.var/app/<id do aplicativo>/data/CountPDFSimple/vozes`; use **Instalar
-idioma…**, que abre o seletor de arquivos do sistema.
+No Flatpak o sandbox não expõe o speech-dispatcher: a primeira camada (voz do sistema) não é
+acessível e o app usa diretamente a voz interna, que já traz português e inglês. Os demais
+idiomas continuam como pacotes `.cpsvoz` manuais em **Leitura em voz alta → Instalar idioma…**
+(seletor do sistema via portal); a pasta é
+`~/.var/app/org.countpdfsimple.CPS/data/CountPDFSimple/vozes`.
 
 **Como o pacote é conferido.** Cada versão do leitor traz embutido o SHA-384 de cada pacote da
 versão da voz que ele usa. O arquivo inteiro é conferido **antes** de qualquer parte dele ser

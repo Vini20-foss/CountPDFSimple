@@ -2,17 +2,20 @@
 #
 # PKGBUILD do CountPDFSimple (Arch Linux). Manual: docs/manual/src/sistema/empacotamento.md.
 #
-# Compila a partir da tag do Git, com a voz interna: o motor eSpeak NG vem fixado por commit
+# Compila com a voz interna: o motor eSpeak NG vem fixado por commit
 # (o mesmo de scripts/voz/construir-espeak.sh, que confere o commit de novo antes de compilar).
 # Os crates são baixados no prepare() (cargo fetch --locked); build(), check() e package()
 # rodam sem rede (--frozen; o motor também compila sem rede, conferido com unshare -n).
+#
+# A voz interna usa gst-plugins-good (wavparse e saída de áudio) e é dependência obrigatória.
+# A voz do sistema (speech-dispatcher + espeak-ng) é opcional.
 #
 # Para testar antes da tag existir, troque a primeira fonte por um clone local num commit:
 #   "$pkgname::git+file:///caminho/do/repo#commit=<sha>"   (scripts/pacote/testar-arch.sh faz isso)
 
 pkgname=countpdfsimple
 pkgver=0.1.0
-pkgrel=1
+pkgrel=2
 pkgdesc='Leitor de PDF com renderizador isolado (poppler confinado por Landlock e seccomp)'
 arch=('x86_64' 'aarch64')
 url='https://github.com/Vini20-foss/CountPDFSimple'
@@ -20,11 +23,10 @@ url='https://github.com/Vini20-foss/CountPDFSimple'
 # motor (COPYING.UCD). Os crates Rust ligados no binário são MIT/Apache-2.0 (cargo deny).
 license=('GPL-3.0-or-later' 'Unicode-DFS-2016')
 depends=('gtk4' 'libadwaita' 'poppler-glib' 'cairo' 'glib2' 'glibc' 'libgcc' 'graphene'
-         'hicolor-icon-theme')
+         'hicolor-icon-theme' 'gst-plugins-good')
 makedepends=('cargo' 'git' 'cmake' 'librsvg')
-optdepends=('speech-dispatcher: leitura em voz alta pela voz do sistema'
-            'espeak-ng: voz para o speech-dispatcher'
-            'gst-plugins-good: tocar a voz interna (wavparse e saída de áudio)')
+optdepends=('speech-dispatcher: leitura em voz alta pela voz do sistema (opcional; instale também espeak-ng)'
+            'espeak-ng: voz para o speech-dispatcher')
 # LTO do makepkg deixa só bitcode do GCC nas .a do motor, e o rustc liga sem -flto.
 options=('!lto')
 _espeak_commit=4870adfa25b1a32b4361592f1be8a40337c58d6c # 1.52.0

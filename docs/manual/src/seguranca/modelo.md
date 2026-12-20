@@ -65,6 +65,25 @@ Além das sondas, um teste compara a página renderizada **com** e **sem** confi
 igualdade byte a byte. Isso pega o caso oposto: o confinamento bloqueando algo necessário (como
 fontes) e degradando o resultado em silêncio.
 
+## No Flatpak
+
+O Flatpak mantém o mesmo desenho, com o sandbox do Flatpak por fora e o confinamento do
+renderizador (Landlock + seccomp) por dentro:
+
+- **Permissões:** `--share=ipc`, `--socket=wayland`, `--socket=fallback-x11`,
+  `--socket=pulseaudio` e `--device=dri`. Sem rede e sem `--filesystem`: os PDFs chegam pelo
+  portal. O runtime não traz `speech-dispatcher` nem socket dele, então a leitura em voz alta
+  usa a voz interna (`cps-voz`, confinado como o renderizador) com pt/en e extras manuais.
+- **Wayland tem prioridade; X11 é só fallback.** Medido dentro do sandbox numa sessão Wayland:
+  `WAYLAND_DISPLAY=wayland-1`, `DISPLAY` vazio e `/tmp/.X11-unix` vazio/ausente. Sem
+  `WAYLAND_DISPLAY` (sessão X11 pura): `DISPLAY=:0` e `/tmp/.X11-unix/X0` presentes. O
+  `--socket=fallback-x11` do Flatpak só expõe o X11 quando não há Wayland.
+- **Defesa em profundidade:** no Linux o `cps` aplica o isolamento `EP-CPS-61`
+  (`isolar_do_x11`): com `WAYLAND_DISPLAY` presente, remove `DISPLAY`/`XAUTHORITY` e fixa
+  `GDK_BACKEND=wayland` antes de qualquer thread (desliga com `CPS_PERMITIR_X11=1`). Isso impede
+  o ICD Vulkan da NVIDIA de abrir X11 no Wayland nativo e também cobre o Flatpak se o socket X11
+  algum dia estiver exposto por engano.
+
 ## No Windows
 
 No Windows o renderizador não se confina sozinho: a interface o cria **já preso**. Ele nasce

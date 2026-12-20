@@ -1,4 +1,4 @@
-<!-- @v:1.1 @h:cps1 @t:contracts @s:ativo @c:docs/opencode/contracts.md fixes: - deps: crates/protocolo/src/lib.rs, crates/transporte/src/windows.rs, crates/confinamento/src/windows.rs, crates/confinamento/src/instalacao.rs, crates/gui/src/instalacao.rs, crates/gui/src/preferencias.rs -->
+<!-- @v:1.3 @h:cps1 @t:contracts @s:ativo @c:docs/opencode/contracts.md fixes: - deps: crates/protocolo/src/lib.rs, crates/transporte/src/windows.rs, crates/confinamento/src/windows.rs, crates/confinamento/src/instalacao.rs, crates/gui/src/instalacao.rs, crates/gui/src/preferencias.rs, crates/voz/src/protocolo.rs, crates/gui/src/doacao.rs, empacotamento/flatpak/org.countpdfsimple.CPS.yml -->
 # contracts — interfaces estáveis do CountPDFSimple
 
 ## C-01 Protocolo GUI ⇄ renderizador (QB-001)
@@ -130,3 +130,37 @@
 - Uma impressão por vez (`Vez`); fechar a prévia por qualquer caminho solta o serviço, e o
   renderizador cai junto. Renderizador que morre é trocado, até `MAX_REINICIOS` (3) vezes, com
   o arquivo de volta ao início.
+
+## C-12 Voz interna do Linux (`crates/voz`, `crates/gui/src/voz_interna.rs`, 19/12)
+- Protocolo próprio GUI ⇄ `cps-voz`: pedido `[0x56, versão 1, tipo, idioma, tamanho u16, texto]`
+  (texto ≤ 1 KiB UTF-8); resposta fixa de 8 bytes + memfd selado com PCM s16le mono 22 050 Hz
+  (≤ 4 Mi amostras). A GUI confere selos, tamanho = amostras × 2 e teto antes de tocar.
+- `cps-voz` usa perfil de confinamento próprio (`Perfil::voz`: Landlock só na pasta de dados,
+  seccomp, 512 MiB, 120 s, 16 MiB) antes do primeiro pedido; `cps-voz-pacote` gera base e pacotes.
+- `.cpsvoz` (base pt/en vai nos pacotes; es/ru/zh/ar/hi/ko/ja à parte): manifesto SHA-384
+  compilado (`manifesto.rs`); hash conferido no arquivo inteiro antes de ler o formato; pacote
+  adulterado/outra versão do motor é recusado. Instalação em `$XDG_DATA_HOME/CountPDFSimple/vozes`.
+- Linux: duas camadas — primeiro speech-dispatcher por SSIP (socket Unix do usuário,
+  `SO_PEERCRED`, `SSML_MODE off` conferido, `CANCEL self`); se ausente/falhar, `cps-voz`; sem
+  nenhum dos dois, aviso no rodapé. No Flatpak o sandbox não tem speech-dispatcher nem socket
+  (`Config::usa_sistema()` é falso com `flatpak=true`), então a voz interna é usada diretamente;
+  base pt/en incluída e extras (`cps-voz-<código>-<versão>.cpsvoz`) instalados manualmente via
+  **Leitura em voz alta → Instalar idioma…** (portal) ou pasta XDG do app.
+
+## C-13 Doação Pix e preferências (`crates/gui/src/doacao.rs`, `preferencias.rs`, 19/12)
+- QR Code PNG e chave Pix estáticos embutidos no binário; o app não abre rede. Janela na primeira
+  abertura uma vez (`doacao_vista=sim` em `preferencias.txt`; `CPS_SEM_DOACAO=1` pula) e sempre
+  em ☰ → Sobre.
+- `preferencias.txt` (≤ 4 KiB, chave=valor, desconhecidos ignorados) guarda tema, visão, idioma,
+  voz, apresentação e `doacao_vista`; gravação relê antes para não apagar outras chaves.
+
+## C-14 Flatpak (`empacotamento/flatpak/org.countpdfsimple.CPS.yml`, 19/12)
+- Runtime `org.gnome.Platform//51`; permissões `ipc`, `wayland`, `fallback-x11`, `pulseaudio`,
+  `dri`; sem rede e sem `--filesystem` (PDFs pelo portal).
+- **Wayland preferido, X11 só fallback.** Medido no sandbox: com Wayland, `WAYLAND_DISPLAY` é
+  `wayland-1`, `DISPLAY` fica vazio e `/tmp/.X11-unix` não é exposto; sem Wayland, `DISPLAY=:0` e
+  `/tmp/.X11-unix/X0` aparecem. O `cps` ainda aplica `EP-CPS-61` (`isolar_do_x11`) como defesa em
+  profundidade.
+- Voz: runtime sem speech-dispatcher/socket; a voz interna (`cps-voz` + base pt/en) é usada
+  diretamente; extras `.cpsvoz` são instalados manualmente (portal) na pasta XDG do app.
+- O renderizador continua confinado por Landlock+seccomp dentro do sandbox (job exploratório do CI).

@@ -1,5 +1,9 @@
 # Importação da 0.1.0 Windows e o que ela significa para o Linux
 
+> **Nota de 19/12/2026:** documento histórico da importação do commit `9610114`. A camada 2 da
+> voz interna (eSpeak NG confinado, `crates/voz`) e o pacote Pix foram adicionados depois no
+> branch `79ecde8`; ver `CHANGELOG.md`, `docs/opencode/contracts.md` (C-12/C-13) e `journal.md`.
+
 Análise de 19/12/2026 sobre o pacote `CountPDFSimple-0.1.0-windows-github.zip` (commit local
 `9610114`, gerado em 18/12). Tudo o que está marcado como **medido** foi executado num Ubuntu
 24.04 (kernel 6.18, GTK 4.14.5, libadwaita 1.5, poppler 24.02, Rust 1.99.1), com o renderizador

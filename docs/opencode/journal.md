@@ -624,3 +624,66 @@
   `grabbing` sem par `IDC_*`). `cursor.rs` desenha mão aberta e fechada com cairo e entrega como
   textura ao GTK, com o nome de reserva. gui 90 testes. Pedido de doação conferido no app
   instalado: aparece na primeira abertura e grava `doacao_vista=sim`.
+
+## 19/12/2026 — porte do branch Windows 79ecde8 (Linux principal)
+
+- @log pré-condições: main limpa em `1ad77b6`; tag `pre-porte-79ecde8`; branch
+  `porte-windows-79ecde8`. Kit do zip em `/tmp/opencode/zip-cps/CountPDFSimple-teste-79ecde8`
+  (SHA256SUMS 13/13 OK; `.cpsvoz` 7/7 conferem com `manifesto.rs`).
+- @log commit `5a560d0` importa a árvore do commit `79ecde8` (fonte) sem mudanças: 7 crates
+  (novo `voz`), manual mdBook, empacotamento, CI, voz interna, Pix, suporte Windows.
+- @log commit `10ce3ec` reaplica o fix da main `2a4cf2e` (isolamento X11 em sessão Wayland) no
+  `crates/gui/src/main.rs`, guardado por `cfg(target_os = "linux")`, com o teste original;
+  renumerado como `EP-CPS-61` para não colidir com o `EP-CPS-24` do branch (detecção de JS).
+- @log preservação Windows: 38 arquivos Windows/CI/empacotamento têm SHA-256 conferido contra o
+  zip (manifesto em `/tmp/opencode/windows-preservado.sha256`); nenhum foi editado.
+- @log dependências novas (`miniz_oxide`, `adler2`, `sha2`/`digest`/`block-buffer` etc.) baixadas
+  do crates.io com `cargo fetch --locked`; `cargo test --workspace --locked` passou (23 alvos,
+  0 falhas; GUI 112 testes, render 50 no Linux, voz 36). O relatório de auditoria de 12/12 antecede a
+  cadeia `sha2` da voz: repetir `cargo audit`/`cargo deny` na integração.
+- @log documentação atualizada em conjunto: `session_state`, `error_patterns` (EP-60/61 e quebra
+  de linha), `contracts` (C-12 voz interna, C-13 Pix), `radar` (R-59/R-60), `project_index`,
+  manual de arquitetura (32 pendentes, `voz`, `--stdio`) e README (Linux como principal).
+
+## 19/12/2026 — teste do Flatpak no host (bundle 79ecde8) e Wayland/X11
+
+- @log bundle `countpdfsimple-0.1.0-x86_64.flatpak` do kit instalado em instalação Flatpak
+  isolada (`FLATPAK_USER_DIR=/tmp/opencode/flatpak-user`; instalação real e `~/.local` intactos).
+  Runtime GNOME 51 do sistema; metadados sem rede e sem `--filesystem`, sockets
+  wayland/x11/pulseaudio + fallback-x11, devices dri.
+- @log abriu `amostra-flatpak.pdf` (cópia do manual Speex, 65 páginas) com override somente
+  leitura do arquivo; telemetria local registrou `documento_aberto` (439545 B, 65 p,
+  317 ms) e 4 `tile_chegou`; `cps-render --socket 3` rodou em `/app/libexec/countpdfsimple/`.
+  Deixado aberto na sessão para teste do usuário; `CPS_SEM_DOACAO=1` na abertura.
+  1ª tentativa com `/usr/share/doc/...` falhou só porque `/usr` é reservado pelo Flatpak.
+- @log **Wayland preferido, X11 só fallback (medido no sandbox):** sessão Wayland →
+  `WAYLAND_DISPLAY=wayland-1`, `DISPLAY` vazio, `/tmp/.X11-unix` vazio; env sem
+  `WAYLAND_DISPLAY` → `DISPLAY=:0`, `/tmp/.X11-unix/X0`. O manifesto usa
+  `--socket=wayland` + `--socket=fallback-x11`; o fix `EP-CPS-61` da branch é defesa em
+  profundidade (o bundle do kit é anterior a ele).
+- @log **voz:** dentro do Flatpak não há `/usr/bin/speech-dispatcher` nem socket; `Config`
+  usa `usa_sistema = !interna_sempre && !flatpak`, então a voz interna (base pt/en, extras
+  `.cpsvoz` manuais) é usada diretamente. No Linux nativo as duas camadas valem: tenta
+  speech-dispatcher e cai na interna se falhar. Documentação atualizada em dois commits
+  incrementais (`6a4583a` voz; este commit Wayland/X11/Flatpak).
+- @log pendente: recompilar o Flatpak a partir da branch portada (requer `org.gnome.Sdk//51`,
+  poppler/espeak); o bundle testado é o do kit 79ecde8. R-61 registrado no radar.
+
+## 19/12/2026 — pacote Arch (pkgrel 2) e documento fix-display
+
+- @log `empacotamento/arch/PKGBUILD`: `pkgrel 2`; `gst-plugins-good` movido de optdepends para
+  **depends** (áudio da voz interna obrigatório no pacote); `speech-dispatcher`/`espeak-ng`
+  continuam opcionais; `.SRCINFO` regenerado com `makepkg --printsrcinfo` (commit `da4e8a4`).
+- @log build seguro em diretório temporário (`/tmp/opencode/cps-arch-build`), com a mesma
+  substituição de fonte do `scripts/pacote/testar-arch.sh` apontando para o commit local
+  `da4e8a4`; `makepkg` passou em `check()`: protocolo 25, transporte 19, confinamento 12, voz
+  37+1+12. `gdb-add-index` reclamou da falta de debuginfo (normal).
+- @log artefato: `dist/countpdfsimple-0.1.0-2-x86_64.pkg.tar.zst` (1,7 MiB; 4,18 MiB instalado;
+  SHA-256 `75a4156701029333267e45943c0a9bbc7a2462a95e498734ae5fba4adc86caa9`). Revisão: 237
+  arquivos (182 vozes), sem `icon-theme.cache`/`mimeinfo.cache`/`intent.cache`; `cps` com
+  `/usr/lib/countpdfsimple` e `CPS_PERMITIR_X11`; `.desktop` com `/usr/bin/cps`; `cps-voz` só
+  libc/libgcc/libm; `fumaca.py` pt/en ok.
+- @log pacote NÃO instalado neste host (o app em uso é a instalação manual em `~/.local`).
+  Para instalar: remover a manual antes e `sudo pacman -U dist/countpdfsimple-0.1.0-2-x86_64.pkg.tar.zst`.
+  PKGBUILD ainda aponta a tag upstream `v0.1.0` (R-62); o build local usa override de commit.
+- @log documento em `~/Downloads/fix-display.md` com as correções fora do branch do kit.
