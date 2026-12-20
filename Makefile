@@ -12,7 +12,7 @@ RSVG ?= rsvg-convert
 # PNG em tamanhos fixos + SVG funciona igual em KDE, GNOME, COSMIC e outros.
 ICONE_TAMANHOS := 16 22 24 32 48 64 128 256 512
 ICONE := org.countpdfsimple.CPS
-# Voz interna do Linux (camada 2, docs/opencode/plano-voz-camada2.md). Com VOZ=1 o install também
+# Voz interna do Linux (docs/seguranca.md, seção 2.7). Com VOZ=1 o install também
 # compila o cps-voz (precisa do motor de scripts/voz/construir-espeak.sh) e instala a base da voz
 # (núcleo + pt + en, de scripts/voz/empacotar-idiomas.sh); `make voz` gera os dois. Sem VOZ=1
 # fica como antes: só a voz do sistema (speech-dispatcher).

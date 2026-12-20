@@ -3,7 +3,7 @@
 ; Gerado por scripts\windows\gerar-instalador.ps1, que monta a pasta do programa
 ; (montar-pacote.sh), compila este script e grava os hashes SHA-384 e SHA3-512.
 ;
-; Decisões (docs/opencode/windows-plano.md, modelo de ameaça):
+; Decisões (docs/seguranca.md, seção 2.8):
 ; - Instala por máquina em Program Files e não deixa escolher outra pasta: lá só
 ;   administradores escrevem, e o leitor avisa se a própria pasta for alterável.
 ; - Não muda permissão nenhuma: Program Files já dá leitura ao renderizador isolado

@@ -47,14 +47,13 @@ artefato por 14 dias, para testar antes de uma tag.
 - Sem `continue-on-error` e sem `|| true` em testes de segurança. Os passos usam `!cancelled()` só
   para que todos os portões rodem e apareçam no relatório; qualquer falha deixa o job vermelho.
 - Os containers rodam **sem** `--security-opt seccomp=unconfined`: o filtro padrão do Docker não
-  atrapalha o confinamento (EP-CPS-27).
+  atrapalha o confinamento.
 
 ## Estado atual
 
 Todos os jobs devem ficar verdes. A falha conhecida do Ubuntu 24.04 (detecção de JavaScript com o
-poppler 24.02, EP-CPS-24) foi resolvida com detecção própria no renderizador, sem alterar o teste.
-O resultado completo, job a job, está no relatório do CI (veja [Documentação de
-engenharia](../apendices/engenharia.md#relatórios)).
+poppler 24.02) foi resolvida com detecção própria no renderizador, sem alterar o teste.
+O resultado de cada execução fica na aba **Actions** do repositório.
 
 ## Rodar localmente o que o CI roda
 

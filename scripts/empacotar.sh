@@ -6,7 +6,7 @@
 # Uso: scripts/empacotar.sh [versão]   (padrão: versão do Cargo.toml do gui)
 #
 # O binário é dinâmico (GTK 4, libadwaita, poppler-glib, glibc do sistema de compilação): compile
-# na distro mais antiga que deve ser suportada. Não inclui icon-theme.cache (CI-HANDOFF).
+# na distro mais antiga que deve ser suportada. Não inclui icon-theme.cache.
 #
 # Os dois levam a voz interna (cps-voz + base com pt e en; plano-voz-camada2.md, seção 4.4):
 # o motor é compilado se ainda não estiver em target/espeak-ng (precisa de git e cmake) e a base

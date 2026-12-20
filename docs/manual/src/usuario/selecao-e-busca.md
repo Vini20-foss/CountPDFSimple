@@ -41,7 +41,7 @@ tela Orca (veja [No Linux](#no-linux), logo abaixo).
   disponível**.
 
 A janela do leitor em si ainda não é lida pelo Narrador ou por outros leitores de tela: o GTK no
-Windows não expõe a interface para eles (R-56).
+Windows não expõe a interface para eles.
 
 ### No Linux
 

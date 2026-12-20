@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Gera a base da voz interna e os pacotes de idioma (.cpsvoz) a partir do motor compilado por
-# scripts/voz/construir-espeak.sh. Plano: docs/opencode/plano-voz-camada2.md (seção 4).
+# scripts/voz/construir-espeak.sh. Visão geral: docs/seguranca.md, seção 2.5.
 #
 # Uso: scripts/voz/empacotar-idiomas.sh [espeak-ng-data] [saída]
 #   padrão: target/espeak-ng/espeak-ng-data → target/voz-pacotes

@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Compila o motor espeak-ng da voz própria do Linux (camada 2): estático, sem fila assíncrona
 # (thread), sem saída de áudio (libpcaudio/PulseAudio), sem MBROLA/Klatt/speech-player/sonic.
-# Plano e medições: docs/opencode/plano-voz-camada2.md.
+# Visão geral: docs/seguranca.md, seção 2.7.
 #
 # Uso: scripts/voz/construir-espeak.sh [pasta-de-saída]   (padrão: target/espeak-ng)
 # Saída: <pasta>/lib/{libespeak-ng.a,libucd.a,libspeechPlayer.a}, <pasta>/include,
