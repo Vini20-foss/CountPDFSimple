@@ -61,6 +61,20 @@ fn iniciar_confinado() -> (transporte::Canal, Processo) {
     (gui, filho)
 }
 
+/// Código com que o renderizador terminou (ex.: 0xC0000005 = acesso inválido).
+fn codigo_de_saida(filho: &Processo) -> u32 {
+    use std::os::windows::io::AsRawHandle;
+    use windows_sys::Win32::System::Threading::{GetExitCodeProcess, WaitForSingleObject};
+    let h = filho.as_handle().as_raw_handle();
+    let mut codigo = 0;
+    // SAFETY: handle do processo que este teste criou.
+    unsafe {
+        WaitForSingleObject(h, 5000);
+        GetExitCodeProcess(h, &mut codigo);
+    }
+    codigo
+}
+
 fn trocar(
     canal: &transporte::Canal,
     filho: &Processo,
@@ -71,7 +85,12 @@ fn trocar(
     let quadro = protocolo::codificar_pedido(id, pedido).expect("codificar");
     canal.enviar(&quadro, anexo).expect("enviar");
     let mut buf = vec![0u8; protocolo::CABECALHO_LEN + protocolo::MAX_MENSAGEM];
-    let (n, numero) = canal.receber(&mut buf).expect("receber");
+    let (n, numero) = canal.receber(&mut buf).unwrap_or_else(|e| {
+        panic!(
+            "o renderizador morreu ({e}), saída 0x{:08X}",
+            codigo_de_saida(filho)
+        )
+    });
     let secao = numero.map(|v| transporte::puxar_de(filho.as_handle(), v).expect("puxar seção"));
     let (id_resposta, resposta) = protocolo::decodificar_resposta(&buf[..n]).expect("decodificar");
     assert_eq!(id_resposta, id);
@@ -296,4 +315,202 @@ fn senha_fora_do_latin1_abre_ou_e_recusada_sem_derrubar() {
         }
     );
     assert_eq!(abrir_dado("senha-aes128.pdf", Some("çã")), PEDE_SENHA);
+}
+
+// --- Restos da senha na memória do renderizador -------------------------------------------------
+
+/// Conta cada agulha na memória do renderizador, como faria outro processo do usuário. Fica de fora
+/// só o que nunca pode ter a senha: páginas de DLL e de arquivo mapeado que ninguém escreve.
+fn ocorrencias(filho: &Processo, agulhas: &[&[u8]]) -> Vec<usize> {
+    use std::io::BufRead;
+    use std::os::windows::io::AsRawHandle;
+    use windows_sys::Win32::System::Diagnostics::Debug::ReadProcessMemory;
+    use windows_sys::Win32::System::Memory::{
+        MEM_COMMIT, MEM_PRIVATE, MEMORY_BASIC_INFORMATION, PAGE_GUARD, PAGE_NOACCESS,
+        PAGE_READWRITE, VirtualQueryEx,
+    };
+
+    let processo = filho.as_handle().as_raw_handle();
+    let mut endereco = 0usize;
+    let (mut total, mut lidos) = (vec![0; agulhas.len()], 0usize);
+    loop {
+        // SAFETY: estrutura C só com inteiros e ponteiros; zero é um valor válido.
+        let mut info: MEMORY_BASIC_INFORMATION = unsafe { std::mem::zeroed() };
+        // SAFETY: consulta sobre um processo que este teste criou; `info` tem o tamanho informado.
+        let n = unsafe {
+            VirtualQueryEx(
+                processo,
+                endereco as *const _,
+                &mut info,
+                size_of::<MEMORY_BASIC_INFORMATION>(),
+            )
+        };
+        if n == 0 {
+            break;
+        }
+        let base = info.BaseAddress as usize;
+        if info.State == MEM_COMMIT
+            && info.Protect & (PAGE_GUARD | PAGE_NOACCESS) == 0
+            && (info.Type == MEM_PRIVATE || info.Protect & PAGE_READWRITE != 0)
+        {
+            let mut bytes = vec![0u8; info.RegionSize];
+            let mut lido = 0usize;
+            // SAFETY: `bytes` tem `RegionSize` bytes; a leitura não altera o outro processo.
+            let ok = unsafe {
+                ReadProcessMemory(
+                    processo,
+                    info.BaseAddress,
+                    bytes.as_mut_ptr().cast(),
+                    bytes.len(),
+                    &mut lido,
+                )
+            };
+            if ok != 0 {
+                lidos += lido;
+                for (agulha, n) in agulhas.iter().zip(&mut total) {
+                    // `skip_until` usa a busca já otimizada da std; `windows` em debug leva minutos.
+                    let mut resto = &bytes[..lido];
+                    while !resto.is_empty() {
+                        let antes = resto;
+                        let pulou = resto.skip_until(agulha[0]).expect("memória");
+                        *n += usize::from(antes[pulou - 1..].starts_with(agulha));
+                    }
+                }
+            }
+        }
+        endereco = base + info.RegionSize;
+    }
+    assert!(lidos > 1024 * 1024, "varredura leu só {lidos} bytes");
+    total
+}
+
+/// Depois de responder ao `Abrir`, o renderizador não tem mais a senha em lugar nenhum: nem a que
+/// abriu, nem uma errada, nem a de usuário que o poppler recupera a partir da de dono. Vale com o
+/// poppler oficial, que não zera os próprios buffers (`plataforma::limpar_pilha`).
+#[test]
+fn senha_nao_fica_na_memoria_do_renderizador() {
+    // Passa dos 15 bytes que cabem dentro do `std::string`, então vai também para o heap. O heap
+    // reusa o começo de um bloco liberado: procura-se também um trecho do meio.
+    const LONGA: &str = "frase-longa-que-passa-dos-quinze-bytes-0987654321";
+    const MEIO: &[u8] = b"passa-dos-quinze-bytes";
+    // `abc123` seguida do começo do preenchimento padrão do PDF.
+    const RECUPERADA: &[u8] = b"abc123\x28\xbf\x4e\x5e";
+    let casos: [(&str, &str, bool, &[&[u8]]); 6] = [
+        (
+            "senha-aes256.pdf",
+            "señha-çÃo 9",
+            true,
+            &["señha-çÃo 9".as_bytes()],
+        ),
+        ("senha-aes256.pdf", LONGA, false, &[LONGA.as_bytes(), MEIO]),
+        ("senha-aes128.pdf", LONGA, false, &[LONGA.as_bytes(), MEIO]),
+        ("senha-rc4.pdf", LONGA, false, &[LONGA.as_bytes(), MEIO]),
+        (
+            "senha-aes128.pdf",
+            "dono-forte",
+            true,
+            &[b"dono-forte", RECUPERADA],
+        ),
+        ("senha-rc4.pdf", "abc123", true, &[RECUPERADA]),
+    ];
+    let restos: Vec<String> = std::thread::scope(|s| {
+        let tarefas = casos.map(|(nome, senha, abre, agulhas)| {
+            // Fora da thread: criar o perfil do AppContainer várias vezes ao mesmo tempo falha.
+            let (canal, mut filho) = iniciar_confinado();
+            s.spawn(move || {
+                let caminho = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+                    .join("tests/dados")
+                    .join(nome);
+                let arquivo = std::fs::File::open(&caminho).expect("abrir PDF de teste");
+                let numero = transporte::duplicar_para(
+                    filho.as_handle(),
+                    arquivo.as_handle(),
+                    transporte::ACESSO_LEITURA_ARQUIVO,
+                )
+                .expect("entregar PDF");
+                let pedido = Pedido::Abrir {
+                    senha: Some(protocolo::Senha::nova(senha.to_owned())),
+                };
+                let (r, _) = trocar(&canal, &filho, 1, &pedido, Some(numero));
+                assert_eq!(abriu(&r), abre, "{nome}: {r:?}");
+                let contagem = ocorrencias(&filho, agulhas);
+                let quadro = protocolo::codificar_pedido(9, &Pedido::Encerrar).expect("codificar");
+                let _ = canal.enviar(&quadro, None);
+                let _ = filho.wait();
+                agulhas
+                    .iter()
+                    .zip(contagem)
+                    .filter(|(_, n)| *n > 0)
+                    .map(|(a, n)| format!("{nome}: {n} de {}", String::from_utf8_lossy(a)))
+                    .collect::<Vec<_>>()
+            })
+        });
+        tarefas
+            .into_iter()
+            .flat_map(|t| t.join().expect("caso"))
+            .collect()
+    });
+    assert!(restos.is_empty(), "restos da senha: {restos:#?}");
+}
+
+/// Nenhuma thread do renderizador em serviço aceita ser desviada por outro programa da conta, seja a
+/// principal, as do carregador do Windows ou as que o poppler e a GLib criaram.
+#[test]
+fn threads_do_renderizador_ficam_fechadas_a_outros() {
+    use windows_sys::Win32::Foundation::{CloseHandle, INVALID_HANDLE_VALUE};
+    use windows_sys::Win32::System::Diagnostics::ToolHelp::{
+        CreateToolhelp32Snapshot, TH32CS_SNAPTHREAD, THREADENTRY32, Thread32First, Thread32Next,
+    };
+    use windows_sys::Win32::System::Threading::{
+        OpenThread, THREAD_SET_CONTEXT, THREAD_SUSPEND_RESUME,
+    };
+    if confinamento::instalacao::processo_elevado() {
+        eprintln!("rodando elevado: administrador abre tudo, teste sem sentido aqui");
+        return;
+    }
+    let (canal, mut filho) = iniciar_confinado();
+    let arquivo = arquivo_pdf("threads.pdf");
+    let numero = transporte::duplicar_para(
+        filho.as_handle(),
+        arquivo.as_handle(),
+        transporte::ACESSO_LEITURA_ARQUIVO,
+    )
+    .expect("entregar PDF");
+    let (r, _) = trocar(
+        &canal,
+        &filho,
+        1,
+        &Pedido::Abrir { senha: None },
+        Some(numero),
+    );
+    assert!(abriu(&r), "{r:?}");
+    let (mut vistas, mut abertas) = (0, 0);
+    // SAFETY: fotografia das threads do sistema, com o tamanho da estrutura declarado; cada handle
+    // aberto é fechado logo.
+    unsafe {
+        let foto = CreateToolhelp32Snapshot(TH32CS_SNAPTHREAD, 0);
+        assert_ne!(foto, INVALID_HANDLE_VALUE);
+        let mut t: THREADENTRY32 = std::mem::zeroed();
+        t.dwSize = size_of::<THREADENTRY32>() as u32;
+        let mut ha = Thread32First(foto, &mut t) != 0;
+        while ha {
+            if t.th32OwnerProcessID == filho.id() {
+                vistas += 1;
+                for acesso in [THREAD_SET_CONTEXT, THREAD_SUSPEND_RESUME, 0x0004_0000] {
+                    let h = OpenThread(acesso, 0, t.th32ThreadID);
+                    if !h.is_null() {
+                        abertas += 1;
+                        CloseHandle(h);
+                    }
+                }
+            }
+            ha = Thread32Next(foto, &mut t) != 0;
+        }
+        CloseHandle(foto);
+    }
+    let quadro = protocolo::codificar_pedido(9, &Pedido::Encerrar).expect("codificar");
+    let _ = canal.enviar(&quadro, None);
+    let _ = filho.wait();
+    assert!(vistas > 0, "nenhuma thread encontrada");
+    assert_eq!(abertas, 0, "acessos abertos em {vistas} threads");
 }

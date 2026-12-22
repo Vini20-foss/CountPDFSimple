@@ -128,6 +128,12 @@ administrador (ninguém consegue), mas não facilita a vida do que não tem:
 - o instalador vem com `SHA384SUMS` e `SHA3-512SUMS` para conferir o download. Ainda **não
   há assinatura de código**, então o Windows mostra o aviso do SmartScreen.
 
+O poppler e as outras bibliotecas vão **dentro do instalador**. Uma versão nova do poppler não entra
+sozinha no leitor instalado, então não pode quebrá-lo; pelo mesmo motivo, uma correção de segurança
+só chega com um instalador novo. Ao montar o pacote, `conferir-dlls.sh` avisa quais bibliotecas estão
+atrasadas. No Linux depende do pacote: `.deb`, `.tar.gz` e Arch usam o poppler do sistema, que a
+distribuição atualiza; o Flatpak leva o próprio.
+
 ### 2.9 Linux gráfico (Wayland e X11)
 
 Numa sessão Wayland, o leitor se desliga do X11 (o protocolo gráfico antigo, que permite um
@@ -143,11 +149,17 @@ par de sockets sem nome; no Windows, um pipe anônimo herdado só pelo renderiza
 - nunca vai para disco, linha de comando, variável de ambiente, telemetria, barra de status nem
   **Relatar problema**; nem as mensagens de depuração mostram a senha;
 - cada cópia que o leitor faz (campo, mensagem, buffers de envio e recepção) é **apagada com
-  zeros** assim que deixa de ser usada, e a última quando o documento fecha;
+  zeros** assim que deixa de ser usada. A janela não guarda a senha enquanto o documento está
+  aberto: **Imprimir** e **Apresentação** pedem de novo;
+- o poppler deixa as próprias cópias para trás. No Windows, enquanto a senha é usada, todo bloco de
+  memória que ele libera é zerado na hora, e a pilha é limpa no fim. No Linux a limpeza é feita
+  depois da abertura e pode deixar alguma cópia;
 - senha errada derruba o renderizador e a próxima tentativa sobe um novo, limpo; depois de cinco
   erros o leitor desiste;
 - no Linux, ao receber uma senha, a interface se marca como não depurável: outros programas do
   usuário deixam de poder ler a memória dela (e o sistema não grava `core dump` dela);
+- no Windows, a janela e o renderizador ficam fechados aos outros programas da mesma conta desde o
+  início: eles não leem nem alteram a memória, não injetam código e não controlam as threads;
 - a conversão da senha para o formato dos PDFs antigos (Latin-1) é preparada **antes** do
   confinamento (Linux) ou logo antes de abrir (Windows), sem abrir exceções nas trancas;
 - a partir do poppler 26.05, uma senha que não pode ser convertida derruba o poppler; o leitor
@@ -170,7 +182,8 @@ Em resumo, sem números que mudam a cada versão:
 - **PDFs hostis.** Dezenas de PDFs maliciosos ou corrompidos feitos para o projeto (bombas de
   compressão, recursão, links para servidores de rede, imagens com cabeçalho falso) são abertos
   pelo renderizador real; o teste exige que nenhuma conexão aconteça e que nada passe dos
-  limites.
+  limites. No Windows, milhares de variações corrompidas deles também passam pelo renderizador
+  trancado.
 - **Fuzzing.** Milhões de entradas aleatórias contra o decodificador de mensagens, o
   renderizador e o detector de JavaScript, sem travamento.
 - **Revisões e auditorias** por camadas (estática, dependências, memória, entradas hostis,
@@ -195,9 +208,10 @@ O que **não** está resolvido, dito sem rodeios:
 | Instalador do Windows sem assinatura de código | só o hash prova que o arquivo não foi trocado, e só se você o pegar da página oficial |
 | Traduções sem revisão de falante nativo | podem ter termos estranhos |
 | Ainda não abre links nem sumário | recursos futuros; links serão classificados antes de qualquer ação |
-| Cópias da senha dentro do poppler | o renderizador (confinado, sem rede) guarda cópias internas da senha enquanto o documento está aberto; elas somem quando ele encerra |
-| Senha e memória de troca (swap) | as cópias do leitor são apagadas ao fechar, mas não são travadas na RAM; o sistema pode ter levado alguma ao swap antes disso |
-| Windows: processo da interface sem trava extra | no Linux a interface fica impossível de depurar por outros programas do usuário depois de receber uma senha; no Windows, um programa com os mesmos privilégios ainda pode ler a memória dela |
+| Cópias da senha dentro do poppler (Linux) | a limpeza é o melhor esforço: o renderizador (confinado, sem rede) ainda pode guardar alguma cópia enquanto o documento está aberto; ela some quando ele encerra |
+| Senha e memória de troca (swap) | as cópias do leitor são apagadas depois do uso, mas não são travadas na RAM; o sistema pode ter levado alguma ao swap antes disso |
+| Windows: captura do teclado | outro programa da mesma conta não lê a memória do leitor, mas ainda pode registrar as teclas digitadas em qualquer janela, inclusive a senha; um administrador pode tudo |
+| Windows: instante inicial | um programa que abra o processo nas primeiras frações de segundo, antes de a proteção entrar, mantém o acesso que conseguiu |
 | Senhas fora do alfabeto latino | com poppler 26.05 ou mais novo (Windows, Flatpak, Arch) senhas com caracteres acima de U+00FF não são aceitas, por uma falha do poppler; com versões anteriores (Debian, Ubuntu) funcionam |
 | Restrições do dono (imprimir, copiar) | como em outros leitores livres, não são impostas; elas não são proteção real, porque o arquivo abre sem senha |
 

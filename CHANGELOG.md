@@ -16,11 +16,23 @@ Flatpak).
   documentos AES-256, AES-128 e RC4, inclusive senhas antigas com acentos (Latin-1). A senha só
   vai ao renderizador confinado, nunca é gravada nem registrada, e cada cópia é apagada com
   zeros depois do uso; no Linux a interface fica não depurável ao recebê-la. Novo código de erro
-  7 (senha necessária ou incorreta); o código 1 passa a significar só PDF corrompido. Impressão
-  e apresentação de um documento com senha reaproveitam a senha já digitada. Nova dependência:
+  7 (senha necessária ou incorreta); o código 1 passa a significar só PDF corrompido. A janela
+  não guarda a senha depois de abrir: Imprimir e Apresentação pedem a senha de novo na hora, e
+  ela só existe em memória enquanto a ação está em andamento. Nova dependência:
   `zeroize`. Código 8: senha com caracteres fora do alfabeto latino quando o poppler é 26.05 ou
   mais novo, que derrubaria o renderizador (falha do poppler; o leitor recusa antes). Correção do
   Windows confinado (`GetCPInfo` antes da conversão da senha) vinda do teste na VM.
+- **Senha apagada da memória, com o poppler oficial**: o poppler deixa cópias da senha para trás ao
+  abrir um PDF protegido. No Windows, o renderizador zera cada bloco de memória no momento em que
+  ele é liberado e limpa a pilha no fim. No Linux a limpeza vem depois e ainda pode sobrar alguma
+  cópia (EP-CPS-63).
+- **Windows: leitor fechado a outros programas da mesma conta.** Um programa comum não consegue
+  mais ler nem alterar a memória do leitor e do renderizador, desviar suas threads, injetar DLL por
+  gancho global, nem achar a senha no relatório de erros. Não protege de administrador nem de
+  captura de teclado.
+- **Windows: aviso de DLL atrasada.** Ao montar o pacote, `scripts/windows/conferir-dlls.sh` lista as
+  bibliotecas do instalador com versão mais nova no MSYS2. O instalador passa a levar o poppler
+  26.12.0 e outras sete bibliotecas atualizadas.
 - **Pacotes do Linux com a voz interna**: `.deb` e `.tar.gz` passam a levar o `cps-voz` e a base
   (pt e en); o `.deb` recomenda também `libgtk-4-media-gstreamer` e `gstreamer1.0-plugins-good`,
   que tocam a voz. **PKGBUILD do Arch** (`empacotamento/arch`, compila a tag com `makepkg`,
@@ -134,6 +146,18 @@ Flatpak).
 
 ### Corrigido
 
+- **Senha: cancelar fechava outro documento.** Com o pedido de senha aberto, abrir outro PDF e
+  depois cancelar fechava o PDF novo. Agora abrir outro documento encerra o pedido antigo.
+- **Windows: abrir vários PDFs ao mesmo tempo podia falhar.** Cada janela recriava o perfil de
+  isolamento do renderizador e atrapalhava as outras; agora ele só é criado se não existir
+  (EP-CPS-65).
+- **Busca em PDF malformado**: uma coordenada inválida vinda do documento podia encerrar o
+  renderizador; o achado é descartado.
+- `cargo deny` passa a analisar também as dependências do Windows, e os alvos de fuzzing
+  `decodificador` e `javascript` compilam no Windows (o `renderizador` pede `--features poppler`).
+- **Windows: executáveis sem a pasta de quem compilou.** As mensagens internas do Rust guardavam o
+  caminho das bibliotecas na pasta do usuário da máquina que gerou o instalador. O caminho é trocado
+  na compilação, e `montar-pacote.sh` recusa o pacote se algum aparecer.
 - **Linux: o leitor deixa de abrir conexão X11 numa sessão Wayland.** O GTK já escolhia o
   Wayland, mas o driver Vulkan da NVIDIA abria uma conexão com o Xwayland sozinho quando achava
   `DISPLAY`, e no X11 um cliente pode observar outro. Numa sessão Wayland o leitor tira `DISPLAY`

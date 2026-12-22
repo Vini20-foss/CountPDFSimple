@@ -187,7 +187,9 @@ powershell -ExecutionPolicy Bypass -File scripts\windows\gerar-instalador.ps1
    `target\pacote\CountPDFSimple` (prefixo `bin/lib/share/etc`), só com as DLLs que os
    executáveis importam. Antes de qualquer execução, confere com `objdump -p` que toda DLL
    importada está em `bin\` ou no System32: uma DLL faltando faria o Windows abrir uma caixa de
-   erro na tela de quem instalou. Grava `target\pacote\arquivos.sha384`.
+   erro na tela de quem instalou. Grava `target\pacote\arquivos.sha384`. Também avisa, sem parar,
+   se alguma DLL do pacote tem versão mais nova no MSYS2 (`scripts/windows/conferir-dlls.sh`): os
+   scanners de dependências só veem os crates. Com aviso, rode `pacman -Syu` e gere de novo.
 2. O Inno Setup compila `scripts\windows\instalador\CountPDFSimple.iss` com compressão LZMA2.
 3. Ao lado do instalador ficam `SHA384SUMS` e `SHA3-512SUMS`.
 
@@ -230,5 +232,6 @@ CPS_RENDER_BIN='C:\Program Files\CountPDFSimple\bin\cps-render.exe' \
 
 - O ASan cobre só os crates sem GTK/poppler. O `render` e a `gui` linkam DLLs MinGW, que não
   combinam com o runtime do ASan do MSVC.
-- O fuzz (`cargo fuzz`) no Windows exige o alvo MSVC, então também fica restrito a esses crates.
-  O alvo `renderizador` (poppler) continua no Linux.
+- O fuzz (`cargo fuzz`) no Windows exige o alvo MSVC, que não tem poppler. `cargo +nightly fuzz build`
+  compila `decodificador` e `javascript`; `renderizador` fica no Linux, com `--features poppler`.
+  Com o ASan, a pasta `bin\Hostx64\x64` do MSVC precisa estar no `PATH`.

@@ -8,6 +8,8 @@
 //! - `--sonda <caso>` — tenta uma fuga de dentro do confinamento (testes).
 
 mod geometria;
+#[cfg(windows)]
+mod liberacao;
 mod plataforma;
 mod servidor;
 #[cfg(target_os = "linux")]

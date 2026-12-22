@@ -58,7 +58,64 @@ fn abrir_com_senha(
         ));
     }
     let dados = glib::Bytes::from_owned(bytes);
-    tentar_senha(&dados, ponteiro(&c))
+    // Windows: cada bloco que o poppler libera daqui em diante é zerado na hora.
+    #[cfg(windows)]
+    let zerando = crate::liberacao::Zerando::novo();
+    let doc = tentar_senha(&dados, ponteiro(&c));
+    drop(c);
+    limpar_pilha();
+    // Linux, ou Windows em que a troca do `free` não pegou: limpa depois, no que der.
+    #[cfg(windows)]
+    if zerando.is_none() {
+        limpar_heap_livre(senha.len());
+    }
+    #[cfg(not(windows))]
+    limpar_heap_livre(senha.len());
+    doc
+}
+
+/// Pilha abaixo de quem chama que [`limpar_pilha`] sobrescreve. A derivação da chave do AES-256
+/// no poppler (`revision6Hash`) usa dois buffers de 15 KiB; o resto é folga para a profundidade.
+const PILHA_LIMPA: usize = 256 * 1024;
+
+/// Sobrescreve a pilha que o poppler acabou de usar.
+///
+/// O poppler devolve sem zerar os buffers locais em que copiou a senha (só o `revision6Hash`
+/// deixa dezenas de cópias). Depois que ele retorna, essa memória é pilha livre do nosso processo:
+/// um quadro grande no mesmo lugar a cobre com zeros, sem precisar alterar o poppler.
+#[inline(never)]
+fn limpar_pilha() {
+    let mut quadro = [std::mem::MaybeUninit::<u64>::uninit(); PILHA_LIMPA / 8];
+    for v in &mut quadro {
+        // SAFETY: referência válida e alinhada; escrita volátil, que o compilador não elimina.
+        unsafe { std::ptr::write_volatile(v.as_mut_ptr(), 0) };
+    }
+    std::hint::black_box(&quadro);
+}
+
+/// Reocupa com zeros os blocos pequenos que o poppler liberou.
+///
+/// Senha com mais de 15 bytes não cabe dentro do `std::string` e vai para o heap; o poppler libera
+/// essas cópias sem zerar. Mexer num bloco livre corromperia o heap: em vez disso, pede blocos
+/// zerados de todos os tamanhos que uma cópia pode ter, em quantidade para esgotar os livres, e
+/// devolve tudo. É o melhor esforço possível de fora do alocador, não uma garantia.
+#[allow(clippy::slow_vector_initialization)] // a escrita explícita é o objetivo (ver abaixo)
+fn limpar_heap_livre(tamanho_senha: usize) {
+    /// Total por tamanho. O poppler usa muitos blocos pequenos (nomes, dicionários), e o alocador
+    /// do Windows escolhe um livre ao acaso: com 16 KiB por tamanho ainda sobravam cópias.
+    const POR_TAMANHO: usize = 512 * 1024;
+    // Uma cópia ocupa do tamanho da senha até o dobro (crescimento do `std::string`); 160 cobre o
+    // objeto `GooString` e o buffer de 72 bytes + identificador do arquivo do `makeFileKey2`.
+    let maior = (2 * tamanho_senha + 64).max(160);
+    let mut blocos = Vec::new();
+    for tamanho in (16..=maior).step_by(16) {
+        for _ in 0..POR_TAMANHO / tamanho {
+            // Escrita explícita: `vec![0; n]` pede memória já zerada, e aqui o bloco é reusado.
+            let mut b: Vec<u8> = Vec::with_capacity(tamanho);
+            b.resize(tamanho, 0);
+            blocos.push(std::hint::black_box(b));
+        }
+    }
 }
 
 /// Se entregar `senha` ao poppler-glib é seguro.
@@ -362,6 +419,9 @@ mod windows {
     pub fn iniciar() -> io::Result<Canal> {
         confinamento::windows::verificar()
             .map_err(|e| io::Error::other(format!("renderizador sem sandbox: {e}")))?;
+        // O processo e a thread principal já nasceram fechados aos outros programas da conta; aqui
+        // ficam as threads que o carregador abriu e as que o poppler e a GLib vierem a criar.
+        confinamento::blindagem::fechar_threads();
         transporte::Canal::de_stdio()
     }
 

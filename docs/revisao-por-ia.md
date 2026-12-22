@@ -92,7 +92,16 @@ no Windows e no motor eSpeak). `crates/render/src/javascript.rs` proíbe `unsafe
     funcionando antes da chamada, e devolve o erro 8 (`ERRO_SENHA_NAO_SUPORTADA`). O conversor é
     aquecido antes do Landlock (glibc guarda o `gconv-modules.cache`) e, no Windows, com
     `GetCPInfo(28591)` (o `IsValidCodePage` do `win_iconv` falha no LPAC). Nunca entregar ao
-    poppler bytes que não sejam UTF-8 válido.
+    poppler bytes que não sejam UTF-8 válido. A GUI não guarda a senha no documento aberto: imprimir
+    e apresentar pedem de novo.
+17. **Restos da senha no renderizador:** `limpar_pilha` sempre. No Windows,
+    `crates/render/src/liberacao.rs` troca, nas tabelas de importação das DLLs do pacote, `free` e
+    `realloc` por versões que zeram o bloco, ativas só durante a abertura com senha; o poppler não é
+    alterado. No Linux, `limpar_heap_livre` depois da abertura (melhor esforço). Medido com a máquina
+    ocupada por `senha_nao_fica_na_memoria_do_renderizador`.
+18. **Processos fechados à mesma conta (Windows):** `crates/confinamento/src/blindagem.rs` troca a
+    DACL de `cps.exe` e `cps-render.exe` e de cada thread, atual e futura (retorno TLS). Fora do
+    alcance: administrador, handle aberto antes do `main` e captura global de teclado.
 
 ## 5. Como foi verificado (e como reproduzir)
 
@@ -141,7 +150,7 @@ Ordem aproximada de importância.
    Superfície pequena, mas existe.
 3. **Bibliotecas do sistema e DLLs empacotadas.** CVEs do poppler, GLib, fontconfig não são
    cobertos pelo `cargo audit`. No Windows, cerca de 80 DLLs do MSYS2 só são atualizadas quando
-   o instalador é gerado de novo.
+   o instalador é gerado de novo; `scripts/windows/conferir-dlls.sh` avisa quais estão atrasadas.
 4. **seccomp não mínimo e sem filtro de fd em `write`/`sendmsg`.** Algumas chamadas da lista não
    foram observadas em uso; um renderizador comprometido pode escrever em qualquer fd que tenha.
 5. **Metadados do sistema de arquivos.** `stat`/`access`/`readlink` não são controlados pelo
@@ -166,11 +175,9 @@ Ordem aproximada de importância.
     em GNOME/KDE Wayland ainda pouco exercitado; fontes do host dentro do Flatpak podem faltar ao
     renderizador.
 13. **Traduções** sem revisão de falante nativo.
-14. **Senha em memória fora do nosso controle:** cópias internas do poppler (`GooString`) no
-    renderizador confinado; buffers Rust não travados com `mlock` (swap); no Windows a GUI não
-    endurece a DACL do próprio processo, então outro processo do mesmo usuário pode lê-la. O
-    caminho Windows foi validado na VM com o binário instalado (renderizador confinado e
-    interface); o teste de memória com Process Explorer ainda não foi registrado.
+14. **Senha em memória fora do nosso controle:** no Linux podem sobrar cópias internas do poppler
+    (`GooString`) no renderizador confinado; buffers Rust não travados com `mlock` (swap); no Windows,
+    outro programa da mesma conta ainda pode capturar o teclado enquanto a senha é digitada.
 
 ## 7. Como trata dados sensíveis
 
@@ -184,7 +191,7 @@ Ordem aproximada de importância.
 | Preferências | arquivo texto local, até 4 KiB, chaves desconhecidas ignoradas |
 | Rede | nenhuma; idiomas de voz instalados à mão e conferidos por hash |
 | Doação Pix | QR e chave aleatória embutidos; nenhuma conexão |
-| Senha de PDF | só GUI → renderizador pelo canal privado; zerada após o uso e ao fechar; nunca registrada; até 1 024 bytes; 5 tentativas |
+| Senha de PDF | só GUI → renderizador pelo canal privado; zerada após o uso, sem cópia no documento aberto; nunca registrada; até 1 024 bytes; 5 tentativas |
 
 ## 8. Identificadores nos comentários do código
 
@@ -208,6 +215,11 @@ completos saíram do repositório (ficam no histórico do Git); o significado es
 | `EP-CPS-60` | renderizador criado em thread que termina (Linux, morte por `PDEATHSIG`) |
 | `EP-CPS-61` | cursor de mão sumia no Windows |
 | `EP-CPS-62` | GUI em Wayland abria conexão X11 |
+| `EP-CPS-63` | poppler deixa cópias da senha na pilha e no heap (invariante 17) |
+| `EP-CPS-64` | fechar o processo não fecha as threads, no Windows (invariante 18) |
+| `EP-CPS-65` | recriar o perfil do AppContainer atrapalhava outra janela que estava abrindo |
+| `EP-CPS-66` | percorrer os módulos carregados sem prender cada DLL |
+| `R-62`, `R-65` | cancelar a senha fechava outro documento; coordenada inválida na busca |
 | `R-29` | testes em Wayland real e com leitor de tela |
 | `R-35` | compatibilidade em kernels, distribuições e arquiteturas |
 | `R-36` | aviso de JavaScript ausente com poppler antigo (resolvido pelo detector próprio) |

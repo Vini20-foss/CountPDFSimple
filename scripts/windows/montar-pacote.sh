@@ -27,8 +27,14 @@ saida="$raiz/target/pacote"
 destino="$saida/CountPDFSimple"
 
 [ -d "$pre/bin" ] || { echo "rode no bash do MSYS2 UCRT64 ($pre não existe)" >&2; exit 1; }
+# O Rust grava nas mensagens de pânico o caminho de cada dependência, que fica na pasta do usuário de
+# quem compila. Aqui ele vira "cargo\..." (a última regra que casa vence). A variável codificada
+# aceita espaço no caminho e tem prioridade sobre um RUSTFLAGS do ambiente.
+perfil="$(cygpath -w "$USERPROFILE")"
+cargo_home="$(cygpath -w "${CARGO_HOME:-$USERPROFILE/.cargo}")"
 if [ "${1:-}" != "--sem-compilar" ]; then
-    cargo build --release --locked -p gui -p render
+    CARGO_ENCODED_RUSTFLAGS="--remap-path-prefix=$perfil=usuario"$'\x1f'"--remap-path-prefix=$cargo_home=cargo" \
+        cargo build --release --locked -p gui -p render
 fi
 
 rm -rf "$saida"
@@ -119,6 +125,8 @@ for p in $pacotes; do
     fi
 done
 printf '%s\n' $pacotes > "$destino/share/licenses/PACOTES-MSYS2.txt"
+# Só avisa: sem rede, ou com uma atualização recém-publicada, o pacote sai do mesmo jeito.
+bash "$raiz/scripts/windows/conferir-dlls.sh" "$destino/share/licenses/PACOTES-MSYS2.txt" || true
 
 # --- conferência estática das importações ---------------------------------------------------
 sistema="/c/Windows/System32"
@@ -134,6 +142,10 @@ while IFS= read -r -d '' f; do
     done < <(objdump -p "$f" | sed -n 's/^\s*DLL Name: //p' | tr -d '\r')
 done < <(find "$destino" -type f \( -iname '*.exe' -o -iname '*.dll' \) -print0)
 [ "$faltando" -eq 0 ] || { echo "pacote incompleto" >&2; exit 1; }
+
+# --- nada da pasta pessoal de quem compilou -------------------------------------------------
+vazou="$(LC_ALL=C grep -rlaiF -e "$perfil" -e "${perfil//\\//}" "$destino" || true)"
+[ -z "$vazou" ] || { echo "caminho da pasta do usuário dentro de: $vazou" >&2; exit 1; }
 
 # --- hashes e resumo ------------------------------------------------------------------------
 (cd "$destino" && find . -type f | LC_ALL=C sort | sed 's|^\./||' | tr '\n' '\0' |

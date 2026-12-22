@@ -45,10 +45,11 @@ ação abre um renderizador novo.
 Se o documento exige senha para abrir, aparece o diálogo **Documento protegido**. Digite a senha e
 pressione Enter (o ícone de olho mostra o que foi digitado). Senha errada: o diálogo volta, até
 cinco vezes; **Cancelar** desiste. Documentos que têm só senha de **dono** (que restringe imprimir
-ou copiar) abrem direto, sem pedir nada.
+ou copiar) abrem direto, sem pedir nada. Ao **Imprimir** ou **Apresentar** um documento protegido,
+a senha é pedida de novo na hora; ela não fica guardada enquanto o documento está aberto.
 
 A senha nunca é gravada em disco, não entra na telemetria nem no **Relatar problema**, e é apagada
-da memória quando o documento é fechado. Detalhes em
+da memória assim que deixa de ser necessária. Detalhes em
 [Segurança](https://github.com/Vini20-foss/CountPDFSimple/blob/main/docs/seguranca.md#210-senha-de-pdf).
 
 ## Doar

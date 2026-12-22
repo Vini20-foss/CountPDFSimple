@@ -17,6 +17,8 @@ mod linux;
 pub use linux::*;
 
 #[cfg(windows)]
+pub mod blindagem;
+#[cfg(windows)]
 pub mod instalacao;
 #[cfg(windows)]
 pub mod windows;

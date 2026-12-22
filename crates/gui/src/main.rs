@@ -141,9 +141,9 @@ struct Documento {
     comandos: Sender<Comando>,
     ultima_busca: Arc<AtomicU32>,
     filho: plataforma::Processo,
-    /// Senha com que o documento abriu, para a impressão (que sobe o próprio renderizador).
-    /// Zerada quando o documento fecha (`Senha` zera no `Drop`).
-    senha: Option<protocolo::Senha>,
+    /// O documento só abriu com senha. A senha em si não fica guardada aqui: Imprimir e
+    /// Apresentar sobem outro renderizador e pedem a senha de novo na hora.
+    protegido: bool,
 }
 
 /// Por que a abertura falhou.
@@ -164,6 +164,14 @@ impl From<String> for FalhaAbertura {
 /// Tentativas de senha por abertura. Não é defesa contra adivinhação (quem tem o arquivo tenta
 /// fora do leitor); só evita que um engano vire um laço de janelas.
 const MAX_TENTATIVAS_SENHA: u32 = 5;
+
+/// Ação que sobe outro renderizador confinado e por isso pede a senha de novo quando o
+/// documento aberto é protegido (a senha não fica guardada na janela).
+#[derive(Clone, Copy)]
+enum AcaoProtegida {
+    Imprimir,
+    Apresentar { paginas: u32, atual: u32 },
+}
 
 impl Drop for Documento {
     fn drop(&mut self) {
@@ -465,6 +473,8 @@ struct Tela {
     /// Número do último pedido de abertura: um resultado que chega depois de outro pedido é
     /// descartado.
     abertura: Cell<u64>,
+    /// Diálogo de senha na tela, se houver: abrir outro documento o fecha (R-62).
+    dialogo_senha: RefCell<Option<adw::AlertDialog>>,
     /// Um documento está abrindo: só um renderizador subindo por vez, para que pedidos repetidos
     /// de um PDF lento não acumulem processos até o prazo de cada um (R-55).
     abrindo: Cell<bool>,
@@ -866,12 +876,15 @@ fn iniciar(
     let (mut sock, mut filho) = plataforma::iniciar_renderizador(&bin, TIMEOUT_INICIO)?;
     // O PDF vai anexado ao `Abrir` (fd por SCM_RIGHTS no Linux, handle só de leitura no
     // Windows) e o arquivo fecha aqui no fim: o renderizador fica com a cópia dele. A senha,
-    // quando há, só sai deste processo por este canal, para o renderizador confinado.
+    // quando há, só sai deste processo por este canal, para o renderizador confinado, e é
+    // zerada aqui assim que a tentativa termina: o documento aberto guarda só se é protegido.
+    let protegido = senha.is_some();
     let pedido = Pedido::Abrir {
         senha: senha.clone(),
     };
     let aberto = sock.trocar(1, &pedido, Some(&arquivo));
     drop(pedido);
+    drop(senha);
     drop(arquivo);
     let (paginas, javascript, anexos, midia) = match aberto {
         Ok((
@@ -932,7 +945,7 @@ fn iniciar(
             comandos: tx_comandos,
             ultima_busca,
             filho,
-            senha,
+            protegido,
         },
         rx_respostas,
         trabalho,
@@ -1095,7 +1108,12 @@ impl Tela {
         }
     }
 
-    fn imprimir(&self) {
+    /// O documento aberto só abriu com senha? A senha em si não fica guardada na janela.
+    fn protegido(&self) -> bool {
+        self.doc.borrow().as_ref().is_some_and(|d| d.protegido)
+    }
+
+    fn imprimir(self: &Rc<Self>) {
         let Some(caminho) = self.caminho.borrow().clone() else {
             self.status
                 .set_text(idioma::t("Abra um PDF para imprimir."));
@@ -1106,7 +1124,16 @@ impl Tela {
             .title()
             .map(|t| t.to_string())
             .unwrap_or_default();
-        let senha = self.doc.borrow().as_ref().and_then(|d| d.senha.clone());
+        if self.protegido() {
+            self.pedir_senha_acao(caminho, titulo, AcaoProtegida::Imprimir);
+            return;
+        }
+        self.imprimir_com(caminho, titulo, None);
+    }
+
+    /// `senha` só existe em memória durante a ação (aqui, até o renderizador da impressão
+    /// abrir a sessão e ela ser zerada); o documento aberto não guarda cópia.
+    fn imprimir_com(&self, caminho: PathBuf, titulo: String, senha: Option<protocolo::Senha>) {
         match (abrir_pdf(&caminho), caminho_renderizador()) {
             (Ok((arquivo, _)), Ok(bin)) => {
                 impressao::imprimir(&self.janela, &self.status, bin, arquivo, senha, &titulo)
@@ -1118,7 +1145,7 @@ impl Tela {
     }
 
     /// Modo apresentação (tela cheia), com outro renderizador confinado, como a impressão.
-    fn apresentar(&self) {
+    fn apresentar(self: &Rc<Self>) {
         let Some(caminho) = self.caminho.borrow().clone() else {
             self.status
                 .set_text(idioma::t("Abra um PDF para apresentar."));
@@ -1135,7 +1162,26 @@ impl Tela {
             .title()
             .map(|t| t.to_string())
             .unwrap_or_default();
-        let senha = self.doc.borrow().as_ref().and_then(|d| d.senha.clone());
+        if self.protegido() {
+            self.pedir_senha_acao(
+                caminho,
+                titulo,
+                AcaoProtegida::Apresentar { paginas, atual },
+            );
+            return;
+        }
+        self.apresentar_com(caminho, titulo, paginas, atual, None);
+    }
+
+    /// `senha` vive só até a sessão da apresentação abrir; a cópia da janela não existe.
+    fn apresentar_com(
+        &self,
+        caminho: PathBuf,
+        titulo: String,
+        paginas: u32,
+        atual: u32,
+        senha: Option<protocolo::Senha>,
+    ) {
         match (abrir_pdf(&caminho), caminho_renderizador()) {
             (Ok((arquivo, _)), Ok(bin)) => apresentacao::preparar(
                 &self.janela,
@@ -1151,6 +1197,69 @@ impl Tela {
                 self.mostrar_erro(idioma::tf("Não foi possível apresentar: {}", &[&e]))
             }
         }
+    }
+
+    /// Pede a senha de novo antes de Imprimir/Apresentar um documento protegido. A senha
+    /// digitada vai só para a ação e é zerada quando ela termina; o documento aberto não
+    /// guarda cópia.
+    fn pedir_senha_acao(self: &Rc<Self>, caminho: PathBuf, titulo: String, acao: AcaoProtegida) {
+        let base = caminho
+            .file_name()
+            .map(|b| b.to_string_lossy().into_owned())
+            .unwrap_or_default();
+        let corpo = idioma::tf("“{}” é protegido por senha.", &[&base]);
+        let dialogo = adw::AlertDialog::new(Some(idioma::t("Documento protegido")), Some(&corpo));
+        let entrada = gtk::PasswordEntry::new();
+        entrada.set_show_peek_icon(true);
+        entrada.set_activates_default(true);
+        entrada.set_property("placeholder-text", idioma::t("Senha"));
+        entrada.update_property(&[gtk::accessible::Property::Label(idioma::t(
+            "Senha do documento",
+        ))]);
+        dialogo.set_extra_child(Some(&entrada));
+        dialogo.add_response("cancelar", idioma::t("Cancelar"));
+        let rotulo = match acao {
+            AcaoProtegida::Imprimir => idioma::t("Imprimir"),
+            AcaoProtegida::Apresentar { .. } => idioma::t("Apresentar"),
+        };
+        dialogo.add_response("confirmar", rotulo);
+        dialogo.set_response_appearance("confirmar", adw::ResponseAppearance::Suggested);
+        dialogo.set_default_response(Some("confirmar"));
+        dialogo.set_close_response("cancelar");
+        dialogo.set_focus(Some(&entrada));
+        let tela = self.clone();
+        let campo = entrada.clone();
+        let pedido = self.abertura.get();
+        *self.dialogo_senha.borrow_mut() = Some(dialogo.clone());
+        dialogo.connect_response(None, move |_, resposta| {
+            let senha = senha_do_campo(&campo);
+            campo.set_text("");
+            if tela.abertura.get() != pedido {
+                return;
+            }
+            tela.dialogo_senha.take();
+            if resposta != "confirmar" {
+                drop(senha);
+                return;
+            }
+            #[cfg(target_os = "linux")]
+            plataforma::proteger_memoria();
+            match acao {
+                AcaoProtegida::Imprimir => {
+                    tela.imprimir_com(caminho.clone(), titulo.clone(), Some(senha));
+                }
+                AcaoProtegida::Apresentar { paginas, atual } => {
+                    tela.apresentar_com(
+                        caminho.clone(),
+                        titulo.clone(),
+                        paginas,
+                        atual,
+                        Some(senha),
+                    );
+                }
+            }
+        });
+        dialogo.present(Some(&self.janela));
     }
 
     fn paginas(&self) -> u32 {
@@ -2118,6 +2227,12 @@ impl Tela {
         let pedido = self.abertura.get().wrapping_add(1);
         self.abertura.set(pedido);
         self.abrindo.set(true);
+        // Um pedido de senha de outro documento perdeu o sentido. Fechar responde "cancelar", e a
+        // resposta vê que `abertura` mudou e não mexe no documento novo.
+        let antigo = self.dialogo_senha.take();
+        if let Some(antigo) = antigo {
+            antigo.close();
+        }
         self.status.set_text(idioma::t("Abrindo o documento…"));
         // Logo depois de instalar ou atualizar, o Windows verifica os arquivos novos do leitor e a
         // primeira abertura leva alguns segundos (EP-CPS-51). Passado `AVISO_DEMORA`, a barra
@@ -2295,9 +2410,15 @@ impl Tela {
         dialogo.set_focus(Some(&entrada));
         let tela = self.clone();
         let campo = entrada.clone();
+        let pedido = self.abertura.get();
+        *self.dialogo_senha.borrow_mut() = Some(dialogo.clone());
         dialogo.connect_response(None, move |_, resposta| {
             let senha = senha_do_campo(&campo);
             campo.set_text("");
+            if tela.abertura.get() != pedido {
+                return;
+            }
+            tela.dialogo_senha.take();
             if resposta != "abrir" {
                 drop(senha);
                 tela.falhar_abertura(idioma::t("documento protegido por senha").into());
@@ -2855,6 +2976,7 @@ fn montar(app: &adw::Application, sombra: telemetria::Telemetria) -> Rc<Tela> {
         paginas_buscadas: Cell::new(0),
         geracao: Cell::new(0),
         abertura: Cell::new(0),
+        dialogo_senha: RefCell::new(None),
         abrindo: Cell::new(false),
         proximo_id: Cell::new(0),
     });
@@ -3603,11 +3725,6 @@ fn garantir_tela(app: &adw::Application, sombra: &telemetria::Telemetria) -> Rc<
     })
 }
 
-/// Caracteres do documento mostrados na barra de status ao selecionar texto.
-const MAX_PREVIA: usize = 48;
-/// Acentos combinantes seguidos que a prévia aceita sobre uma mesma letra.
-const MAX_COMBINANTES: usize = 3;
-
 /// Copia a senha do campo direto para uma [`protocolo::Senha`].
 ///
 /// `EditableExt::text()` faria uma cópia intermediária (um `GString` liberado sem zerar); aqui
@@ -3629,6 +3746,11 @@ fn senha_do_campo(campo: &gtk::PasswordEntry) -> protocolo::Senha {
     s.push_str(std::str::from_utf8(bytes).unwrap_or_default());
     protocolo::Senha::nova(s)
 }
+
+/// Caracteres do documento mostrados na barra de status ao selecionar texto.
+const MAX_PREVIA: usize = 48;
+/// Acentos combinantes seguidos que a prévia aceita sobre uma mesma letra.
+const MAX_COMBINANTES: usize = 3;
 
 /// Prévia do texto do documento para mostrar na janela (que não é confinada e desenha com
 /// Pango/HarfBuzz): só os primeiros caracteres, quebras de linha viram espaço, sem caracteres de
@@ -3723,6 +3845,11 @@ fn main() {
     // System32, e nenhuma variável do usuário mudando de onde o GTK carrega módulos.
     #[cfg(windows)]
     let falha_dll = confinamento::instalacao::restringir_busca_de_dll().err();
+    // Fecha a memória do leitor aos outros programas da conta e barra DLL injetada por gancho.
+    #[cfg(windows)]
+    for falha in confinamento::blindagem::blindar_processo_atual() {
+        eprintln!("cps: proteção indisponível neste Windows: {falha}");
+    }
     #[cfg(windows)]
     instalacao::limpar_ambiente();
     #[cfg(windows)]

@@ -545,6 +545,21 @@ mod tests {
     use super::*;
 
     #[test]
+    fn senha_vai_no_quadro_e_nunca_no_debug() {
+        let s = Senha::nova("segredo-ção".to_owned());
+        assert_eq!(s.como_str(), "segredo-ção");
+        assert_eq!(s.len(), 13);
+        assert!(!s.is_empty() && Senha::nova(String::new()).is_empty());
+        let texto = format!("{s:?}");
+        assert!(!texto.is_empty() && !texto.contains("segredo"), "{texto}");
+        let pedido = Pedido::Abrir { senha: Some(s) };
+        assert!(!format!("{pedido:?}").contains("segredo"));
+        let quadro = codificar_pedido(7, &pedido).expect("codificar");
+        let (id, volta) = decodificar_pedido(&quadro).expect("decodificar");
+        assert_eq!((id, &volta), (7, &pedido));
+    }
+
+    #[test]
     fn limites_coerentes() {
         // Avaliado em tempo de compilação: os limites não podem se contradizer.
         const {

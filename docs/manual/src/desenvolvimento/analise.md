@@ -21,7 +21,8 @@ Alvos em `fuzz/fuzz_targets/`:
 | Alvo | Entrada |
 |---|---|
 | `decodificador` | bytes arbitrários no decodificador do protocolo |
-| `renderizador` | PDFs arbitrários no renderizador |
+| `javascript` | bytes arbitrários no detector de JavaScript |
+| `renderizador` | PDFs arbitrários no renderizador; precisa do poppler: `--features poppler`, só no Linux |
 
 ```bash
 cargo +nightly fuzz run -s none decodificador -- -max_total_time=600

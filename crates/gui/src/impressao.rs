@@ -109,6 +109,14 @@ impl Sessao {
                 let _ = filho.kill();
                 let _ = filho.wait();
                 Err(match outro {
+                    Ok((Resposta::Erro { codigo }, _)) if codigo == protocolo::ERRO_SENHA => {
+                        t("senha incorreta").to_string()
+                    }
+                    Ok((Resposta::Erro { codigo }, _))
+                        if codigo == protocolo::ERRO_SENHA_NAO_SUPORTADA =>
+                    {
+                        t("senha com caracteres não suportados").to_string()
+                    }
                     Ok((Resposta::Erro { codigo }, _)) => {
                         format!("documento recusado (código {codigo})")
                     }
@@ -258,7 +266,8 @@ enum Trabalho {
 struct Trabalhador {
     bin: PathBuf,
     arquivo: File,
-    /// Senha do documento, a mesma com que a janela o abriu; zerada quando a impressão fecha.
+    /// Senha digitada para esta impressão (o documento aberto não guarda cópia); zerada
+    /// quando a sessão de impressão fecha.
     senha: Option<protocolo::Senha>,
     sessao: Option<Sessao>,
     reinicios: u32,

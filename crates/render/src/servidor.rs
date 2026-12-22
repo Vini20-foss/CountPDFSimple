@@ -49,6 +49,28 @@ fn erro(sock: &Canal, id: u32, codigo: u16) -> io::Result<()> {
     responder(sock, id, &Resposta::Erro { codigo }, None)
 }
 
+/// Retângulo de um achado, dentro da página e com origem no topo-esquerdo (igual ao Cairo e à
+/// seleção); `poppler_page_find_text` devolve y com origem na base. `None` se o documento levou o
+/// poppler a uma coordenada que não é número: `clamp` entra em pânico com limite NaN (R-65).
+fn achado_na_pagina(
+    [x1, y1, x2, y2]: [f64; 4],
+    largura_pt: f64,
+    altura_pt: f64,
+) -> Option<RetanguloPt> {
+    if [x1, y1, x2, y2].iter().any(|v| v.is_nan()) {
+        return None;
+    }
+    let (topo, base) = (altura_pt - y2, altura_pt - y1);
+    let x1 = x1.clamp(0.0, largura_pt);
+    let y1 = topo.clamp(0.0, altura_pt);
+    Some(RetanguloPt {
+        x1,
+        y1,
+        x2: x2.clamp(x1, largura_pt),
+        y2: base.clamp(y1, altura_pt),
+    })
+}
+
 fn interrompido(e: &io::Error) -> bool {
     e.kind() == io::ErrorKind::Interrupted
 }
@@ -450,13 +472,11 @@ pub fn servir(sock: Canal) -> io::Result<()> {
                 let total = (encontrados.len() as u32).min(protocolo::MAX_PAGINAS);
                 let mut retangulos = Vec::with_capacity(encontrados.len().min(MAX_ACHADOS_PAGINA));
                 for r in encontrados.into_iter().take(MAX_ACHADOS_PAGINA) {
-                    // poppler_page_find_text devolve y com origem na base da página;
-                    // convertemos para origem no topo-esquerdo (igual ao Cairo e à seleção).
-                    let x1 = r.x1().clamp(0.0, largura_pt);
-                    let x2 = r.x2().clamp(x1, largura_pt);
-                    let y1 = (altura_pt - r.y2()).clamp(0.0, altura_pt);
-                    let y2 = (altura_pt - r.y1()).clamp(y1, altura_pt);
-                    retangulos.push(RetanguloPt { x1, y1, x2, y2 });
+                    retangulos.extend(achado_na_pagina(
+                        [r.x1(), r.y1(), r.x2(), r.y2()],
+                        largura_pt,
+                        altura_pt,
+                    ));
                 }
                 responder(
                     &sock,
@@ -505,6 +525,23 @@ mod tests {
                 codigo: ERRO_RESPOSTA
             }
         );
+    }
+
+    #[test]
+    fn achado_fica_na_pagina_e_coordenada_invalida_e_descartada() {
+        let r = achado_na_pagina([10.0, 20.0, 50.0, 30.0], 200.0, 100.0).expect("válido");
+        assert_eq!((r.x1, r.y1, r.x2, r.y2), (10.0, 70.0, 50.0, 80.0));
+        let inf = f64::INFINITY;
+        let r = achado_na_pagina([-inf, -inf, inf, inf], 200.0, 100.0).expect("infinito é cortado");
+        assert_eq!((r.x1, r.y1, r.x2, r.y2), (0.0, 0.0, 200.0, 100.0));
+        for i in 0..4 {
+            let mut c = [10.0, 20.0, 50.0, 30.0];
+            c[i] = f64::NAN;
+            assert!(
+                achado_na_pagina(c, 200.0, 100.0).is_none(),
+                "NaN na posição {i}"
+            );
+        }
     }
 
     #[test]

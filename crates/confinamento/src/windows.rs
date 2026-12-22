@@ -222,6 +222,9 @@ fn hresult(hr: i32, oque: &str) -> io::Result<()> {
     Ok(())
 }
 
+/// Novas tentativas de criar o perfil, com espera crescente (pouco mais de 1 s no total).
+const TENTATIVAS_PERFIL: u64 = 10;
+
 /// Cria o perfil do AppContainer na primeira vez; depois só deriva o SID. Serializado: duas
 /// criações simultâneas do mesmo perfil devolvem `E_UNEXPECTED` (visto no CI com testes em
 /// paralelo).
@@ -233,16 +236,37 @@ fn sid_do_conteiner() -> io::Result<Sid> {
     let nome = amplo(OsStr::new(NOME_CONTEINER));
     let exibicao = amplo(OsStr::new("CountPDFSimple (renderizador isolado)"));
     let mut sid: PSID = ptr::null_mut();
-    // SAFETY: strings terminadas em zero; sem capacidades (ponteiro nulo, contagem 0).
-    let hr = unsafe {
-        CreateAppContainerProfile(
-            nome.as_ptr(),
-            exibicao.as_ptr(),
-            exibicao.as_ptr(),
-            ptr::null(),
-            0,
-            &mut sid,
-        )
+    // O trinco acima só vale neste processo, e cada PDF aberto pelo Explorer é um processo. Pedir a
+    // criação de um perfil que já existe mexe no registro dele e atrapalha quem está iniciando um
+    // renderizador (EP-CPS-65): se já existe, só deriva o SID.
+    // SAFETY: nome terminado em zero; `sid` recebe um SID novo.
+    let hr = unsafe { DeriveAppContainerSidFromAppContainerName(nome.as_ptr(), &mut sid) };
+    if hr >= 0 {
+        let derivado = Sid(sid);
+        if pasta_de(&derivado).is_ok_and(|p| p.is_dir()) {
+            return Ok(derivado);
+        }
+    }
+    sid = ptr::null_mut();
+    // Primeira vez: vários ao mesmo tempo disputam a criação e recebem um erro passageiro.
+    let mut tentativas = 0;
+    let hr = loop {
+        // SAFETY: strings terminadas em zero; sem capacidades (ponteiro nulo, contagem 0).
+        let hr = unsafe {
+            CreateAppContainerProfile(
+                nome.as_ptr(),
+                exibicao.as_ptr(),
+                exibicao.as_ptr(),
+                ptr::null(),
+                0,
+                &mut sid,
+            )
+        };
+        if hr >= 0 || hr == HRESULT_JA_EXISTE || tentativas == TENTATIVAS_PERFIL {
+            break hr;
+        }
+        tentativas += 1;
+        std::thread::sleep(std::time::Duration::from_millis(20 * tentativas));
     };
     if hr == HRESULT_JA_EXISTE {
         // SAFETY: nome terminado em zero; `sid` recebe um SID novo.
@@ -256,7 +280,10 @@ fn sid_do_conteiner() -> io::Result<Sid> {
 
 /// Pasta própria do AppContainer (gravável por ele), para `TEMP` e cache de fontes.
 pub fn pasta_do_conteiner() -> io::Result<PathBuf> {
-    let sid = sid_do_conteiner()?;
+    pasta_de(&sid_do_conteiner()?)
+}
+
+fn pasta_de(sid: &Sid) -> io::Result<PathBuf> {
     let mut texto: *mut u16 = ptr::null_mut();
     // SAFETY: SID válido; `texto` recebe uma string alocada com LocalAlloc.
     if unsafe { ConvertSidToStringSidW(sid.0, &mut texto) } == 0 {
@@ -774,10 +801,19 @@ pub fn iniciar_com(mut pedido: Pedido<'_>, ajustes: Ajustes) -> io::Result<Proce
     let processo = unsafe { OwnedHandle::from_raw_handle(info.hProcess as RawHandle) };
     let thread = info.hThread;
 
-    // Ainda suspenso: entra no job antes da primeira instrução.
+    // Ainda suspenso: entra no job e fica fechado aos outros programas da conta antes da primeira
+    // instrução (ele vai ter o documento decifrado na memória).
     // SAFETY: handles válidos.
-    if unsafe { AssignProcessToJobObject(job.as_raw_handle() as HANDLE, info.hProcess) } == 0 {
-        let erro = io::Error::last_os_error();
+    let no_job =
+        unsafe { AssignProcessToJobObject(job.as_raw_handle() as HANDLE, info.hProcess) } != 0;
+    let preparado = if no_job {
+        crate::blindagem::fechar_a_outros(processo.as_handle())
+            // SAFETY: thread principal do processo recém-criado, com acesso total.
+            .and_then(|()| unsafe { crate::blindagem::fechar_thread(thread) })
+    } else {
+        Err(io::Error::last_os_error())
+    };
+    if let Err(erro) = preparado {
         // SAFETY: processo suspenso, nosso; encerrado sem nunca ter rodado.
         unsafe {
             TerminateProcess(info.hProcess, 1);
