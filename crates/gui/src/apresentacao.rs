@@ -623,12 +623,20 @@ pub fn preparar(
         .build();
 
     // O arquivo só vai para uma das duas saídas; quem começar leva.
-    // Se o diálogo fechar sem começar, o pacote (e a senha nele) cai junto e é zerado.
     let pacote = Rc::new(RefCell::new(Some((bin, arquivo, senha))));
+    // Fechar sem começar solta o arquivo e zera a senha na hora, sem depender de quando o GTK destrói o
+    // diálogo.
+    {
+        let pacote = pacote.clone();
+        dialogo.connect_closed(move |_| {
+            pacote.borrow_mut().take();
+        });
+    }
     let comecar = {
         let janela = janela.clone();
         let status = status.clone();
-        let dialogo = dialogo.clone();
+        // Fraca: o botão que guarda este fecho é filho do diálogo, e uma forte prenderia os dois.
+        let dialogo = dialogo.downgrade();
         let titulo = titulo.to_string();
         move |inicial: u32| {
             let Some((bin, arquivo, senha)) = pacote.borrow_mut().take() else {
@@ -644,7 +652,9 @@ pub fn preparar(
             if let Err(e) = preferencias::salvar(&p) {
                 status.set_text(&tf("Não foi possível guardar a preferência: {}", &[&e]));
             }
-            dialogo.close();
+            if let Some(dialogo) = dialogo.upgrade() {
+                dialogo.close();
+            }
             iniciar(
                 &janela, bin, arquivo, senha, &titulo, paginas, inicial, config,
             );

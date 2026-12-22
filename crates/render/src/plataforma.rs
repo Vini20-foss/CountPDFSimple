@@ -58,19 +58,15 @@ fn abrir_com_senha(
         ));
     }
     let dados = glib::Bytes::from_owned(bytes);
-    // Windows: cada bloco que o poppler libera daqui em diante é zerado na hora.
-    #[cfg(windows)]
+    // Cada bloco que o poppler libera daqui em diante é zerado na hora.
     let zerando = crate::liberacao::Zerando::novo();
     let doc = tentar_senha(&dados, ponteiro(&c));
     drop(c);
     limpar_pilha();
-    // Linux, ou Windows em que a troca do `free` não pegou: limpa depois, no que der.
-    #[cfg(windows)]
+    // A troca do `free` não pegou: limpa depois, no que der.
     if zerando.is_none() {
         limpar_heap_livre(senha.len());
     }
-    #[cfg(not(windows))]
-    limpar_heap_livre(senha.len());
     doc
 }
 
@@ -93,7 +89,7 @@ fn limpar_pilha() {
     std::hint::black_box(&quadro);
 }
 
-/// Reocupa com zeros os blocos pequenos que o poppler liberou.
+/// Reocupa com zeros os blocos pequenos que o poppler liberou: o plano B de `liberacao`.
 ///
 /// Senha com mais de 15 bytes não cabe dentro do `std::string` e vai para o heap; o poppler libera
 /// essas cópias sem zerar. Mexer num bloco livre corromperia o heap: em vez disso, pede blocos
@@ -186,6 +182,39 @@ pub fn preparar_conversao() -> bool {
 #[cfg(test)]
 mod testes_senha {
     use super::*;
+
+    /// Os mesmos casos de `tests/protocolo.rs`, mas dentro deste processo e sem confinar: é por aqui
+    /// que o ASan e o Valgrind veem a abertura com senha (os limites de memória do confinamento não
+    /// deixam nenhum dos dois rodar).
+    #[cfg(target_os = "linux")]
+    #[test]
+    fn abre_com_senha_neste_processo() {
+        #[cfg(not(cps_asan))]
+        let _vez = crate::liberacao::REVEZAMENTO
+            .lock()
+            .unwrap_or_else(|e| e.into_inner());
+        let pasta = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/dados");
+        for (nome, senha, abre) in [
+            ("senha-aes256.pdf", "señha-çÃo 9", true),
+            ("senha-aes128.pdf", "dono-forte", true),
+            ("senha-rc4.pdf", "abc123", true),
+            ("senha-latin1-aes128.pdf", "ção", true),
+            (
+                "senha-aes256.pdf",
+                "errada-e-longa-para-ir-ao-heap-0987654321",
+                false,
+            ),
+            ("senha-rc4.pdf", "", false),
+        ] {
+            let arquivo = std::fs::File::open(pasta.join(nome)).expect("PDF de teste");
+            let senha = protocolo::Senha::nova(senha.to_owned());
+            let (doc, _) = super::linux::abrir(arquivo.into(), Some(&senha));
+            assert_eq!(doc.is_ok(), abre, "{nome}");
+            if let Ok(doc) = doc {
+                assert_eq!(doc.n_pages(), 1, "{nome}");
+            }
+        }
+    }
 
     #[test]
     fn versoes_do_poppler() {

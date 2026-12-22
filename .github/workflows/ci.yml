@@ -91,6 +91,18 @@ jobs:
         if: ${{ !cancelled() }}
         run: cargo test --workspace --no-fail-fast --locked
 
+      # Só root lê a memória do renderizador; sem isto o teste acima se declara pulado. Nos
+      # containers falta a permissão (CAP_SYS_PTRACE).
+      - name: Senha não fica na memória
+        if: ${{ !cancelled() && !matrix.container }}
+        run: |
+          bin=$(cargo test -p render --test protocolo --no-run --locked --message-format=json \
+            | jq -r 'select(.executable != null and .target.name == "protocolo") | .executable')
+          cd crates/render
+          sudo "$bin" --nocapture senha_nao_fica 2>&1 | tee "$RUNNER_TEMP/senha.txt"
+          if grep -q PULADO "$RUNNER_TEMP/senha.txt"; then exit 1; fi
+          grep -q '1 passed' "$RUNNER_TEMP/senha.txt"
+
       - name: Sondas de fuga
         if: ${{ !cancelled() }}
         run: cargo test -p render --test sonda --locked -- --nocapture

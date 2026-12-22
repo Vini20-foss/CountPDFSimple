@@ -150,7 +150,7 @@ mod linux {
         }
     }
 
-    /// Chamado quando o usuário digita a senha de um documento: daqui em diante este processo
+    /// Chamado antes de a senha de um documento ser pedida na tela: daqui em diante este processo
     /// fica "não despejável" (`PR_SET_DUMPABLE` = 0). Outro processo do mesmo usuário deixa de
     /// poder se anexar a ele (`ptrace`) ou ler a memória por `/proc/<pid>/mem`, e uma queda não
     /// gera core dump com a senha. O próprio processo continua lendo o próprio `/proc/self`.

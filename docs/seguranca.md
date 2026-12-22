@@ -151,12 +151,14 @@ par de sockets sem nome; no Windows, um pipe anônimo herdado só pelo renderiza
 - cada cópia que o leitor faz (campo, mensagem, buffers de envio e recepção) é **apagada com
   zeros** assim que deixa de ser usada. A janela não guarda a senha enquanto o documento está
   aberto: **Imprimir** e **Apresentação** pedem de novo;
-- o poppler deixa as próprias cópias para trás. No Windows, enquanto a senha é usada, todo bloco de
-  memória que ele libera é zerado na hora, e a pilha é limpa no fim. No Linux a limpeza é feita
-  depois da abertura e pode deixar alguma cópia;
+- o poppler deixa as próprias cópias para trás. No Windows e no Linux, enquanto a senha é usada, todo
+  bloco de memória que ele libera é zerado na hora, e a pilha é limpa no fim. O poppler não é
+  alterado;
+- o campo de senha do GTK esvazia o texto sem apagar os bytes. O leitor o sobrescreve inteiro antes de
+  fechar o diálogo; no Linux, também zera o que o GTK libera enquanto o diálogo existe;
 - senha errada derruba o renderizador e a próxima tentativa sobe um novo, limpo; depois de cinco
   erros o leitor desiste;
-- no Linux, ao receber uma senha, a interface se marca como não depurável: outros programas do
+- no Linux, antes de o diálogo aparecer, a interface se marca como não depurável: outros programas do
   usuário deixam de poder ler a memória dela (e o sistema não grava `core dump` dela);
 - no Windows, a janela e o renderizador ficam fechados aos outros programas da mesma conta desde o
   início: eles não leem nem alteram a memória, não injetam código e não controlam as threads;
@@ -200,7 +202,7 @@ O que **não** está resolvido, dito sem rodeios:
 
 | Limite | O que significa na prática |
 |---|---|
-| Fuzzing sem AddressSanitizer no renderizador confinado | a campanha pega travamentos e quedas, mas não uma corrupção de memória silenciosa |
+| Fuzzing sem AddressSanitizer dentro do poppler | o sanitizer cobre o código Rust e as chamadas dele ao poppler, que vem compilado pela distribuição; uma corrupção de memória silenciosa dentro do poppler pode passar |
 | Bibliotecas do sistema (poppler, GLib, fontconfig) | falhas nelas são corrigidas pela distribuição ou por uma nova versão do instalador; o isolamento reduz o dano, não o elimina |
 | A janela usa GTK, Pango e HarfBuzz sem isolamento | o texto do documento chega a eles (busca, seleção, área de transferência); é pouco, mas existe |
 | O renderizador ainda vê metadados de arquivos | um renderizador tomado descobre se um caminho existe e seu tamanho, mas não lê o conteúdo e não tem rede para enviar |
@@ -208,7 +210,9 @@ O que **não** está resolvido, dito sem rodeios:
 | Instalador do Windows sem assinatura de código | só o hash prova que o arquivo não foi trocado, e só se você o pegar da página oficial |
 | Traduções sem revisão de falante nativo | podem ter termos estranhos |
 | Ainda não abre links nem sumário | recursos futuros; links serão classificados antes de qualquer ação |
-| Cópias da senha dentro do poppler (Linux) | a limpeza é o melhor esforço: o renderizador (confinado, sem rede) ainda pode guardar alguma cópia enquanto o documento está aberto; ela some quando ele encerra |
+| Senha à mostra (ícone de olho) no Linux | no Wayland, o GTK envia o texto visível ao compositor, para o teclado virtual ou método de entrada; a memória desses programas está fora do alcance do leitor |
+| Linux com outro alocador de memória (`LD_PRELOAD`) | o leitor funciona, mas a limpeza pode não ser completa: com o jemalloc, sobraram cópias de uma senha longa no renderizador |
+| Senha durante a impressão | fica na memória da janela enquanto a pré-visualização ou a impressão estiver aberta, para religar o renderizador se ele cair; some ao fechar |
 | Senha e memória de troca (swap) | as cópias do leitor são apagadas depois do uso, mas não são travadas na RAM; o sistema pode ter levado alguma ao swap antes disso |
 | Windows: captura do teclado | outro programa da mesma conta não lê a memória do leitor, mas ainda pode registrar as teclas digitadas em qualquer janela, inclusive a senha; um administrador pode tudo |
 | Windows: instante inicial | um programa que abra o processo nas primeiras frações de segundo, antes de a proteção entrar, mantém o acesso que conseguiu |

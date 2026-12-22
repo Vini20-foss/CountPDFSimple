@@ -84,7 +84,7 @@ no Windows e no motor eSpeak). `crates/render/src/javascript.rs` proíbe `unsafe
     decodificar, cópia em C feita por nós e zerada, cópia do quadro no transporte do Windows
     zerada. A GUI lê o `PasswordEntry` sem passar por `GString` e limpa o campo. Senha nunca em
     status, telemetria, relato, argv, env ou disco. Erro 7 (`ERRO_SENHA`) só para
-    `poppler::Error::Encrypted`. Linux: `PR_SET_DUMPABLE=0` na GUI ao receber senha. Com senha o
+    `poppler::Error::Encrypted`. Linux: `PR_SET_DUMPABLE=0` na GUI antes de abrir o diálogo. Com senha o
     renderizador abre pela memória com `new_from_stream` (as versões `from_fd` e `from_bytes` do
     poppler-glib têm falhas no segundo intento de senha). Do poppler 26.05 em diante,
     `poppler_password_to_latin1` faz `std::string{nullptr}` quando o `g_convert` falha (exceção
@@ -94,11 +94,17 @@ no Windows e no motor eSpeak). `crates/render/src/javascript.rs` proíbe `unsafe
     `GetCPInfo(28591)` (o `IsValidCodePage` do `win_iconv` falha no LPAC). Nunca entregar ao
     poppler bytes que não sejam UTF-8 válido. A GUI não guarda a senha no documento aberto: imprimir
     e apresentar pedem de novo.
-17. **Restos da senha no renderizador:** `limpar_pilha` sempre. No Windows,
-    `crates/render/src/liberacao.rs` troca, nas tabelas de importação das DLLs do pacote, `free` e
-    `realloc` por versões que zeram o bloco, ativas só durante a abertura com senha; o poppler não é
-    alterado. No Linux, `limpar_heap_livre` depois da abertura (melhor esforço). Medido com a máquina
-    ocupada por `senha_nao_fica_na_memoria_do_renderizador`.
+17. **Restos da senha:** `free` e `realloc` trocados por versões que zeram o bloco, ativas só enquanto
+    existe um `Zerando`; o poppler não é alterado. Windows (`crates/render/src/liberacao.rs`): nas
+    tabelas de importação das DLLs do pacote. Linux (`liberacao_linux.rs`): o executável exporta os
+    símbolos (`build.rs`), que o carregador procura nele primeiro, e repassa ao próximo por
+    `RTLD_NEXT`, para não quebrar com outro alocador em `LD_PRELOAD` (com o jemalloc funciona, mas
+    sobram cópias: item 6.14). No renderizador, vale durante a
+    abertura com senha, seguida de `limpar_pilha`; `limpar_heap_livre` é o plano B se a troca não
+    valer. Na GUI do Linux, vale enquanto o diálogo existe e um segundo depois, quando também se
+    renovam os buffers da conexão Wayland. `sobrescrever_campo` cobre o buffer do GTK nos dois
+    sistemas. Medido por `senha_nao_fica_na_memoria_do_renderizador` (no Linux exige root) e, na GUI,
+    à mão no Linux (Wayland e X11).
 18. **Processos fechados à mesma conta (Windows):** `crates/confinamento/src/blindagem.rs` troca a
     DACL de `cps.exe` e `cps-render.exe` e de cada thread, atual e futura (retorno TLS). Fora do
     alcance: administrador, handle aberto antes do `main` e captura global de teclado.
@@ -112,7 +118,8 @@ no Windows e no motor eSpeak). `crates/render/src/javascript.rs` proíbe `unsafe
 | Sondas Windows (arquivos, rede, UNC/WebDAV, processos, tela, teclado, área de transferência, registro) | `cargo test -p render --test sonda_windows` (Windows) |
 | Bitmap com confinamento = bitmap sem confinamento | `cargo test -p render --test comparacao` |
 | PDFs hostis gerados (ações remotas, bombas, decodificadores, recursão) com escutas de rede | `crates/render/tests/hostil_windows.rs`, `crates/render/tests/corpus.rs` |
-| Fuzzing (decodificador, renderizador, detector de JavaScript) | `fuzz/fuzz_targets/`, `cargo fuzz run <alvo>` |
+| Fuzzing (decodificador, renderizador, detector de JavaScript) | `fuzz/fuzz_targets/`, `cargo fuzz run <alvo>`; o alvo `renderizador` pede `--features poppler` |
+| PDFs com senha corrompidos contra o renderizador confinado (Linux) | `cargo test -p render --release --test protocolo -- --ignored mutacoes` |
 | Dependências Rust | `make audit`, `make deny` |
 | `cps` não linka poppler | `make no-poppler` |
 | Pacotes (.deb, Arch, Flatpak) instalam, funcionam e saem limpos | `scripts/pacote/` |
@@ -175,9 +182,11 @@ Ordem aproximada de importância.
     em GNOME/KDE Wayland ainda pouco exercitado; fontes do host dentro do Flatpak podem faltar ao
     renderizador.
 13. **Traduções** sem revisão de falante nativo.
-14. **Senha em memória fora do nosso controle:** no Linux podem sobrar cópias internas do poppler
-    (`GooString`) no renderizador confinado; buffers Rust não travados com `mlock` (swap); no Windows,
-    outro programa da mesma conta ainda pode capturar o teclado enquanto a senha é digitada.
+14. **Senha em memória fora do nosso controle:** buffers Rust não travados com `mlock` (swap); no
+    Windows, outro programa da mesma conta ainda pode capturar o teclado enquanto a senha é digitada;
+    com jemalloc em `LD_PRELOAD` sobram cópias no renderizador, causa não investigada; no Wayland, com
+    a senha à mostra, o GTK a envia ao compositor (`set_surrounding_text`). A janela
+    do Windows recebeu `sobrescrever_campo`, mas os restos nela não foram medidos.
 
 ## 7. Como trata dados sensíveis
 
@@ -219,6 +228,8 @@ completos saíram do repositório (ficam no histórico do Git); o significado es
 | `EP-CPS-64` | fechar o processo não fecha as threads, no Windows (invariante 18) |
 | `EP-CPS-65` | recriar o perfil do AppContainer atrapalhava outra janela que estava abrindo |
 | `EP-CPS-66` | percorrer os módulos carregados sem prender cada DLL |
+| `EP-CPS-67` | o campo de senha do GTK esvazia sem apagar os bytes (invariante 17) |
+| `EP-CPS-68` | senha à mostra vai ao compositor Wayland e fica nos buffers da conexão (invariante 17) |
 | `R-62`, `R-65` | cancelar a senha fechava outro documento; coordenada inválida na busca |
 | `R-29` | testes em Wayland real e com leitor de tela |
 | `R-35` | compatibilidade em kernels, distribuições e arquiteturas |

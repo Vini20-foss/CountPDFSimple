@@ -1,6 +1,7 @@
 //! No Windows (toolchain GNU do MSYS2): embute no `cps.exe` o ícone (`dados/windows/cps.ico`) e
 //! as informações de versão que o Explorador mostra em Propriedades → Detalhes. Usa o `windres`
-//! do próprio toolchain; nenhuma dependência nova. Fora do Windows, não faz nada.
+//! do próprio toolchain; nenhuma dependência nova.
+//! No Linux: exporta do `cps` as funções de liberar memória que zeram a senha.
 
 use std::env;
 use std::path::PathBuf;
@@ -8,6 +9,13 @@ use std::process::Command;
 
 fn main() {
     println!("cargo:rerun-if-changed=build.rs");
+    println!("cargo:rustc-check-cfg=cfg(cps_asan)");
+    // As mesmas de `crates/render/build.rs`: ver `crates/render/src/liberacao_linux.rs`.
+    if env::var("CARGO_CFG_TARGET_OS").as_deref() == Ok("linux") {
+        for nome in ["free", "realloc", "free_sized", "free_aligned_sized"] {
+            println!("cargo:rustc-link-arg-bins=-Wl,--export-dynamic-symbol={nome}");
+        }
+    }
     let alvo_windows = env::var("CARGO_CFG_TARGET_OS").as_deref() == Ok("windows");
     let gnu = env::var("CARGO_CFG_TARGET_ENV").as_deref() == Ok("gnu");
     if !(alvo_windows && gnu) {

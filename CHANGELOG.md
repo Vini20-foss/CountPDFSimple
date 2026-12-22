@@ -15,7 +15,7 @@ Flatpak).
 - **PDFs com senha**: o leitor pede a senha num diálogo (até cinco tentativas) e abre
   documentos AES-256, AES-128 e RC4, inclusive senhas antigas com acentos (Latin-1). A senha só
   vai ao renderizador confinado, nunca é gravada nem registrada, e cada cópia é apagada com
-  zeros depois do uso; no Linux a interface fica não depurável ao recebê-la. Novo código de erro
+  zeros depois do uso. Novo código de erro
   7 (senha necessária ou incorreta); o código 1 passa a significar só PDF corrompido. A janela
   não guarda a senha depois de abrir: Imprimir e Apresentação pedem a senha de novo na hora, e
   ela só existe em memória enquanto a ação está em andamento. Nova dependência:
@@ -23,9 +23,11 @@ Flatpak).
   mais novo, que derrubaria o renderizador (falha do poppler; o leitor recusa antes). Correção do
   Windows confinado (`GetCPInfo` antes da conversão da senha) vinda do teste na VM.
 - **Senha apagada da memória, com o poppler oficial**: o poppler deixa cópias da senha para trás ao
-  abrir um PDF protegido. No Windows, o renderizador zera cada bloco de memória no momento em que
-  ele é liberado e limpa a pilha no fim. No Linux a limpeza vem depois e ainda pode sobrar alguma
-  cópia (EP-CPS-63).
+  abrir um PDF protegido. O renderizador, no Windows e no Linux, zera cada bloco de memória no
+  momento em que ele é liberado e limpa a pilha no fim (EP-CPS-63).
+- **Campo de senha apagado de verdade**: o GTK esvaziava o campo sem apagar os bytes; o leitor agora o
+  sobrescreve (EP-CPS-67). No Linux, a janela também zera o que o GTK libera durante o diálogo,
+  inclusive com a senha à mostra (EP-CPS-68), e fica não depurável antes da primeira tecla.
 - **Windows: leitor fechado a outros programas da mesma conta.** Um programa comum não consegue
   mais ler nem alterar a memória do leitor e do renderizador, desviar suas threads, injetar DLL por
   gancho global, nem achar a senha no relatório de erros. Não protege de administrador nem de
@@ -146,6 +148,10 @@ Flatpak).
 
 ### Corrigido
 
+- **Senha ficava na memória ao desistir da apresentação**: fechar o diálogo Apresentar sem começar
+  não soltava a senha nem o arquivo (Windows e Linux).
+- **Esc fecha os diálogos**: a janela capturava a tecla antes do diálogo, inclusive no da senha, na
+  pré-visualização de impressão e na apresentação.
 - **Senha: cancelar fechava outro documento.** Com o pedido de senha aberto, abrir outro PDF e
   depois cancelar fechava o PDF novo. Agora abrir outro documento encerra o pedido antigo.
 - **Windows: abrir vários PDFs ao mesmo tempo podia falhar.** Cada janela recriava o perfil de

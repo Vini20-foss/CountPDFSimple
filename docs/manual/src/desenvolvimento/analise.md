@@ -29,9 +29,31 @@ cargo +nightly fuzz run -s none decodificador -- -max_total_time=600
 ```
 
 Resultados até agora: decodificador com 134 milhões de execuções e renderizador com 833 mil, sem
-crash. A campanha roda com `-s none` (sem sanitizer), porque o AddressSanitizer não iniciou no
+crash. Essa campanha roda com `-s none` (sem sanitizer), porque o AddressSanitizer não iniciou no
 kernel da máquina de desenvolvimento. Ela pega pânico, SIGSEGV e travamento, mas não corrupção
-silenciosa de memória.
+silenciosa de memória. Onde o sanitizer inicia, troque por `-s address`: rodadas curtas dos três alvos
+passaram. O poppler vem compilado pela distribuição, sem instrumentação: a cobertura e o sanitizer
+enxergam o código Rust e as chamadas ao poppler, não o interior dele.
+
+PDFs com senha, corrompidos, contra o renderizador de verdade (confinado, no Linux):
+
+```bash
+CPS_MUTACOES_S=60 cargo test -p render --release --test protocolo -- --ignored --nocapture mutacoes
+```
+
+## AddressSanitizer e Valgrind (Linux)
+
+O renderizador exporta o próprio `free`, que zera a senha, e o ASan também define o dele. A opção
+`--cfg cps_asan` deixa o nosso de fora:
+
+```bash
+RUSTFLAGS="-Zsanitizer=address --cfg cps_asan" cargo +nightly test --target x86_64-unknown-linux-gnu -p protocolo -p transporte -p render --lib --bins
+```
+
+O Valgrind examina o nosso `free`, desde que não o substitua. Passe a ele
+`--soname-synonyms=somalloc=nouserintercepts` e o executável de testes do `cps-render`.
+
+O `cargo-mutants` pula funções `unsafe` e não segue `cfg_attr(path)`: não vê `liberacao_linux.rs`.
 
 ## Executor de testes pesados
 

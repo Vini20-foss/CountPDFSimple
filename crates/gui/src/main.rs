@@ -18,6 +18,9 @@ mod falha;
 mod idioma;
 mod impressao;
 mod instalacao;
+#[cfg(target_os = "linux")]
+#[path = "../../render/src/liberacao_linux.rs"]
+mod liberacao;
 mod plataforma;
 mod preferencias;
 mod relato;
@@ -1209,13 +1212,13 @@ impl Tela {
             .unwrap_or_default();
         let corpo = idioma::tf("“{}” é protegido por senha.", &[&base]);
         let dialogo = adw::AlertDialog::new(Some(idioma::t("Documento protegido")), Some(&corpo));
-        let entrada = gtk::PasswordEntry::new();
-        entrada.set_show_peek_icon(true);
-        entrada.set_activates_default(true);
-        entrada.set_property("placeholder-text", idioma::t("Senha"));
-        entrada.update_property(&[gtk::accessible::Property::Label(idioma::t(
-            "Senha do documento",
-        ))]);
+        // Antes da primeira tecla: enquanto se digita, a senha já está na memória da janela.
+        #[cfg(target_os = "linux")]
+        let zerando = {
+            plataforma::proteger_memoria();
+            Cell::new(liberacao::Zerando::novo())
+        };
+        let entrada = campo_de_senha();
         dialogo.set_extra_child(Some(&entrada));
         dialogo.add_response("cancelar", idioma::t("Cancelar"));
         let rotulo = match acao {
@@ -1233,7 +1236,9 @@ impl Tela {
         *self.dialogo_senha.borrow_mut() = Some(dialogo.clone());
         dialogo.connect_response(None, move |_, resposta| {
             let senha = senha_do_campo(&campo);
-            campo.set_text("");
+            sobrescrever_campo(&campo);
+            #[cfg(target_os = "linux")]
+            soltar_depois(zerando.take());
             if tela.abertura.get() != pedido {
                 return;
             }
@@ -1242,8 +1247,6 @@ impl Tela {
                 drop(senha);
                 return;
             }
-            #[cfg(target_os = "linux")]
-            plataforma::proteger_memoria();
             match acao {
                 AcaoProtegida::Imprimir => {
                     tela.imprimir_com(caminho.clone(), titulo.clone(), Some(senha));
@@ -1259,6 +1262,7 @@ impl Tela {
                 }
             }
         });
+        // Antes da primeira tecla: enquanto se digita, a senha já está na memória da janela.
         dialogo.present(Some(&self.janela));
     }
 
@@ -2394,13 +2398,13 @@ impl Tela {
             idioma::tf("Senha incorreta para “{}”. Tente de novo.", &[&base])
         };
         let dialogo = adw::AlertDialog::new(Some(idioma::t("Documento protegido")), Some(&corpo));
-        let entrada = gtk::PasswordEntry::new();
-        entrada.set_show_peek_icon(true);
-        entrada.set_activates_default(true);
-        entrada.set_property("placeholder-text", idioma::t("Senha"));
-        entrada.update_property(&[gtk::accessible::Property::Label(idioma::t(
-            "Senha do documento",
-        ))]);
+        // Antes da primeira tecla: enquanto se digita, a senha já está na memória da janela.
+        #[cfg(target_os = "linux")]
+        let zerando = {
+            plataforma::proteger_memoria();
+            Cell::new(liberacao::Zerando::novo())
+        };
+        let entrada = campo_de_senha();
         dialogo.set_extra_child(Some(&entrada));
         dialogo.add_response("cancelar", idioma::t("Cancelar"));
         dialogo.add_response("abrir", idioma::t("Abrir"));
@@ -2414,7 +2418,9 @@ impl Tela {
         *self.dialogo_senha.borrow_mut() = Some(dialogo.clone());
         dialogo.connect_response(None, move |_, resposta| {
             let senha = senha_do_campo(&campo);
-            campo.set_text("");
+            sobrescrever_campo(&campo);
+            #[cfg(target_os = "linux")]
+            soltar_depois(zerando.take());
             if tela.abertura.get() != pedido {
                 return;
             }
@@ -2424,10 +2430,9 @@ impl Tela {
                 tela.falhar_abertura(idioma::t("documento protegido por senha").into());
                 return;
             }
-            #[cfg(target_os = "linux")]
-            plataforma::proteger_memoria();
             tela.abrir_com(caminho.clone(), Some(senha), tentativa + 1);
         });
+        // Antes da primeira tecla: enquanto se digita, a senha já está na memória da janela.
         dialogo.present(Some(&self.janela));
     }
 
@@ -3237,6 +3242,11 @@ fn montar(app: &adw::Application, sombra: telemetria::Telemetria) -> Rc<Tela> {
     teclas.set_propagation_phase(gtk::PropagationPhase::Capture);
     let t = tela.clone();
     teclas.connect_key_pressed(move |_, tecla, _, estado| {
+        // Com um diálogo aberto, as teclas são dele: a captura engolia até o Esc que o fecha, e a
+        // senha digitada ficava no campo.
+        if t.janela.visible_dialog().is_some() {
+            return gtk::glib::Propagation::Proceed;
+        }
         let ctrl = estado.contains(gtk::gdk::ModifierType::CONTROL_MASK);
         let foco_no_campo = gtk::prelude::GtkWindowExt::focus(&t.janela)
             .map(|w| w.is::<gtk::Entry>())
@@ -3723,6 +3733,52 @@ fn garantir_tela(app: &adw::Application, sombra: &telemetria::Telemetria) -> Rc<
         }
         tela
     })
+}
+
+/// Campo dos dois diálogos de senha.
+fn campo_de_senha() -> gtk::PasswordEntry {
+    let campo = gtk::PasswordEntry::new();
+    campo.set_show_peek_icon(true);
+    campo.set_activates_default(true);
+    campo.set_property("placeholder-text", idioma::t("Senha"));
+    campo.update_property(&[gtk::accessible::Property::Label(idioma::t(
+        "Senha do documento",
+    ))]);
+    // O histórico do desfazer guardaria o texto fora da memória segura do GTK.
+    campo.set_enable_undo(false);
+    // Reserva o buffer inteiro já aqui: crescendo durante a digitação, ele mudaria de lugar.
+    sobrescrever_campo(&campo);
+    campo
+}
+
+/// Segue zerando até o diálogo fechado ser destruído. Com a senha à mostra (o olho do campo), o GTK
+/// a copia para o desenho do texto e a manda ao compositor Wayland, que a repassa ao teclado
+/// virtual ou método de entrada (EP-CPS-68). Essa mensagem fica nos buffers circulares da conexão,
+/// que vivem enquanto o leitor estiver aberto: cada `sync` põe 12 bytes na saída e recebe 24.
+#[cfg(target_os = "linux")]
+fn soltar_depois(zerando: Option<liberacao::Zerando>) {
+    /// Tamanho de cada buffer da `libwayland` (`WL_BUFFER_DEFAULT_SIZE_POT`).
+    const BUFFER: usize = 4096;
+    gtk::glib::timeout_add_local_once(Duration::from_secs(1), move || {
+        if let Some(tela) = gtk::gdk::Display::default() {
+            for _ in 0..=BUFFER / 12 {
+                tela.sync();
+            }
+        }
+        drop(zerando);
+    });
+}
+
+/// Apaga o texto do campo e o que ele já teve.
+///
+/// `set_text("")` sozinho só zera o primeiro byte: o `GtkPasswordEntryBuffer` não limpa o que fica
+/// depois do terminador (o `GtkEntryBuffer` comum limpa), e a senha seguiria inteira na memória
+/// enquanto o campo existisse (EP-CPS-67). O buffer dobra a partir de 16 bytes e nunca encolhe:
+/// este enchimento ocupa os 2 KiB que comportam a maior senha aceita.
+fn sobrescrever_campo(campo: &gtk::PasswordEntry) {
+    const OCUPA: usize = 2 * protocolo::MAX_SENHA - 1;
+    campo.set_text(&"*".repeat(OCUPA));
+    campo.set_text("");
 }
 
 /// Copia a senha do campo direto para uma [`protocolo::Senha`].

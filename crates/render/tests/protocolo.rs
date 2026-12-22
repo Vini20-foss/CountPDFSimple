@@ -555,6 +555,18 @@ const PEDE_SENHA: Resposta = Resposta::Erro {
     codigo: protocolo::ERRO_SENHA,
 };
 
+/// Arquivo quebrado não é "senha incorreta" (7) nem "senha não suportada" (8): a GUI pediria uma
+/// senha que não existe.
+#[test]
+fn pdf_corrompido_nao_pede_senha() {
+    let mut s = Sessao::nova();
+    for senha in [None, Some("abc123")] {
+        let r = s.abrir("../../Cargo.toml", senha);
+        assert_eq!(r, Resposta::Erro { codigo: 1 });
+    }
+    s.encerrar();
+}
+
 fn abriu(r: &Resposta) -> bool {
     matches!(r, Resposta::Aberto { paginas: 1, .. })
 }
@@ -668,4 +680,212 @@ fn senha_fora_do_latin1_abre_ou_e_recusada_sem_derrubar() {
     let r = s.abrir("senha-aes128.pdf", Some("çã"));
     assert_eq!(r, PEDE_SENHA);
     s.encerrar();
+}
+
+// --- Restos da senha na memória do renderizador -------------------------------------------------
+
+/// Conta cada agulha em toda a memória que o renderizador já escreveu (heap, pilha, dados das
+/// bibliotecas). `None`: sem permissão. O renderizador é não despejável (`PR_SET_DUMPABLE` = 0),
+/// então nem o processo que o criou o lê: só com `CAP_SYS_PTRACE` (root).
+fn ocorrencias(pid: u32, agulhas: &[&[u8]]) -> Option<Vec<usize>> {
+    use std::io::BufRead;
+    use std::os::unix::fs::FileExt;
+
+    let mapas = std::fs::read_to_string(format!("/proc/{pid}/maps")).ok()?;
+    let memoria = std::fs::File::open(format!("/proc/{pid}/mem")).ok()?;
+    let (mut total, mut lidos) = (vec![0; agulhas.len()], 0usize);
+    for linha in mapas.lines() {
+        let mut campos = linha.split_whitespace();
+        let (faixa, permissoes) = (campos.next()?, campos.next()?);
+        // Só leitura: código e constantes, que ninguém escreve.
+        if !permissoes.starts_with("rw") {
+            continue;
+        }
+        let (de, ate) = faixa.split_once('-')?;
+        let de = u64::from_str_radix(de, 16).ok()?;
+        let ate = u64::from_str_radix(ate, 16).ok()?;
+        let mut bytes = vec![0u8; (ate - de) as usize];
+        if memoria.read_exact_at(&mut bytes, de).is_err() {
+            continue;
+        }
+        lidos += bytes.len();
+        for (agulha, n) in agulhas.iter().zip(&mut total) {
+            // `skip_until` usa a busca já otimizada da std; `windows` em debug leva minutos.
+            let mut resto = &bytes[..];
+            while !resto.is_empty() {
+                let antes = resto;
+                let pulou = resto.skip_until(agulha[0]).expect("memória");
+                *n += usize::from(antes[pulou - 1..].starts_with(agulha));
+            }
+        }
+    }
+    assert!(lidos > 256 * 1024, "varredura leu só {lidos} bytes");
+    Some(total)
+}
+
+/// Depois de responder ao `Abrir`, o renderizador não tem mais a senha em lugar nenhum: nem a que
+/// abriu, nem uma errada, nem a de usuário que o poppler recupera a partir da de dono. Os mesmos
+/// casos de `protocolo_windows.rs`.
+#[test]
+fn senha_nao_fica_na_memoria_do_renderizador() {
+    // Passa dos 15 bytes que cabem dentro do `std::string`, então vai também para o heap. O heap
+    // reusa o começo de um bloco liberado: procura-se também um trecho do meio.
+    const LONGA: &str = "frase-longa-que-passa-dos-quinze-bytes-0987654321";
+    const MEIO: &[u8] = b"passa-dos-quinze-bytes";
+    // `abc123` seguida do começo do preenchimento padrão do PDF.
+    const RECUPERADA: &[u8] = b"abc123\x28\xbf\x4e\x5e";
+    let casos: [(&str, &str, bool, &[&[u8]]); 7] = [
+        (
+            "senha-aes256.pdf",
+            "señha-çÃo 9",
+            true,
+            &["señha-çÃo 9".as_bytes()],
+        ),
+        ("senha-aes256.pdf", LONGA, false, &[LONGA.as_bytes(), MEIO]),
+        ("senha-aes128.pdf", LONGA, false, &[LONGA.as_bytes(), MEIO]),
+        ("senha-rc4.pdf", LONGA, false, &[LONGA.as_bytes(), MEIO]),
+        (
+            "senha-aes128.pdf",
+            "dono-forte",
+            true,
+            &[b"dono-forte", RECUPERADA],
+        ),
+        ("senha-rc4.pdf", "abc123", true, &[RECUPERADA]),
+        // Passa pela conversão para Latin-1 da GLib.
+        ("senha-latin1-aes128.pdf", "ção", true, &["ção".as_bytes()]),
+    ];
+    let mut restos = Vec::new();
+    for (nome, senha, abre, agulhas) in casos {
+        let mut s = Sessao::nova();
+        let r = s.abrir(nome, Some(senha));
+        assert_eq!(abriu(&r), abre, "{nome}: {r:?}");
+        let Some(contagem) = ocorrencias(s.filho.id(), agulhas) else {
+            eprintln!("PULADO: ler a memória do renderizador exige CAP_SYS_PTRACE (root)");
+            return;
+        };
+        for (a, n) in agulhas.iter().zip(contagem).filter(|(_, n)| *n > 0) {
+            restos.push(format!("{nome}: {n} de {}", String::from_utf8_lossy(a)));
+        }
+        s.encerrar();
+    }
+    assert!(restos.is_empty(), "restos da senha: {restos:#?}");
+}
+
+/// Fuzzing por mutação contra o renderizador de verdade: confinado, com senha e com o `free` que
+/// zera ligado. O PDF hostil pode derrubar o poppler; o que não pode é o renderizador responder algo
+/// inválido ou morrer pelo seccomp (`SIGSYS`: o caminho da senha usou o que o confinamento não
+/// deixa). Demorado, fora da suíte: `CPS_MUTACOES_S=60 cargo test -p render --release --test
+/// protocolo -- --ignored --nocapture mutacoes`.
+#[test]
+#[ignore = "campanha longa"]
+fn mutacoes_com_senha_no_renderizador_confinado() {
+    use std::io::{Seek, Write};
+    use std::os::unix::process::ExitStatusExt;
+
+    let numero = |k: &str, padrao: u64| {
+        std::env::var(k).map_or(padrao, |v| v.parse().expect("número na variável"))
+    };
+    let prazo = std::time::Duration::from_secs(numero("CPS_MUTACOES_S", 30));
+    let semente = numero("CPS_MUTACOES_SEMENTE", 1);
+    let bases: Vec<(Vec<u8>, &str)> = [
+        ("senha-aes256.pdf", "señha-çÃo 9"),
+        ("senha-aes128.pdf", "abc123"),
+        ("senha-rc4.pdf", "abc123"),
+        ("senha-latin1-aes128.pdf", "ção"),
+        (
+            "dono-aes256.pdf",
+            "errada-e-longa-para-ir-ao-heap-0987654321",
+        ),
+    ]
+    .map(|(nome, senha)| (std::fs::read(dado(nome)).expect("PDF de teste"), senha))
+    .into();
+    let inicio = std::time::Instant::now();
+    let resultados = std::thread::scope(|e| {
+        let fios: Vec<_> = (0..4u64)
+            .map(|fio| {
+                let bases = &bases;
+                e.spawn(move || {
+                    // xorshift64: basta ser repetível.
+                    let mut x = (semente * 4 + fio + 1).wrapping_mul(0x9E37_79B9_7F4A_7C15);
+                    let mut sorte = move |n: usize| {
+                        x ^= x << 13;
+                        x ^= x >> 7;
+                        x ^= x << 17;
+                        (x % n as u64) as usize
+                    };
+                    let (mut total, mut abertos) = (0u32, 0u32);
+                    let mut mortes = std::collections::BTreeMap::<i32, u32>::new();
+                    let mut s = Sessao::nova();
+                    while inicio.elapsed() < prazo {
+                        let (base, senha) = &bases[sorte(bases.len())];
+                        let mut pdf = base.clone();
+                        for _ in 0..=sorte(6) {
+                            let i = sorte(pdf.len());
+                            match sorte(4) {
+                                0 => pdf[i] = sorte(256) as u8,
+                                1 => pdf[i] ^= 1 << sorte(8),
+                                2 => {
+                                    pdf.remove(i);
+                                }
+                                _ => {
+                                    let n = sorte(64).min(pdf.len() - i);
+                                    let trecho = pdf[i..i + n].to_vec();
+                                    let onde = sorte(pdf.len());
+                                    pdf.splice(onde..onde, trecho);
+                                }
+                            }
+                        }
+                        let mut arquivo = std::fs::File::from(memfd().expect("arquivo em memória"));
+                        arquivo.write_all(&pdf).expect("gravar");
+                        arquivo.rewind().expect("voltar ao começo");
+                        total += 1;
+                        s.id += 1;
+                        let pedido = Pedido::Abrir {
+                            senha: Some(protocolo::Senha::nova((*senha).to_owned())),
+                        };
+                        enviar(&s.gui, &quadro(s.id, &pedido), Some(arquivo.as_fd()))
+                            .expect("enviar");
+                        let mut buf = vec![0u8; protocolo::CABECALHO_LEN + protocolo::MAX_MENSAGEM];
+                        match receber(&s.gui, &mut buf) {
+                            Ok((n, _)) if n > 0 => {
+                                let (id, r) = protocolo::decodificar_resposta(&buf[..n])
+                                    .expect("resposta inválida");
+                                assert_eq!(id, s.id);
+                                abertos += u32::from(matches!(r, Resposta::Aberto { .. }));
+                            }
+                            _ => {
+                                let fim = s.filho.wait().expect("esperar");
+                                *mortes.entry(fim.signal().unwrap_or(-1)).or_default() += 1;
+                                s = Sessao::nova();
+                            }
+                        }
+                    }
+                    s.encerrar();
+                    (total, abertos, mortes)
+                })
+            })
+            .collect();
+        fios.into_iter()
+            .map(|f| f.join().expect("fio"))
+            .collect::<Vec<_>>()
+    });
+    let mut mortes = std::collections::BTreeMap::<i32, u32>::new();
+    for (sinal, n) in resultados.iter().flat_map(|r| &r.2) {
+        *mortes.entry(*sinal).or_default() += n;
+    }
+    let total: u32 = resultados.iter().map(|r| r.0).sum();
+    let abertos: u32 = resultados.iter().map(|r| r.1).sum();
+    eprintln!("{total} documentos, {abertos} abriram; mortes por sinal: {mortes:?}");
+    assert!(total > 100 && abertos > 0);
+    assert!(!mortes.contains_key(&libc::SIGSYS), "{mortes:?}");
+}
+
+fn memfd() -> std::io::Result<OwnedFd> {
+    // SAFETY: nome terminado em zero; o descritor novo passa a ser nosso.
+    let fd = unsafe { libc::memfd_create(c"mutacao".as_ptr(), libc::MFD_CLOEXEC) };
+    if fd < 0 {
+        return Err(std::io::Error::last_os_error());
+    }
+    // SAFETY: descritor recém-criado, só nosso.
+    Ok(unsafe { OwnedFd::from_raw_fd(fd) })
 }
