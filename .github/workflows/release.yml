@@ -114,7 +114,7 @@ jobs:
       - name: flatpak-builder e GNOME 51
         run: |
           sudo apt-get update -q
-          sudo apt-get install -y -q --no-install-recommends flatpak flatpak-builder dbus-user-session
+          sudo apt-get install -y -q --no-install-recommends flatpak flatpak-builder elfutils dbus-user-session
           flatpak remote-add --user --if-not-exists flathub https://dl.flathub.org/repo/flathub.flatpakrepo
           flatpak install --user -y --noninteractive flathub org.gnome.Sdk//51 \
             org.gnome.Platform//51 org.freedesktop.Sdk.Extension.rust-stable//26.08
