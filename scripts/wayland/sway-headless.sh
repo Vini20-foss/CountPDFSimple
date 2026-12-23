@@ -6,9 +6,10 @@
 
 sway_iniciar() {
     local dir="$1"
-    export XDG_RUNTIME_DIR="$dir/run"
-    mkdir -p "$XDG_RUNTIME_DIR"
-    chmod 700 "$XDG_RUNTIME_DIR"
+    # Pasta curta, fora de $dir: o caminho de um socket Unix tem no máximo 107 bytes, e o
+    # Flatpak ainda acrescenta /.dbus-proxy/session-bus-proxy-XXXXXX.
+    SWAY_RUNTIME="$(mktemp -d /tmp/cps-sway.XXXXXX)" # já nasce 0700
+    export XDG_RUNTIME_DIR="$SWAY_RUNTIME"
     cat >"$dir/sway.conf" <<'EOF'
 output HEADLESS-1 resolution 1920x1200 scale 1
 default_border none
@@ -36,6 +37,12 @@ EOF
 sway_parar() {
     [ -n "${SWAY_PID:-}" ] && kill "$SWAY_PID" 2>/dev/null
     SWAY_PID=""
+    # O Flatpak monta aqui o portal de documentos (FUSE), que mostra arquivos de verdade:
+    # --one-file-system impede que a limpeza entre nele. Se sobrar a pasta montada, fica.
+    if [ -n "${SWAY_RUNTIME:-}" ]; then
+        rm -rf --one-file-system -- "$SWAY_RUNTIME" 2>/dev/null || true
+    fi
+    SWAY_RUNTIME=""
 }
 
 # Espera uma janela com o app_id dado aparecer e ficar focada.
