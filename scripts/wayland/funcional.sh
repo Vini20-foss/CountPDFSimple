@@ -42,8 +42,12 @@ rodada() {
     cps_pid=$!
     if ! sway_esperar_janela "$app_id"; then
         falha "$rotulo: janela com app_id $app_id não apareceu"
-        kill "$cps_pid"
-        wait "$cps_pid" || [ $? -eq 143 ]
+        # O programa pode já ter saído sozinho: o código e o log dizem por quê.
+        kill "$cps_pid" 2>/dev/null || true
+        local codigo=0
+        wait "$cps_pid" || codigo=$?
+        echo "saída do cps: código $codigo (143 = encerrado por este teste)"
+        tail -n 40 "$saida/cps-$rotulo.log"
         return
     fi
     local shell
