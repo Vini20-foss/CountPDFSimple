@@ -12,7 +12,7 @@
 //! fora.
 
 use std::ffi::{CStr, c_void};
-use std::sync::atomic::{AtomicUsize, Ordering};
+use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
 
 type Free = unsafe extern "C" fn(*mut c_void);
 type Realloc = unsafe extern "C" fn(*mut c_void, usize) -> *mut c_void;
@@ -20,12 +20,21 @@ type Realloc = unsafe extern "C" fn(*mut c_void, usize) -> *mut c_void;
 /// Quantos [`Zerando`] existem.
 static ZERANDO: AtomicUsize = AtomicUsize::new(0);
 
+/// Um `dlsym` de [`verdadeiro`] está em andamento.
+static PROCURANDO: AtomicBool = AtomicBool::new(false);
+
 /// O próximo `nome` depois do executável: o da glibc, ou o de um alocador posto na frente dela por
-/// `LD_PRELOAD` (hardened_malloc, jemalloc), de onde vêm então os blocos. `dlsym` só aloca ou
-/// libera quando falha, então não volta para cá.
-fn verdadeiro(guardado: &AtomicUsize, nome: &CStr) -> usize {
+/// `LD_PRELOAD` (hardened_malloc, jemalloc), de onde vêm então os blocos.
+///
+/// `None`: já há uma procura em andamento. O próprio `dlsym` chama `free`, para soltar a mensagem de
+/// um erro anterior: sem esta saída, a primeira procura chamaria a si mesma até estourar a pilha
+/// (no Arch, a `libsystemd` deixa um erro desses ao ser carregada).
+fn verdadeiro(guardado: &AtomicUsize, nome: &CStr) -> Option<usize> {
     let mut f = guardado.load(Ordering::Relaxed);
     if f == 0 {
+        if PROCURANDO.swap(true, Ordering::Relaxed) {
+            return None;
+        }
         // SAFETY: nome terminado em zero; só consulta as bibliotecas já carregadas.
         f = unsafe { libc::dlsym(libc::RTLD_NEXT, nome.as_ptr()) } as usize;
         if f == 0 {
@@ -33,20 +42,21 @@ fn verdadeiro(guardado: &AtomicUsize, nome: &CStr) -> usize {
             std::process::abort();
         }
         guardado.store(f, Ordering::Relaxed);
+        PROCURANDO.store(false, Ordering::Relaxed);
     }
-    f
+    Some(f)
 }
 
-fn free_verdadeiro() -> Free {
+fn free_verdadeiro() -> Option<Free> {
     static F: AtomicUsize = AtomicUsize::new(0);
     // SAFETY: endereço de `free`, com a assinatura do C.
-    unsafe { std::mem::transmute::<usize, Free>(verdadeiro(&F, c"free")) }
+    verdadeiro(&F, c"free").map(|f| unsafe { std::mem::transmute::<usize, Free>(f) })
 }
 
-fn realloc_verdadeiro() -> Realloc {
+fn realloc_verdadeiro() -> Option<Realloc> {
     static F: AtomicUsize = AtomicUsize::new(0);
     // SAFETY: endereço de `realloc`, com a assinatura do C.
-    unsafe { std::mem::transmute::<usize, Realloc>(verdadeiro(&F, c"realloc")) }
+    verdadeiro(&F, c"realloc").map(|f| unsafe { std::mem::transmute::<usize, Realloc>(f) })
 }
 
 fn zerando() -> bool {
@@ -66,17 +76,27 @@ unsafe extern "C" fn liberar(bloco: *mut c_void) {
         // Sem isto o compilador poderia descartar a escrita num bloco que vai ser liberado.
         std::hint::black_box(bloco);
     }
-    // SAFETY: repassa ao `free` verdadeiro o que quem chamou lhe entregaria.
-    unsafe { free_verdadeiro()(bloco) }
+    // Durante a procura (ver [`verdadeiro`]) o bloco fica sem liberar: poucos bytes, uma vez.
+    if let Some(livre) = free_verdadeiro() {
+        // SAFETY: repassa ao `free` verdadeiro o que quem chamou lhe entregaria.
+        unsafe { livre(bloco) }
+    }
 }
 
 /// O `realloc` pode mudar o bloco de lugar, ou cortar a sobra dele, sem passar por [`liberar`]:
 /// enquanto se zera, ele é feito em passos.
 #[cfg_attr(not(cps_asan), unsafe(export_name = "realloc"))]
 unsafe extern "C" fn realocar(bloco: *mut c_void, tamanho: usize) -> *mut c_void {
-    if bloco.is_null() || !zerando() {
+    // Durante a procura (ver [`verdadeiro`]) também segue em passos.
+    if (bloco.is_null() || !zerando())
+        && let Some(muda) = realloc_verdadeiro()
+    {
         // SAFETY: repassa os argumentos de quem chamou.
-        return unsafe { realloc_verdadeiro()(bloco, tamanho) };
+        return unsafe { muda(bloco, tamanho) };
+    }
+    if bloco.is_null() {
+        // SAFETY: `realloc` de nulo é `malloc`.
+        return unsafe { libc::malloc(tamanho) };
     }
     // SAFETY: `bloco` é vivo e tem `malloc_usable_size` bytes; `novo` tem `tamanho`; não se
     // sobrepõem.
@@ -280,5 +300,22 @@ mod tests {
         let onde = senha.como_str().as_ptr() as usize;
         drop(senha);
         assert_eq!(restos(onde, N), 0);
+    }
+
+    /// Um `free` chamado pelo `dlsym` que procura o `free` não pode procurar de novo.
+    #[test]
+    fn a_procura_nao_chama_a_si_mesma() {
+        let _vez = REVEZAMENTO.lock().unwrap_or_else(|e| e.into_inner());
+        assert!(free_verdadeiro().is_some() && realloc_verdadeiro().is_some());
+        let vazio = AtomicUsize::new(0);
+        PROCURANDO.store(true, Ordering::Relaxed);
+        let durante = verdadeiro(&vazio, c"free");
+        PROCURANDO.store(false, Ordering::Relaxed);
+        assert_eq!(durante, None);
+        assert_eq!(
+            verdadeiro(&vazio, c"free"),
+            free_verdadeiro().map(|f| f as usize)
+        );
+        assert!(!PROCURANDO.load(Ordering::Relaxed));
     }
 }
