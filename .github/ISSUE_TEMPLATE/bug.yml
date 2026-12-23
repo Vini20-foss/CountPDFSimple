@@ -1,0 +1,51 @@
+name: Relatar um problema
+description: Algo não funciona como o manual descreve.
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Antes de abrir, veja a [Solução de problemas](https://github.com/Vini20-foss/CountPDFSimple/blob/main/docs/manual/src/usuario/problemas.md).
+        **Falhas de segurança não vão aqui**: siga o [SECURITY.md](https://github.com/Vini20-foss/CountPDFSimple/blob/main/SECURITY.md).
+  - type: textarea
+    id: descricao
+    attributes:
+      label: O que aconteceu
+      description: O que você fez, o que esperava e o que aconteceu.
+    validations:
+      required: true
+  - type: textarea
+    id: passos
+    attributes:
+      label: Como reproduzir
+      placeholder: |
+        1. Abrir um PDF com…
+        2. …
+    validations:
+      required: true
+  - type: textarea
+    id: ambiente
+    attributes:
+      label: Ambiente
+      description: Saída dos comandos abaixo.
+      value: |
+        commit:
+        distribuição:
+        uname -r:
+        cat /sys/kernel/security/lsm:
+        pkg-config --modversion gtk4 libadwaita-1 poppler-glib:
+        sessão (Wayland/X11):
+    validations:
+      required: true
+  - type: textarea
+    id: registros
+    attributes:
+      label: Mensagens e registros
+      description: Mensagens da janela, saída do terminal ou linhas de ~/.local/state/CountPDFSimple/telemetria.jsonl (não contêm conteúdo do documento).
+      render: text
+  - type: checkboxes
+    id: pdf
+    attributes:
+      label: Documento
+      options:
+        - label: Consigo anexar um PDF que reproduz o problema (sem informações pessoais).

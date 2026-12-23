@@ -1,0 +1,78 @@
+/* Tema Neon — carregado por tema.rs depois de fluent.css, com a paleta NEON_PALETA.
+ * Cores vivas nas bordas, no foco, nos ícones e nos destaques; o texto continua claro sobre fundo
+ * escuro (leitura confortável). A página do PDF não é tocada por este tema. */
+
+/* Faixa de cores sob a barra superior e contorno colorido da janela. */
+headerbar {
+  border-bottom: 2px solid transparent;
+  border-image: linear-gradient(90deg, #ff2bd6, #7a5cff, #00e5ff, #39ff14, #ffe600, #ff7a00) 1;
+}
+window.csd {
+  box-shadow: 0 0 0 1px #7a5cff, 0 0 18px 2px alpha(#00e5ff, 0.30);
+}
+
+/* Cada controle da barra superior ganha uma cor, em ciclo. */
+headerbar button:nth-child(6n+1), headerbar menubutton:nth-child(6n+1) > button { color: #00e5ff; }
+headerbar button:nth-child(6n+2), headerbar menubutton:nth-child(6n+2) > button { color: #ff2bd6; }
+headerbar button:nth-child(6n+3), headerbar menubutton:nth-child(6n+3) > button { color: #39ff14; }
+headerbar button:nth-child(6n+4), headerbar menubutton:nth-child(6n+4) > button { color: #ffe600; }
+headerbar button:nth-child(6n+5), headerbar menubutton:nth-child(6n+5) > button { color: #7a5cff; }
+headerbar button:nth-child(6n),   headerbar menubutton:nth-child(6n) > button   { color: #ff7a00; }
+headerbar button:hover, headerbar menubutton > button:hover {
+  box-shadow: 0 0 8px alpha(currentColor, 0.55);
+}
+headerbar button:disabled { color: alpha(@fl_texto_sec, 0.45); box-shadow: none; }
+
+/* Botões comuns: borda ciano que acende ao passar o mouse. */
+button {
+  border-color: alpha(#00e5ff, 0.45);
+}
+button:hover {
+  box-shadow: 0 0 10px alpha(#00e5ff, 0.45);
+}
+
+/* Botão de destaque: degradê magenta → violeta → ciano. */
+button.suggested-action {
+  background-image: linear-gradient(90deg, #ff2bd6, #7a5cff, #00e5ff);
+  color: #0b0b14;
+  border-color: transparent;
+}
+button.suggested-action:hover {
+  box-shadow: 0 0 14px alpha(#ff2bd6, 0.65);
+}
+
+/* Caixas de texto: brilho ciano com foco. */
+entry:focus-within {
+  border-bottom-color: #00e5ff;
+  box-shadow: 0 0 8px alpha(#00e5ff, 0.55);
+}
+
+/* Menus, dicas e diálogos com contorno violeta e brilho magenta. */
+popover > contents, popover.menu > contents {
+  border: 1px solid #7a5cff;
+  box-shadow: 0 0 14px alpha(#ff2bd6, 0.40);
+}
+popover.menu modelbutton:hover {
+  background: alpha(#7a5cff, 0.30);
+  color: #00e5ff;
+}
+
+/* Painel lateral: página atual em ciano, achados em amarelo neon. */
+.navigation-sidebar row:selected {
+  background: alpha(#7a5cff, 0.32);
+}
+row.pagina-atual {
+  box-shadow: inset 4px 0 0 #00e5ff;
+}
+row.pagina-achado {
+  background: alpha(#ffe600, 0.16);
+  box-shadow: inset 0 0 0 2px #ffe600;
+}
+
+/* Barra de rolagem colorida. */
+scrollbar slider {
+  background-color: alpha(#ff2bd6, 0.70);
+}
+scrollbar slider:hover {
+  background-color: #00e5ff;
+}

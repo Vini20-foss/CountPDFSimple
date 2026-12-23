@@ -1,0 +1,45 @@
+[package]
+name = "render"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+
+[[bin]]
+name = "cps-render"
+path = "src/main.rs"
+
+[dependencies]
+protocolo = { path = "../protocolo" }
+transporte = { path = "../transporte" }
+poppler-rs = { version = "0.26.0", features = ["v21_12"] }
+cairo-rs = { version = "0.22", features = ["png"] }
+glib = "0.22"
+# Fluxo em memória para abrir documentos com senha (ver `plataforma::abrir_com_senha`).
+gio = "0.22"
+miniz_oxide = "0.8"
+# Zera a senha do documento e o quadro que a trouxe.
+zeroize = "1"
+
+confinamento = { path = "../confinamento" }
+
+[target.'cfg(target_os = "linux")'.dependencies]
+libc = "0.2"
+
+[target.'cfg(windows)'.dependencies]
+windows-sys = { version = "0.61", features = [
+    "Win32_Foundation",
+    "Win32_Graphics_Gdi",
+    "Win32_System_DataExchange",
+    "Win32_System_Diagnostics_Debug",
+    "Win32_System_Diagnostics_ToolHelp",
+    "Win32_System_LibraryLoader",
+    "Win32_System_Memory",
+    "Win32_System_ProcessStatus",
+    "Win32_System_Registry",
+    "Win32_System_StationsAndDesktops",
+    "Win32_System_SystemInformation",
+    "Win32_System_SystemServices",
+    "Win32_System_Threading",
+    "Win32_UI_WindowsAndMessaging",
+] }

@@ -1,0 +1,19 @@
+[book]
+title = "Manual do CountPDFSimple"
+description = "Leitor de PDF para Linux com o interpretador isolado da interface"
+authors = ["Projeto CountPDFSimple"]
+language = "pt-BR"
+src = "src"
+
+[build]
+build-dir = "../../target/manual"
+create-missing = false
+
+[output.html]
+git-repository-url = "https://github.com/Vini20-foss/CountPDFSimple"
+edit-url-template = "https://github.com/Vini20-foss/CountPDFSimple/edit/main/docs/manual/{path}"
+default-theme = "light"
+preferred-dark-theme = "navy"
+
+[output.html.search]
+enable = true

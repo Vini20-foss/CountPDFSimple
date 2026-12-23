@@ -1,0 +1,17 @@
+/target
+mutants.out
+mutants.out.old
+fuzz/target
+fuzz/artifacts
+fuzz/corpus
+/trabalho
+/destdir
+/target-flatpak
+/flatpak-prefixo
+/poppler-src
+/poppler-build
+/poppler.tar.xz
+/dist
+/capturas/
+/relatorio-vm/
+__pycache__/

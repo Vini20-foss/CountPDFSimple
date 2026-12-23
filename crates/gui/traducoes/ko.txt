@@ -1,0 +1,678 @@
+# CountPDFSimple — 한국어. 형식: crates/gui/src/idioma.rs 참고.
+pt: Abra um PDF para apresentar.
+tr: 프레젠테이션하려면 먼저 PDF를 여세요.
+
+pt: Abra um PDF para começar. O renderizador roda isolado e recebe apenas o descritor do arquivo.
+tr: PDF를 열어 시작하세요. 페이지는 파일 자체만 받는 격리된 프로세스에서 그려집니다.
+
+pt: Abra um PDF para imprimir.
+tr: 인쇄하려면 먼저 PDF를 여세요.
+
+pt: Abrir
+tr: 열기
+
+pt: Abrir PDF
+tr: PDF 열기
+
+pt: Abrir no GitHub
+tr: GitHub에서 열기
+
+pt: Afasta a página para ver mais conteúdo de uma vez.
+tr: 페이지를 축소해 한 번에 더 많은 내용을 봅니다.
+
+pt: Ajustar à largura
+tr: 너비에 맞추기
+
+pt: Ajuste de visão (página)
+tr: 보기 조정 (페이지)
+
+pt: Ajuste de visão (só a página na tela)
+tr: 보기 조정 (화면의 페이지만)
+
+pt: Alterna entre mover a página e selecionar texto.
+tr: 페이지 이동과 텍스트 선택을 전환합니다.
+
+pt: Alto contraste
+tr: 고대비
+
+pt: Aparência
+tr: 모양
+
+pt: Aparência: tema, ajuste de visão e idioma
+tr: 모양: 테마, 보기 조정, 언어
+
+pt: Apresentar
+tr: 프레젠테이션
+
+pt: Apresentar em tela cheia (F5)
+tr: 전체 화면 프레젠테이션 (F5)
+
+pt: Apresentação em andamento
+tr: 프레젠테이션 진행 중
+
+pt: Apresentação — {}
+tr: 프레젠테이션 — {}
+
+pt: Aproxima a página para ler detalhes.
+tr: 페이지를 확대해 세부 내용을 읽습니다.
+
+pt: Arquivos anexados podem esconder programas ou scripts (por exemplo .exe, .cmd, .vbs ou .ps1) com nome de documento.
+tr: 첨부 파일은 문서처럼 보이는 이름 뒤에 프로그램이나 스크립트(예: .exe, .cmd, .vbs, .ps1)를 숨길 수 있습니다.
+
+pt: Arraste sobre o texto da página para selecioná-lo e clique aqui.
+tr: 페이지의 텍스트 위로 드래그해 선택한 뒤 여기를 클릭하세요.
+
+pt: Atalhos
+tr: 바로 가기 키
+
+pt: Aumentar zoom
+tr: 확대
+
+pt: Automático (do sistema)
+tr: 자동 (시스템 설정)
+
+pt: Avança uma página no documento.
+tr: 문서에서 한 페이지 앞으로 갑니다.
+
+pt: Avançar sozinho
+tr: 자동으로 넘기기
+
+pt: Avançar sozinho (P)
+tr: 자동으로 넘기기 (P)
+
+pt: Avanço manual
+tr: 수동 넘기기
+
+pt: Buscando ({}/{})… {} pág. ({} ocorr.)
+tr: 검색 중 ({}/{})… {}페이지 ({}건)
+
+pt: Buscando…
+tr: 검색 중…
+
+pt: Buscar no PDF…
+tr: PDF에서 검색…
+
+pt: Buscar no documento
+tr: 문서에서 검색
+
+pt: Cancelar
+tr: 취소
+
+pt: Claro
+tr: 밝게
+
+pt: Clique e selecione o arquivo na janela que aparecer.
+tr: 클릭한 뒤 나타나는 창에서 파일을 선택하세요.
+
+pt: Clique em uma página para ir até ela.
+tr: 페이지를 클릭하면 해당 페이지로 이동합니다.
+
+pt: Clique para abrir o menu e escolha uma opção.
+tr: 클릭해 메뉴를 열고 항목을 선택하세요.
+
+pt: Clique para abrir ou fechar. Ctrl+F abre o painel já na busca.
+tr: 클릭해 열거나 닫습니다. Ctrl+F를 누르면 바로 검색으로 열립니다.
+
+pt: Clique uma vez. Para voltar ao tamanho real, use Ctrl+0.
+tr: 한 번 클릭하세요. 실제 크기로 돌아가려면 Ctrl+0을 누르세요.
+
+pt: Clique, ou segure Ctrl e gire a roda do mouse para baixo.
+tr: 클릭하거나, Ctrl을 누른 채 마우스 휠을 아래로 굴리세요.
+
+pt: Clique, ou segure Ctrl e gire a roda do mouse para cima.
+tr: 클릭하거나, Ctrl을 누른 채 마우스 휠을 위로 굴리세요.
+
+pt: Clique, ou use a seta para a direita do teclado.
+tr: 클릭하거나 키보드의 오른쪽 화살표 키를 누르세요.
+
+pt: Clique, ou use a seta para a esquerda do teclado.
+tr: 클릭하거나 키보드의 왼쪽 화살표 키를 누르세요.
+
+pt: Começar da página {}
+tr: {}페이지부터 시작
+
+pt: Começar do início
+tr: 처음부터 시작
+
+pt: Copia o texto selecionado para colar em outro programa.
+tr: 선택한 텍스트를 복사해 다른 프로그램에 붙여 넣을 수 있게 합니다.
+
+pt: Copiar (Ctrl+C)
+tr: 복사 (Ctrl+C)
+
+pt: Copiar seleção (Ctrl+C)
+tr: 선택 영역 복사 (Ctrl+C)
+
+pt: Copiar texto
+tr: 텍스트 복사
+
+pt: Ctrl+O  abrir PDF\nCtrl+P  imprimir\nF5  apresentar em tela cheia (na apresentação: → avança, ← volta, P pausa, + e − mudam o tempo, Esc sai)\nCtrl+B / F9  painel lateral\nCtrl+F  buscar texto no painel lateral\nCtrl+C / botão direito → Copiar  copiar texto selecionado\nCtrl+Shift+U / botão direito → Ler em voz alta  ler a seleção (de novo ou Esc para)\narrastar com botão esquerdo  selecionar texto na página\nShift+arrastar (ou modo mão / botão do meio)  mover documento\nCtrl++ / Ctrl+- / Ctrl+0 / Ctrl+roda  zoom\n↑ / ↓ / roda  rolar\n← / →  página anterior/próxima\nPgUp / PgDn  rolar uma tela\nHome / End  primeira/última página
+tr: Ctrl+O  PDF 열기\nCtrl+P  인쇄\nF5  전체 화면 프레젠테이션 (프레젠테이션 중: → 다음, ← 이전, P 일시 정지, +와 − 시간 조절, Esc 종료)\nCtrl+B / F9  사이드 패널\nCtrl+F  사이드 패널에서 텍스트 검색\nCtrl+C / 마우스 오른쪽 → 복사  선택한 텍스트 복사\nCtrl+Shift+U / 오른쪽 클릭 → 소리 내어 읽기  선택 영역 읽기(다시 누르거나 Esc로 멈춤)\n왼쪽 버튼으로 드래그  페이지의 텍스트 선택\nShift+드래그 (또는 손 모드 / 가운데 버튼)  문서 이동\nCtrl++ / Ctrl+- / Ctrl+0 / Ctrl+휠  확대/축소\n↑ / ↓ / 휠  스크롤\n← / →  이전/다음 페이지\nPgUp / PgDn  한 화면씩 스크롤\nHome / End  첫/마지막 페이지
+
+pt: Deuteranopia (verde)
+tr: 녹색맹 (초록)
+
+pt: Dicas ao passar o mouse
+tr: 마우스를 올리면 도움말 표시
+
+pt: Digite e pressione Enter
+tr: 입력하고 Enter를 누르세요
+
+pt: Digite o número da página e pressione Enter. Home e End vão à primeira e à última.
+tr: 페이지 번호를 입력하고 Enter를 누르세요. Home과 End는 첫 페이지와 마지막 페이지로 이동합니다.
+
+pt: Digite o termo; os resultados aparecem enquanto você digita. Clique em um para ir até ele.
+tr: 검색어를 입력하면 입력하는 동안 결과가 나타납니다. 결과를 클릭하면 그 위치로 이동합니다.
+
+pt: Digite para buscar
+tr: 입력해 검색
+
+pt: Diminuir zoom
+tr: 축소
+
+pt: Durante a apresentação: → ou Espaço avança, ← volta, P pausa, + e − mudam o tempo, Esc sai. As páginas aparecem com as cores originais do documento.
+tr: 프레젠테이션 중: → 또는 스페이스는 다음, ←는 이전, P는 일시 정지, +와 −는 시간 조절, Esc는 종료입니다. 페이지는 문서의 원래 색으로 표시됩니다.
+
+pt: Encontra uma palavra em todas as páginas e destaca onde ela aparece.
+tr: 모든 페이지에서 단어를 찾아 나타나는 위치를 강조합니다.
+
+pt: Entendi
+tr: 확인
+
+pt: Enviado para impressão: {} página(s).
+tr: 인쇄로 보냄: {}페이지.
+
+pt: Escolhe um arquivo PDF do computador para ler.
+tr: 컴퓨터에서 읽을 PDF 파일을 선택합니다.
+
+pt: Escuro
+tr: 어둡게
+
+pt: Esta cópia do CountPDFSimple está numa pasta que outros programas podem alterar. Para sua segurança, instale-o pelo instalador oficial.
+tr: 이 CountPDFSimple은 다른 프로그램이 변경할 수 있는 폴더에 있습니다. 안전을 위해 공식 설치 프로그램으로 설치하세요.
+
+pt: Este documento contém arquivos anexados e vídeo ou áudio. Por segurança, esse recurso não está disponível no momento.
+tr: 이 문서에는 첨부 파일과 동영상 또는 오디오가 있습니다. 안전을 위해 이 기능은 현재 사용할 수 없습니다.
+
+pt: Este documento contém arquivos anexados. Por segurança, esse recurso não está disponível no momento.
+tr: 이 문서에는 첨부 파일이 있습니다. 안전을 위해 이 기능은 현재 사용할 수 없습니다.
+
+pt: Este documento contém vídeo ou áudio. Por segurança, esse recurso não está disponível no momento.
+tr: 이 문서에는 동영상 또는 오디오가 있습니다. 안전을 위해 이 기능은 현재 사용할 수 없습니다.
+
+pt: Este texto vai para uma issue pública no GitHub. Ele não leva conteúdo, nome nem caminho do documento. Confira abaixo; no GitHub, basta clicar em "Create".
+tr: 이 텍스트는 GitHub에 공개 issue로 올라갑니다. 문서의 내용, 이름, 위치는 포함되지 않습니다. 아래에서 확인하고, GitHub에서 "Create"를 클릭하기만 하면 됩니다.
+
+pt: Faz a página ocupar toda a largura da janela.
+tr: 페이지가 창의 너비 전체를 채우게 합니다.
+
+pt: Fechar
+tr: 닫기
+
+pt: Fim da apresentação
+tr: 프레젠테이션 끝
+
+pt: Idioma
+tr: 언어
+
+pt: Impressão cancelada.
+tr: 인쇄가 취소되었습니다.
+
+pt: Impressão em andamento.
+tr: 인쇄 중입니다.
+
+pt: Impressão enviada com {} página(s) em branco: {}
+tr: 인쇄로 보냈지만 {}페이지가 비어 있습니다: {}
+
+pt: Imprimir
+tr: 인쇄
+
+pt: Imprimir (Ctrl+P)
+tr: 인쇄 (Ctrl+P)
+
+pt: Imprimir…
+tr: 인쇄…
+
+pt: Imprimir… (Ctrl+P)
+tr: 인쇄… (Ctrl+P)
+
+pt: Ir para a página
+tr: 페이지로 이동
+
+pt: Leitor de PDF com o desenho das páginas feito num processo isolado, sem acesso à rede nem aos seus arquivos.
+tr: 네트워크와 사용자 파일에 접근할 수 없는 격리된 프로세스에서 페이지를 그리는 PDF 뷰어입니다.
+
+pt: Leitura confortável
+tr: 편안한 읽기
+
+pt: Ligado, arraste para mover a página. Desligado, arraste sobre o texto para selecionar.
+tr: 켜면 드래그로 페이지를 이동하고, 끄면 텍스트 위를 드래그해 선택합니다.
+
+pt: Limpar seleção (Esc)
+tr: 선택 해제 (Esc)
+
+pt: Mais opções
+tr: 추가 옵션
+
+pt: Mais tempo por página (+)
+tr: 페이지당 시간 늘리기 (+)
+
+pt: Menos tempo por página (−)
+tr: 페이지당 시간 줄이기 (−)
+
+pt: Miniaturas
+tr: 썸네일
+
+pt: Modo mão
+tr: 손 모드
+
+pt: Mostra a página atual e leva você a qualquer outra.
+tr: 현재 페이지를 보여 주고 다른 페이지로 이동하게 해 줍니다.
+
+pt: Mostra as miniaturas das páginas e a busca no documento.
+tr: 페이지 썸네일과 문서 검색을 보여 줍니다.
+
+pt: Mostra cada página em tamanho pequeno; as que têm resultados da busca ficam marcadas.
+tr: 각 페이지를 작게 보여 주며, 검색 결과가 있는 페이지는 표시됩니다.
+
+pt: Mostra o documento aberto.
+tr: 열린 문서를 보여 줍니다.
+
+pt: Nenhum documento aberto
+tr: 열린 문서 없음
+
+pt: Nenhuma página contém o termo
+tr: 검색어가 있는 페이지가 없습니다
+
+pt: Neon
+tr: 네온
+
+pt: Não foi possível abrir: {}
+tr: 열 수 없습니다: {}
+
+pt: Não foi possível apresentar: {}
+tr: 프레젠테이션할 수 없습니다: {}
+
+pt: Não foi possível guardar a preferência: {}
+tr: 설정을 저장할 수 없습니다: {}
+
+pt: Não foi possível imprimir: {}
+tr: 인쇄할 수 없습니다: {}
+
+pt: Não foi possível mostrar esta página.
+tr: 이 페이지를 표시할 수 없습니다.
+
+pt: Não foi possível preparar a apresentação ({}). Pressione Esc para sair.
+tr: 프레젠테이션을 준비할 수 없습니다({}). Esc를 눌러 나가세요.
+
+pt: Não foi possível preparar a impressão: {}
+tr: 인쇄를 준비할 수 없습니다: {}
+
+pt: O CountPDFSimple está aberto como administrador. Por segurança, ele não abre documentos assim: feche e abra de novo pelo atalho.
+tr: CountPDFSimple이 관리자 권한으로 실행 중입니다. 안전을 위해 이 상태에서는 문서를 열지 않습니다. 닫은 뒤 바로 가기로 다시 여세요.
+
+pt: O CountPDFSimple fechou inesperadamente da última vez ({}). Se quiser, use Relatar problema.
+tr: 지난번에 CountPDFSimple이 예기치 않게 종료되었습니다({}). 원하시면 "문제 신고"를 사용하세요.
+
+pt: O JavaScript deste documento foi desativado, por segurança.
+tr: 안전을 위해 이 문서의 JavaScript를 사용하지 않도록 했습니다.
+
+pt: O JavaScript do documento nunca é executado por este leitor.
+tr: 이 뷰어는 문서의 JavaScript를 절대 실행하지 않습니다.
+
+pt: O JavaScript também foi desativado.
+tr: JavaScript도 사용하지 않도록 했습니다.
+
+pt: O Windows não aceitou uma proteção do CountPDFSimple ao carregar componentes. Use Relatar problema para nos avisar.
+tr: 구성 요소를 불러올 때 Windows가 CountPDFSimple의 보호 기능 하나를 받아들이지 않았습니다. "문제 신고"로 알려 주세요.
+
+pt: O idioma muda quando o CountPDFSimple for aberto de novo.
+tr: CountPDFSimple을 다시 열면 언어가 바뀝니다.
+
+pt: O texto e as imagens das páginas continuam disponíveis normalmente. Se você não tem certeza da origem deste arquivo, recomendamos não abri-lo em outros programas.
+tr: 페이지의 텍스트와 이미지는 평소처럼 볼 수 있습니다. 이 파일의 출처가 확실하지 않다면 다른 프로그램에서 열지 않는 것이 좋습니다.
+
+pt: Painel lateral
+tr: 사이드 패널
+
+pt: Pausado · {} s por página
+tr: 일시 정지 · 페이지당 {}초
+
+pt: Pausar (P)
+tr: 일시 정지 (P)
+
+pt: Pedimos desculpas pelo incômodo. Para proteger você e o seu computador, o CountPDFSimple não abre, não salva e não reproduz conteúdo embutido em documentos PDF no momento.
+tr: 불편을 드려 죄송합니다. 사용자와 컴퓨터를 보호하기 위해 CountPDFSimple은 현재 PDF 문서에 포함된 콘텐츠를 열거나 저장하거나 재생하지 않습니다.
+
+pt: Por segurança, o CountPDFSimple não abre documentos como administrador. Feche esta janela e abra o leitor pelo atalho do menu Iniciar ou da área de trabalho.
+tr: 안전을 위해 CountPDFSimple은 관리자 권한으로 문서를 열지 않습니다. 이 창을 닫고 시작 메뉴나 바탕 화면의 바로 가기로 뷰어를 여세요.
+
+pt: Preparando a apresentação…
+tr: 프레젠테이션 준비 중…
+
+pt: Protanopia (vermelho)
+tr: 적색맹 (빨강)
+
+pt: Pré-visualização — {}
+tr: 인쇄 미리보기 — {}
+
+pt: Próxima página
+tr: 다음 페이지
+
+pt: Próxima página (→)
+tr: 다음 페이지 (→)
+
+pt: Página
+tr: 페이지
+
+pt: Página anterior
+tr: 이전 페이지
+
+pt: Página anterior (←)
+tr: 이전 페이지 (←)
+
+pt: Página {} de {}
+tr: {} / {} 페이지
+
+pt: Recomeçar ao chegar ao fim
+tr: 끝에 도달하면 처음부터 다시
+
+pt: Recursos indisponíveis por segurança
+tr: 안전을 위해 사용할 수 없는 기능
+
+pt: Relatar problema
+tr: 문제 신고
+
+pt: Reúne a lista de atalhos, informações do programa e as dicas.
+tr: 바로 가기 키 목록, 프로그램 정보, 도움말을 모아 둡니다.
+
+pt: Role com a roda do mouse, use Ctrl+roda para zoom e arraste sobre o texto para selecionar.
+tr: 마우스 휠로 스크롤하고, Ctrl+휠로 확대/축소하며, 텍스트 위를 드래그해 선택하세요.
+
+pt: Saiba mais
+tr: 자세히 알아보기
+
+pt: Sair da apresentação (Esc)
+tr: 프레젠테이션 종료 (Esc)
+
+pt: Sem ajuste
+tr: 조정 없음
+
+pt: Sobre
+tr: 정보
+
+pt: Tema
+tr: 테마
+
+pt: Tempo por página (segundos)
+tr: 페이지당 시간 (초)
+
+pt: Termo muito longo
+tr: 검색어가 너무 깁니다
+
+pt: Tons de cinza
+tr: 회색조
+
+pt: Tritanopia (azul/amarelo)
+tr: 청색맹 (파랑/노랑)
+
+pt: Troca de página depois do tempo escolhido
+tr: 정한 시간이 지나면 페이지를 넘깁니다
+
+pt: Volta uma página no documento.
+tr: 문서에서 한 페이지 뒤로 갑니다.
+
+pt: Vídeo e áudio embutidos são um caminho conhecido para explorar falhas de tocadores de mídia.
+tr: 포함된 동영상과 오디오는 미디어 플레이어의 취약점을 노리는 잘 알려진 경로입니다.
+
+pt: arquivo de {} bytes excede o limite
+tr: {}바이트 파일은 제한을 넘습니다
+
+pt: copiado para a área de transferência ({} caractere(s))
+tr: 클립보드에 복사됨 ({}자)
+
+pt: demais páginas não listadas
+tr: 나머지 페이지는 표시하지 않음
+
+pt: documento recusado (código {})
+tr: 문서가 거부됨 (코드 {})
+
+pt: extraindo texto selecionado…
+tr: 선택한 텍스트를 가져오는 중…
+
+pt: nenhum texto na área selecionada
+tr: 선택한 영역에 텍스트가 없습니다
+
+pt: nenhum texto selecionado (arraste com o mouse sobre o texto)
+tr: 선택한 텍스트가 없습니다 (마우스로 텍스트 위를 드래그하세요)
+
+pt: não abriu o navegador ({}); use "Copiar texto" no relato
+tr: 브라우저를 열지 못했습니다({}). 신고 창에서 "텍스트 복사"를 사용하세요
+
+pt: o caminho não é um arquivo regular
+tr: 경로가 일반 파일이 아닙니다
+
+pt: preparando o relato (testando o renderizador)…
+tr: 신고 내용을 준비하는 중 (렌더러 확인 중)…
+
+pt: pág.
+tr: 쪽
+
+pt: pág. {}  •  {} achado(s)
+tr: {}쪽  •  {}건
+
+pt: renderizador encerrou ({}) — reabra o documento
+tr: 렌더러가 멈췄습니다({}) — 문서를 다시 여세요
+
+pt: renderizador recusou (código {})
+tr: 렌더러가 거부함 (코드 {})
+
+pt: resposta inesperada ao abrir
+tr: 여는 중 예상하지 못한 응답
+
+pt: rolagem contínua limitada a 2 000 páginas; use o campo pág. para saltar
+tr: 연속 스크롤은 2,000페이지까지입니다. 쪽 입력란으로 이동하세요
+
+pt: selecionado ({} car.): "{}" — Ctrl+C ou botão direito → Copiar
+tr: 선택됨 ({}자): "{}" — Ctrl+C 또는 마우스 오른쪽 → 복사
+
+pt: sem detalhes disponíveis
+tr: 자세한 정보 없음
+
+pt: sem prévia: {}
+tr: 미리보기 없음: {}
+
+pt: {} página(s) destacada(s) ({} ocorr.)
+tr: {}페이지 강조됨 ({}건)
+
+pt: {} página(s), com as cores originais do documento. Impressora, papel e orientação você escolhe no próximo passo; cada página é ajustada à área imprimível.
+tr: {}페이지, 문서의 원래 색으로 인쇄합니다. 프린터, 용지, 방향은 다음 단계에서 선택하며, 각 페이지는 인쇄 가능 영역에 맞춰집니다.
+
+pt: {} s por página
+tr: 페이지당 {}초
+
+pt: Área de leitura
+tr: 읽기 영역
+
+pt: Abrindo o documento…
+tr: 문서를 여는 중…
+
+pt: texto chegou sem descritor
+tr: 텍스트가 디스크립터 없이 도착했습니다
+
+pt: Aguarde: outro documento ainda está abrindo
+tr: 잠시 기다려 주세요: 다른 문서를 여는 중입니다
+
+pt: o renderizador terminou sem responder
+tr: 렌더러가 응답 없이 종료되었습니다
+
+pt: Ler em voz alta (Ctrl+Shift+U)
+tr: 소리 내어 읽기 (Ctrl+Shift+U)
+
+pt: lendo em voz alta os primeiros {} caracteres — Ctrl+Shift+U ou Esc para parar
+tr: 처음 {}자를 소리 내어 읽는 중 — 멈추려면 Ctrl+Shift+U 또는 Esc
+
+pt: lendo em voz alta — Ctrl+Shift+U ou Esc para parar
+tr: 소리 내어 읽는 중 — 멈추려면 Ctrl+Shift+U 또는 Esc
+
+pt: leitura interrompida
+tr: 읽기를 멈췄습니다
+
+pt: leitura concluída
+tr: 읽기를 마쳤습니다
+
+pt: a voz do Windows não está disponível
+tr: Windows 음성을 사용할 수 없습니다
+
+pt: nenhuma voz do sistema encontrada (instale o speech-dispatcher)
+tr: 시스템 음성을 찾을 수 없습니다(speech-dispatcher를 설치하세요)
+
+pt: A impressão anterior ainda está aberta.
+tr: 이전 인쇄가 아직 열려 있습니다.
+
+pt: Preparando a impressão…
+tr: 인쇄를 준비하는 중…
+
+pt: A prévia mostra as primeiras {} páginas; todas serão impressas.
+tr: 미리 보기에는 처음 {}쪽만 표시됩니다. 모든 페이지가 인쇄됩니다.
+
+pt: Abrindo o documento… A primeira abertura depois de instalar ou atualizar leva alguns segundos enquanto o Windows verifica os arquivos novos. É normal e não se repete.
+tr: 문서를 여는 중… 설치하거나 업데이트한 뒤 처음 열 때는 Windows가 새 파일을 확인하느라 몇 초가 걸립니다. 정상이며 다시 반복되지 않습니다.
+
+pt: Leitura em voz alta
+tr: 소리 내어 읽기
+
+pt: Usar sempre a voz interna
+tr: 항상 내장 음성 사용
+
+pt: Idioma da voz interna
+tr: 내장 음성 언어
+
+pt: Automático (pela escrita do texto)
+tr: 자동(텍스트의 문자 체계에 따라)
+
+pt: a voz interna não está instalada (veja Ler em voz alta no Linux, no manual)
+tr: 내장 음성이 설치되어 있지 않습니다(설명서의 'Linux에서 소리 내어 읽기' 참조)
+
+pt: falta o idioma {} para a voz interna — trecho pulado (veja o manual)
+tr: 내장 음성에 {} 언어가 없습니다 — 해당 부분을 건너뜀(설명서 참조)
+
+pt: a voz interna parou
+tr: 내장 음성이 멈췄습니다
+
+pt: não foi possível tocar o áudio (instale libgtk-4-media-gstreamer e gstreamer1.0-plugins-good)
+tr: 오디오를 재생할 수 없습니다(libgtk-4-media-gstreamer와 gstreamer1.0-plugins-good를 설치하세요)
+
+pt: A voz interna não está instalada (veja Ler em voz alta no Linux, no manual).
+tr: 내장 음성이 설치되어 있지 않습니다(설명서의 ‘Linux에서 소리 내어 읽기’ 참조).
+
+pt: Faltam (pacote à parte): {}
+tr: 없음(별도 팩): {}
+
+pt: Idiomas da voz interna: {}
+tr: 내장 음성 언어: {}
+
+pt: Instalar idioma da voz interna
+tr: 내장 음성 언어 설치
+
+pt: Instalar idioma…
+tr: 언어 설치…
+
+pt: Pacote de idioma (.cpsvoz)
+tr: 언어 팩(.cpsvoz)
+
+pt: Pacotes da versão {} da voz: {}
+tr: 음성 버전 {}용 팩: {}
+
+pt: Pacotes recusados:
+tr: 거부된 팩:
+
+pt: Pasta dos pacotes: {}
+tr: 팩 폴더: {}
+
+pt: Voz em uso: a do sistema (speech-dispatcher); sem ela, a voz interna.
+tr: 사용 중인 음성: 시스템 음성(speech-dispatcher), 없으면 내장 음성.
+
+pt: Voz em uso: só a voz interna.
+tr: 사용 중인 음성: 내장 음성만.
+
+pt: Vozes da leitura
+tr: 읽기 음성
+
+pt: Vozes…
+tr: 음성…
+
+pt: arquivo grande demais para um pacote de idioma
+tr: 언어 팩으로 보기에는 파일이 너무 큽니다
+
+pt: idioma {} instalado na voz interna
+tr: 내장 음성에 {} 언어가 설치되었습니다
+
+pt: não foi possível ler o arquivo
+tr: 파일을 읽을 수 없습니다
+
+pt: não há pasta de dados do usuário (HOME)
+tr: 사용자 데이터 폴더(HOME)가 없습니다
+
+pt: não é um pacote de idioma da versão {} (arquivo corrompido, adulterado ou de outro programa)
+tr: 버전 {}의 언어 팩이 아닙니다(파일이 손상되었거나 변조되었거나 다른 프로그램의 파일)
+
+pt: o pacote {} é da versão {} da voz; este leitor usa a {} — baixe o pacote novo
+tr: {} 팩은 음성 버전 {}용입니다. 이 뷰어는 {}을 사용합니다 — 새 팩을 내려받으세요
+
+pt: Chave Pix (aleatória)
+tr: Pix 키(무작위)
+
+pt: Copiar Pix copia e cola
+tr: Pix 복사·붙여넣기 코드 복사
+
+pt: Copiar chave
+tr: 키 복사
+
+pt: Doe qualquer valor para nos ajudar
+tr: 금액에 상관없이 후원해 주세요
+
+pt: Licença e créditos
+tr: 라이선스 및 크레딧
+
+pt: Pix: aponte a câmera do app do seu banco para o código ou use a chave aleatória abaixo.
+tr: Pix(브라질): 은행 앱 카메라로 코드를 비추거나 아래의 무작위 키를 사용하세요.
+
+pt: QR Code do Pix para doação
+tr: 후원용 Pix QR 코드
+
+pt: Versão {}
+tr: 버전 {}
+
+pt: chave copiada
+tr: 키가 복사되었습니다
+
+pt: código Pix copiado
+tr: Pix 코드가 복사되었습니다
+
+pt: Documento protegido
+tr: 보호된 문서
+
+pt: Senha
+tr: 암호
+
+pt: Senha do documento
+tr: 문서 암호
+
+pt: Senha incorreta para “{}”. Tente de novo.
+tr: “{}”의 암호가 올바르지 않습니다. 다시 시도하세요.
+
+pt: documento protegido por senha
+tr: 암호로 보호된 문서
+
+pt: senha incorreta
+tr: 암호가 올바르지 않음
+
+pt: “{}” é protegido por senha.
+tr: “{}”은(는) 암호로 보호되어 있습니다.
+
+pt: A senha tem caracteres que o leitor ainda não consegue usar (fora do alfabeto latino). Tente de novo.
+tr: 암호에 아직 사용할 수 없는 문자(라틴 문자 이외)가 있습니다. 다시 시도하세요.
+
+pt: senha com caracteres não suportados
+tr: 지원되지 않는 문자가 포함된 암호

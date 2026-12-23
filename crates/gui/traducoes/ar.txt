@@ -1,0 +1,678 @@
+# CountPDFSimple — العربية. التنسيق: انظر crates/gui/src/idioma.rs.
+pt: Abra um PDF para apresentar.
+tr: افتح ملف PDF لبدء العرض التقديمي.
+
+pt: Abra um PDF para começar. O renderizador roda isolado e recebe apenas o descritor do arquivo.
+tr: افتح ملف PDF للبدء. ترسم الصفحات عملية معزولة لا تتلقى سوى الملف نفسه.
+
+pt: Abra um PDF para imprimir.
+tr: افتح ملف PDF للطباعة.
+
+pt: Abrir
+tr: فتح
+
+pt: Abrir PDF
+tr: فتح ملف PDF
+
+pt: Abrir no GitHub
+tr: فتح في GitHub
+
+pt: Afasta a página para ver mais conteúdo de uma vez.
+tr: يصغّر الصفحة لرؤية محتوى أكثر دفعة واحدة.
+
+pt: Ajustar à largura
+tr: ملاءمة الاتساع
+
+pt: Ajuste de visão (página)
+tr: ضبط الألوان (الصفحة)
+
+pt: Ajuste de visão (só a página na tela)
+tr: ضبط الألوان (الصفحة على الشاشة فقط)
+
+pt: Alterna entre mover a página e selecionar texto.
+tr: يبدّل بين تحريك الصفحة وتحديد النص.
+
+pt: Alto contraste
+tr: تباين عالٍ
+
+pt: Aparência
+tr: المظهر
+
+pt: Aparência: tema, ajuste de visão e idioma
+tr: المظهر: السمة وضبط الألوان واللغة
+
+pt: Apresentar
+tr: عرض تقديمي
+
+pt: Apresentar em tela cheia (F5)
+tr: عرض تقديمي بملء الشاشة (F5)
+
+pt: Apresentação em andamento
+tr: العرض التقديمي جارٍ
+
+pt: Apresentação — {}
+tr: عرض تقديمي — {}
+
+pt: Aproxima a página para ler detalhes.
+tr: يكبّر الصفحة لقراءة التفاصيل.
+
+pt: Arquivos anexados podem esconder programas ou scripts (por exemplo .exe, .cmd, .vbs ou .ps1) com nome de documento.
+tr: قد تخفي الملفات المرفقة برامج أو نصوصًا برمجية (مثل .exe أو .cmd أو .vbs أو .ps1) تحت اسم يشبه اسم مستند.
+
+pt: Arraste sobre o texto da página para selecioná-lo e clique aqui.
+tr: اسحب فوق نص الصفحة لتحديده، ثم انقر هنا.
+
+pt: Atalhos
+tr: اختصارات لوحة المفاتيح
+
+pt: Aumentar zoom
+tr: تكبير
+
+pt: Automático (do sistema)
+tr: تلقائي (حسب النظام)
+
+pt: Avança uma página no documento.
+tr: ينتقل صفحة واحدة إلى الأمام في المستند.
+
+pt: Avançar sozinho
+tr: التقدم تلقائيًا
+
+pt: Avançar sozinho (P)
+tr: التقدم تلقائيًا (P)
+
+pt: Avanço manual
+tr: التقدم يدويًا
+
+pt: Buscando ({}/{})… {} pág. ({} ocorr.)
+tr: جارٍ البحث ({}/{})… صفحات: {} (نتائج: {})
+
+pt: Buscando…
+tr: جارٍ البحث…
+
+pt: Buscar no PDF…
+tr: البحث في ملف PDF…
+
+pt: Buscar no documento
+tr: البحث في المستند
+
+pt: Cancelar
+tr: إلغاء
+
+pt: Claro
+tr: فاتح
+
+pt: Clique e selecione o arquivo na janela que aparecer.
+tr: انقر واختر الملف من النافذة التي تظهر.
+
+pt: Clique em uma página para ir até ela.
+tr: انقر على صفحة للانتقال إليها.
+
+pt: Clique para abrir o menu e escolha uma opção.
+tr: انقر لفتح القائمة واختر خيارًا.
+
+pt: Clique para abrir ou fechar. Ctrl+F abre o painel já na busca.
+tr: انقر للفتح أو الإغلاق. يفتح Ctrl+F اللوحة على البحث مباشرة.
+
+pt: Clique uma vez. Para voltar ao tamanho real, use Ctrl+0.
+tr: انقر مرة واحدة. للعودة إلى الحجم الفعلي استخدم Ctrl+0.
+
+pt: Clique, ou segure Ctrl e gire a roda do mouse para baixo.
+tr: انقر، أو اضغط Ctrl مع تدوير عجلة الفأرة إلى الأسفل.
+
+pt: Clique, ou segure Ctrl e gire a roda do mouse para cima.
+tr: انقر، أو اضغط Ctrl مع تدوير عجلة الفأرة إلى الأعلى.
+
+pt: Clique, ou use a seta para a direita do teclado.
+tr: انقر، أو استخدم مفتاح السهم الأيمن.
+
+pt: Clique, ou use a seta para a esquerda do teclado.
+tr: انقر، أو استخدم مفتاح السهم الأيسر.
+
+pt: Começar da página {}
+tr: البدء من الصفحة {}
+
+pt: Começar do início
+tr: البدء من البداية
+
+pt: Copia o texto selecionado para colar em outro programa.
+tr: ينسخ النص المحدد للصقه في برنامج آخر.
+
+pt: Copiar (Ctrl+C)
+tr: نسخ (Ctrl+C)
+
+pt: Copiar seleção (Ctrl+C)
+tr: نسخ المحدد (Ctrl+C)
+
+pt: Copiar texto
+tr: نسخ النص
+
+pt: Ctrl+O  abrir PDF\nCtrl+P  imprimir\nF5  apresentar em tela cheia (na apresentação: → avança, ← volta, P pausa, + e − mudam o tempo, Esc sai)\nCtrl+B / F9  painel lateral\nCtrl+F  buscar texto no painel lateral\nCtrl+C / botão direito → Copiar  copiar texto selecionado\nCtrl+Shift+U / botão direito → Ler em voz alta  ler a seleção (de novo ou Esc para)\narrastar com botão esquerdo  selecionar texto na página\nShift+arrastar (ou modo mão / botão do meio)  mover documento\nCtrl++ / Ctrl+- / Ctrl+0 / Ctrl+roda  zoom\n↑ / ↓ / roda  rolar\n← / →  página anterior/próxima\nPgUp / PgDn  rolar uma tela\nHome / End  primeira/última página
+tr: Ctrl+O  فتح ملف PDF\nCtrl+P  طباعة\nF5  عرض تقديمي بملء الشاشة (أثناء العرض: → التالي، ← السابق، P إيقاف مؤقت، + و − لتغيير الوقت، Esc للخروج)\nCtrl+B / F9  اللوحة الجانبية\nCtrl+F  البحث عن نص في اللوحة الجانبية\nCtrl+C / الزر الأيمن ← نسخ  نسخ النص المحدد\nCtrl+Shift+U / النقر بزر الماوس الأيمن ← القراءة بصوت عالٍ  قراءة التحديد (مرة أخرى أو Esc للإيقاف)\nالسحب بالزر الأيسر  تحديد نص في الصفحة\nShift+سحب (أو وضع اليد / الزر الأوسط)  تحريك المستند\nCtrl++ / Ctrl+- / Ctrl+0 / Ctrl+العجلة  التكبير والتصغير\n↑ / ↓ / العجلة  التمرير\n← / →  الصفحة السابقة/التالية\nPgUp / PgDn  التمرير شاشة واحدة\nHome / End  الصفحة الأولى/الأخيرة
+
+pt: Deuteranopia (verde)
+tr: عمى الأخضر (الأخضر)
+
+pt: Dicas ao passar o mouse
+tr: تلميحات عند مرور الفأرة
+
+pt: Digite e pressione Enter
+tr: اكتب واضغط Enter
+
+pt: Digite o número da página e pressione Enter. Home e End vão à primeira e à última.
+tr: اكتب رقم الصفحة واضغط Enter. ينقلك Home وEnd إلى الصفحة الأولى والأخيرة.
+
+pt: Digite o termo; os resultados aparecem enquanto você digita. Clique em um para ir até ele.
+tr: اكتب كلمة البحث؛ تظهر النتائج أثناء الكتابة. انقر على نتيجة للانتقال إليها.
+
+pt: Digite para buscar
+tr: اكتب للبحث
+
+pt: Diminuir zoom
+tr: تصغير
+
+pt: Durante a apresentação: → ou Espaço avança, ← volta, P pausa, + e − mudam o tempo, Esc sai. As páginas aparecem com as cores originais do documento.
+tr: أثناء العرض: → أو المسافة للتقدم، ← للرجوع، P للإيقاف المؤقت، + و − لتغيير الوقت، Esc للخروج. تظهر الصفحات بألوان المستند الأصلية.
+
+pt: Encontra uma palavra em todas as páginas e destaca onde ela aparece.
+tr: يبحث عن كلمة في جميع الصفحات ويبرز مواضع ظهورها.
+
+pt: Entendi
+tr: فهمت
+
+pt: Enviado para impressão: {} página(s).
+tr: أُرسلت إلى الطباعة: صفحات {}.
+
+pt: Escolhe um arquivo PDF do computador para ler.
+tr: يختار ملف PDF من الحاسوب لقراءته.
+
+pt: Escuro
+tr: داكن
+
+pt: Esta cópia do CountPDFSimple está numa pasta que outros programas podem alterar. Para sua segurança, instale-o pelo instalador oficial.
+tr: هذه النسخة من CountPDFSimple موجودة في مجلد يمكن لبرامج أخرى تعديله. حفاظًا على أمانك، ثبّته باستخدام برنامج التثبيت الرسمي.
+
+pt: Este documento contém arquivos anexados e vídeo ou áudio. Por segurança, esse recurso não está disponível no momento.
+tr: يحتوي هذا المستند على ملفات مرفقة وفيديو أو صوت. لدواعٍ أمنية، هذه الميزة غير متاحة حاليًا.
+
+pt: Este documento contém arquivos anexados. Por segurança, esse recurso não está disponível no momento.
+tr: يحتوي هذا المستند على ملفات مرفقة. لدواعٍ أمنية، هذه الميزة غير متاحة حاليًا.
+
+pt: Este documento contém vídeo ou áudio. Por segurança, esse recurso não está disponível no momento.
+tr: يحتوي هذا المستند على فيديو أو صوت. لدواعٍ أمنية، هذه الميزة غير متاحة حاليًا.
+
+pt: Este texto vai para uma issue pública no GitHub. Ele não leva conteúdo, nome nem caminho do documento. Confira abaixo; no GitHub, basta clicar em "Create".
+tr: سيُنشر هذا النص كـ issue عامة على GitHub. لا يتضمن محتوى المستند ولا اسمه ولا مكانه. راجعه أدناه؛ وفي GitHub يكفي النقر على "Create".
+
+pt: Faz a página ocupar toda a largura da janela.
+tr: يجعل الصفحة تملأ عرض النافذة بالكامل.
+
+pt: Fechar
+tr: إغلاق
+
+pt: Fim da apresentação
+tr: نهاية العرض التقديمي
+
+pt: Idioma
+tr: اللغة
+
+pt: Impressão cancelada.
+tr: أُلغيت الطباعة.
+
+pt: Impressão em andamento.
+tr: الطباعة جارية.
+
+pt: Impressão enviada com {} página(s) em branco: {}
+tr: أُرسلت الطباعة مع صفحات فارغة عددها {}: {}
+
+pt: Imprimir
+tr: طباعة
+
+pt: Imprimir (Ctrl+P)
+tr: طباعة (Ctrl+P)
+
+pt: Imprimir…
+tr: طباعة…
+
+pt: Imprimir… (Ctrl+P)
+tr: طباعة… (Ctrl+P)
+
+pt: Ir para a página
+tr: الانتقال إلى الصفحة
+
+pt: Leitor de PDF com o desenho das páginas feito num processo isolado, sem acesso à rede nem aos seus arquivos.
+tr: قارئ PDF يرسم الصفحات في عملية معزولة لا يمكنها الوصول إلى الشبكة ولا إلى ملفاتك.
+
+pt: Leitura confortável
+tr: قراءة مريحة
+
+pt: Ligado, arraste para mover a página. Desligado, arraste sobre o texto para selecionar.
+tr: عند التشغيل، اسحب لتحريك الصفحة. عند الإيقاف، اسحب فوق النص لتحديده.
+
+pt: Limpar seleção (Esc)
+tr: إلغاء التحديد (Esc)
+
+pt: Mais opções
+tr: خيارات أخرى
+
+pt: Mais tempo por página (+)
+tr: وقت أطول لكل صفحة (+)
+
+pt: Menos tempo por página (−)
+tr: وقت أقصر لكل صفحة (−)
+
+pt: Miniaturas
+tr: الصور المصغرة
+
+pt: Modo mão
+tr: وضع اليد
+
+pt: Mostra a página atual e leva você a qualquer outra.
+tr: يعرض الصفحة الحالية وينقلك إلى أي صفحة أخرى.
+
+pt: Mostra as miniaturas das páginas e a busca no documento.
+tr: يعرض الصور المصغرة للصفحات والبحث في المستند.
+
+pt: Mostra cada página em tamanho pequeno; as que têm resultados da busca ficam marcadas.
+tr: يعرض كل صفحة بحجم صغير، وتُميَّز الصفحات التي فيها نتائج بحث.
+
+pt: Mostra o documento aberto.
+tr: يعرض المستند المفتوح.
+
+pt: Nenhum documento aberto
+tr: لا يوجد مستند مفتوح
+
+pt: Nenhuma página contém o termo
+tr: لا توجد صفحة تحتوي على كلمة البحث
+
+pt: Neon
+tr: نيون
+
+pt: Não foi possível abrir: {}
+tr: تعذّر الفتح: {}
+
+pt: Não foi possível apresentar: {}
+tr: تعذّر بدء العرض التقديمي: {}
+
+pt: Não foi possível guardar a preferência: {}
+tr: تعذّر حفظ الإعداد: {}
+
+pt: Não foi possível imprimir: {}
+tr: تعذّرت الطباعة: {}
+
+pt: Não foi possível mostrar esta página.
+tr: تعذّر عرض هذه الصفحة.
+
+pt: Não foi possível preparar a apresentação ({}). Pressione Esc para sair.
+tr: تعذّر تجهيز العرض التقديمي ({}). اضغط Esc للخروج.
+
+pt: Não foi possível preparar a impressão: {}
+tr: تعذّر تجهيز الطباعة: {}
+
+pt: O CountPDFSimple está aberto como administrador. Por segurança, ele não abre documentos assim: feche e abra de novo pelo atalho.
+tr: يعمل CountPDFSimple بصلاحيات المسؤول. لدواعٍ أمنية لا يفتح المستندات بهذه الطريقة: أغلقه ثم افتحه من جديد من الاختصار.
+
+pt: O CountPDFSimple fechou inesperadamente da última vez ({}). Se quiser, use Relatar problema.
+tr: أُغلق CountPDFSimple بشكل غير متوقع في المرة السابقة ({}). إن شئت، استخدم "الإبلاغ عن مشكلة".
+
+pt: O JavaScript deste documento foi desativado, por segurança.
+tr: عُطّل JavaScript في هذا المستند لدواعٍ أمنية.
+
+pt: O JavaScript do documento nunca é executado por este leitor.
+tr: لا يشغّل هذا القارئ JavaScript المستند أبدًا.
+
+pt: O JavaScript também foi desativado.
+tr: عُطّل JavaScript أيضًا.
+
+pt: O Windows não aceitou uma proteção do CountPDFSimple ao carregar componentes. Use Relatar problema para nos avisar.
+tr: لم يقبل Windows إحدى حمايات CountPDFSimple عند تحميل المكونات. استخدم "الإبلاغ عن مشكلة" لإعلامنا.
+
+pt: O idioma muda quando o CountPDFSimple for aberto de novo.
+tr: ستتغير اللغة عند فتح CountPDFSimple في المرة القادمة.
+
+pt: O texto e as imagens das páginas continuam disponíveis normalmente. Se você não tem certeza da origem deste arquivo, recomendamos não abri-lo em outros programas.
+tr: يبقى نص الصفحات وصورها متاحًا كالمعتاد. إذا لم تكن متأكدًا من مصدر هذا الملف، فننصحك بعدم فتحه في برامج أخرى.
+
+pt: Painel lateral
+tr: اللوحة الجانبية
+
+pt: Pausado · {} s por página
+tr: متوقف مؤقتًا · {} ث لكل صفحة
+
+pt: Pausar (P)
+tr: إيقاف مؤقت (P)
+
+pt: Pedimos desculpas pelo incômodo. Para proteger você e o seu computador, o CountPDFSimple não abre, não salva e não reproduz conteúdo embutido em documentos PDF no momento.
+tr: نعتذر عن الإزعاج. لحمايتك وحماية حاسوبك، لا يفتح CountPDFSimple المحتوى المضمَّن في مستندات PDF ولا يحفظه ولا يشغّله في الوقت الحالي.
+
+pt: Por segurança, o CountPDFSimple não abre documentos como administrador. Feche esta janela e abra o leitor pelo atalho do menu Iniciar ou da área de trabalho.
+tr: لدواعٍ أمنية، لا يفتح CountPDFSimple المستندات بصلاحيات المسؤول. أغلق هذه النافذة وافتح القارئ من الاختصار في قائمة "ابدأ" أو على سطح المكتب.
+
+pt: Preparando a apresentação…
+tr: جارٍ تجهيز العرض التقديمي…
+
+pt: Protanopia (vermelho)
+tr: عمى الأحمر (الأحمر)
+
+pt: Pré-visualização — {}
+tr: معاينة — {}
+
+pt: Próxima página
+tr: الصفحة التالية
+
+pt: Próxima página (→)
+tr: الصفحة التالية (→)
+
+pt: Página
+tr: الصفحة
+
+pt: Página anterior
+tr: الصفحة السابقة
+
+pt: Página anterior (←)
+tr: الصفحة السابقة (←)
+
+pt: Página {} de {}
+tr: الصفحة {} من {}
+
+pt: Recomeçar ao chegar ao fim
+tr: البدء من جديد عند الوصول إلى النهاية
+
+pt: Recursos indisponíveis por segurança
+tr: ميزات غير متاحة لدواعٍ أمنية
+
+pt: Relatar problema
+tr: الإبلاغ عن مشكلة
+
+pt: Reúne a lista de atalhos, informações do programa e as dicas.
+tr: يجمع قائمة الاختصارات ومعلومات البرنامج والتلميحات.
+
+pt: Role com a roda do mouse, use Ctrl+roda para zoom e arraste sobre o texto para selecionar.
+tr: مرّر بعجلة الفأرة، واستخدم Ctrl+العجلة للتكبير، واسحب فوق النص لتحديده.
+
+pt: Saiba mais
+tr: اعرف المزيد
+
+pt: Sair da apresentação (Esc)
+tr: الخروج من العرض التقديمي (Esc)
+
+pt: Sem ajuste
+tr: بدون ضبط
+
+pt: Sobre
+tr: حول
+
+pt: Tema
+tr: السمة
+
+pt: Tempo por página (segundos)
+tr: الوقت لكل صفحة (بالثواني)
+
+pt: Termo muito longo
+tr: كلمة البحث طويلة جدًا
+
+pt: Tons de cinza
+tr: تدرج الرمادي
+
+pt: Tritanopia (azul/amarelo)
+tr: عمى الأزرق (الأزرق/الأصفر)
+
+pt: Troca de página depois do tempo escolhido
+tr: ينتقل إلى الصفحة التالية بعد الوقت المختار
+
+pt: Volta uma página no documento.
+tr: يرجع صفحة واحدة في المستند.
+
+pt: Vídeo e áudio embutidos são um caminho conhecido para explorar falhas de tocadores de mídia.
+tr: الفيديو والصوت المضمَّنان طريق معروف لاستغلال ثغرات مشغلات الوسائط.
+
+pt: arquivo de {} bytes excede o limite
+tr: حجم الملف {} بايت يتجاوز الحد
+
+pt: copiado para a área de transferência ({} caractere(s))
+tr: نُسخ إلى الحافظة (عدد الأحرف: {})
+
+pt: demais páginas não listadas
+tr: باقي الصفحات غير مدرجة
+
+pt: documento recusado (código {})
+tr: رُفض المستند (الرمز {})
+
+pt: extraindo texto selecionado…
+tr: جارٍ استخراج النص المحدد…
+
+pt: nenhum texto na área selecionada
+tr: لا يوجد نص في المنطقة المحددة
+
+pt: nenhum texto selecionado (arraste com o mouse sobre o texto)
+tr: لم يُحدَّد أي نص (اسحب بالفأرة فوق النص)
+
+pt: não abriu o navegador ({}); use "Copiar texto" no relato
+tr: تعذّر فتح المتصفح ({})؛ استخدم "نسخ النص" في نافذة الإبلاغ
+
+pt: o caminho não é um arquivo regular
+tr: المسار ليس ملفًا عاديًا
+
+pt: preparando o relato (testando o renderizador)…
+tr: جارٍ تجهيز البلاغ (اختبار محرك العرض)…
+
+pt: pág.
+tr: صفحة
+
+pt: pág. {}  •  {} achado(s)
+tr: صفحة {}  •  نتائج: {}
+
+pt: renderizador encerrou ({}) — reabra o documento
+tr: توقف محرك العرض ({}) — أعد فتح المستند
+
+pt: renderizador recusou (código {})
+tr: رفض محرك العرض (الرمز {})
+
+pt: resposta inesperada ao abrir
+tr: استجابة غير متوقعة عند الفتح
+
+pt: rolagem contínua limitada a 2 000 páginas; use o campo pág. para saltar
+tr: التمرير المتواصل محدود بـ 2000 صفحة؛ استخدم حقل الصفحة للانتقال
+
+pt: selecionado ({} car.): "{}" — Ctrl+C ou botão direito → Copiar
+tr: محدد ({} حرفًا): "{}" — Ctrl+C أو الزر الأيمن ← نسخ
+
+pt: sem detalhes disponíveis
+tr: لا توجد تفاصيل
+
+pt: sem prévia: {}
+tr: لا توجد معاينة: {}
+
+pt: {} página(s) destacada(s) ({} ocorr.)
+tr: صفحات مميزة: {} (نتائج: {})
+
+pt: {} página(s), com as cores originais do documento. Impressora, papel e orientação você escolhe no próximo passo; cada página é ajustada à área imprimível.
+tr: صفحات: {}، بألوان المستند الأصلية. تختار الطابعة والورق والاتجاه في الخطوة التالية، وتُضبط كل صفحة على المنطقة القابلة للطباعة.
+
+pt: {} s por página
+tr: {} ث لكل صفحة
+
+pt: Área de leitura
+tr: منطقة القراءة
+
+pt: Abrindo o documento…
+tr: جارٍ فتح المستند…
+
+pt: texto chegou sem descritor
+tr: وصل النص دون واصف
+
+pt: Aguarde: outro documento ainda está abrindo
+tr: يرجى الانتظار: لا يزال مستند آخر قيد الفتح
+
+pt: o renderizador terminou sem responder
+tr: انتهت عملية العرض دون أن تستجيب
+
+pt: Ler em voz alta (Ctrl+Shift+U)
+tr: القراءة بصوت عالٍ (Ctrl+Shift+U)
+
+pt: lendo em voz alta os primeiros {} caracteres — Ctrl+Shift+U ou Esc para parar
+tr: جارٍ قراءة أول {} حرف بصوت عالٍ — Ctrl+Shift+U أو Esc للإيقاف
+
+pt: lendo em voz alta — Ctrl+Shift+U ou Esc para parar
+tr: جارٍ القراءة بصوت عالٍ — Ctrl+Shift+U أو Esc للإيقاف
+
+pt: leitura interrompida
+tr: توقفت القراءة
+
+pt: leitura concluída
+tr: اكتملت القراءة
+
+pt: a voz do Windows não está disponível
+tr: صوت Windows غير متاح
+
+pt: nenhuma voz do sistema encontrada (instale o speech-dispatcher)
+tr: لم يُعثر على صوت في النظام (ثبّت speech-dispatcher)
+
+pt: A impressão anterior ainda está aberta.
+tr: لا تزال عملية الطباعة السابقة مفتوحة.
+
+pt: Preparando a impressão…
+tr: جارٍ التحضير للطباعة…
+
+pt: A prévia mostra as primeiras {} páginas; todas serão impressas.
+tr: تعرض المعاينة أول {} صفحة؛ وستُطبع جميع الصفحات.
+
+pt: Abrindo o documento… A primeira abertura depois de instalar ou atualizar leva alguns segundos enquanto o Windows verifica os arquivos novos. É normal e não se repete.
+tr: جارٍ فتح المستند… يستغرق الفتح الأول بعد التثبيت أو التحديث بضع ثوانٍ بينما يفحص Windows الملفات الجديدة. هذا أمر طبيعي ولا يتكرر.
+
+pt: Leitura em voz alta
+tr: القراءة بصوت عالٍ
+
+pt: Usar sempre a voz interna
+tr: استخدام الصوت المدمج دائمًا
+
+pt: Idioma da voz interna
+tr: لغة الصوت المدمج
+
+pt: Automático (pela escrita do texto)
+tr: تلقائي (حسب كتابة النص)
+
+pt: a voz interna não está instalada (veja Ler em voz alta no Linux, no manual)
+tr: الصوت المدمج غير مثبّت (راجع «القراءة بصوت عالٍ في لينكس» في الدليل)
+
+pt: falta o idioma {} para a voz interna — trecho pulado (veja o manual)
+tr: لغة {} غير متوفرة للصوت المدمج — تم تخطي المقطع (راجع الدليل)
+
+pt: a voz interna parou
+tr: توقف الصوت المدمج
+
+pt: não foi possível tocar o áudio (instale libgtk-4-media-gstreamer e gstreamer1.0-plugins-good)
+tr: تعذّر تشغيل الصوت (ثبّت libgtk-4-media-gstreamer و gstreamer1.0-plugins-good)
+
+pt: A voz interna não está instalada (veja Ler em voz alta no Linux, no manual).
+tr: الصوت المدمج غير مثبّت (راجع «القراءة بصوت عالٍ على Linux» في الدليل).
+
+pt: Faltam (pacote à parte): {}
+tr: ناقصة (حزمة منفصلة): {}
+
+pt: Idiomas da voz interna: {}
+tr: لغات الصوت المدمج: {}
+
+pt: Instalar idioma da voz interna
+tr: تثبيت لغة للصوت المدمج
+
+pt: Instalar idioma…
+tr: تثبيت لغة…
+
+pt: Pacote de idioma (.cpsvoz)
+tr: حزمة لغة (.cpsvoz)
+
+pt: Pacotes da versão {} da voz: {}
+tr: حزم إصدار الصوت {}: {}
+
+pt: Pacotes recusados:
+tr: حزم مرفوضة:
+
+pt: Pasta dos pacotes: {}
+tr: مجلد الحزم: {}
+
+pt: Voz em uso: a do sistema (speech-dispatcher); sem ela, a voz interna.
+tr: الصوت المستخدم: صوت النظام (speech-dispatcher)؛ وبدونه الصوت المدمج.
+
+pt: Voz em uso: só a voz interna.
+tr: الصوت المستخدم: الصوت المدمج فقط.
+
+pt: Vozes da leitura
+tr: أصوات القراءة
+
+pt: Vozes…
+tr: الأصوات…
+
+pt: arquivo grande demais para um pacote de idioma
+tr: الملف أكبر من أن يكون حزمة لغة
+
+pt: idioma {} instalado na voz interna
+tr: تم تثبيت اللغة {} في الصوت المدمج
+
+pt: não foi possível ler o arquivo
+tr: تعذّرت قراءة الملف
+
+pt: não há pasta de dados do usuário (HOME)
+tr: لا يوجد مجلد بيانات للمستخدم (HOME)
+
+pt: não é um pacote de idioma da versão {} (arquivo corrompido, adulterado ou de outro programa)
+tr: ليست حزمة لغة للإصدار {} (ملف تالف أو معدَّل أو من برنامج آخر)
+
+pt: o pacote {} é da versão {} da voz; este leitor usa a {} — baixe o pacote novo
+tr: الحزمة {} من إصدار الصوت {}؛ يستخدم هذا القارئ الإصدار {} — نزّل الحزمة الجديدة
+
+pt: Chave Pix (aleatória)
+tr: مفتاح Pix (عشوائي)
+
+pt: Copiar Pix copia e cola
+tr: نسخ رمز Pix للنسخ واللصق
+
+pt: Copiar chave
+tr: نسخ المفتاح
+
+pt: Doe qualquer valor para nos ajudar
+tr: تبرّع بأي مبلغ لمساعدتنا
+
+pt: Licença e créditos
+tr: الترخيص والشكر
+
+pt: Pix: aponte a câmera do app do seu banco para o código ou use a chave aleatória abaixo.
+tr: Pix (البرازيل): وجّه كاميرا تطبيق مصرفك إلى الرمز أو استخدم المفتاح العشوائي أدناه.
+
+pt: QR Code do Pix para doação
+tr: رمز QR لـ Pix للتبرعات
+
+pt: Versão {}
+tr: الإصدار {}
+
+pt: chave copiada
+tr: تم نسخ المفتاح
+
+pt: código Pix copiado
+tr: تم نسخ رمز Pix
+
+pt: Documento protegido
+tr: مستند محمي
+
+pt: Senha
+tr: كلمة المرور
+
+pt: Senha do documento
+tr: كلمة مرور المستند
+
+pt: Senha incorreta para “{}”. Tente de novo.
+tr: كلمة المرور غير صحيحة لـ «{}». حاول مرة أخرى.
+
+pt: documento protegido por senha
+tr: مستند محمي بكلمة مرور
+
+pt: senha incorreta
+tr: كلمة المرور غير صحيحة
+
+pt: “{}” é protegido por senha.
+tr: «{}» محمي بكلمة مرور.
+
+pt: A senha tem caracteres que o leitor ainda não consegue usar (fora do alfabeto latino). Tente de novo.
+tr: تحتوي كلمة المرور على أحرف لا يستطيع القارئ استخدامها بعد (خارج الأبجدية اللاتينية). حاول مرة أخرى.
+
+pt: senha com caracteres não suportados
+tr: كلمة مرور بأحرف غير مدعومة

@@ -1,0 +1,8 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Falha de segurança
+    url: https://github.com/Vini20-foss/CountPDFSimple/blob/main/SECURITY.md
+    about: Não abra issue pública para vulnerabilidades. Veja a política de segurança.
+  - name: Manual
+    url: https://github.com/Vini20-foss/CountPDFSimple/blob/main/docs/manual/src/SUMMARY.md
+    about: Instalação, uso, solução de problemas e referência.

@@ -1,0 +1,30 @@
+CountPDFSimple — leitor de PDF com renderizador isolado
+=======================================================
+
+Requisitos: Linux x86_64 ou aarch64 com kernel 6.7+ (Landlock ABI 4), GTK 4.12+,
+libadwaita 1.5+ e poppler-glib. Testado em Ubuntu 24.04, Debian 13 e Arch Linux.
+
+Experimentar sem instalar:
+    ./bin/cps documento.pdf
+
+Instalar para todos os usuários (/usr/local):
+    sudo ./install.sh
+
+Instalar só para você (~/.local, sem sudo):
+    ./install.sh --usuario
+
+Remover:
+    sudo ./install.sh --remover        (ou ./install.sh --usuario --remover)
+
+Leitura em voz alta: usa a voz do sistema (speech-dispatcher) se houver; senão, a voz
+interna que vem no pacote (português e inglês). Outros idiomas: baixe o .cpsvoz do idioma na
+página do Release e use Leitura em voz alta > Instalar idioma... no aplicativo. Para tocar a
+voz interna o GTK precisa do GStreamer com o plugin "good" (Debian/Ubuntu:
+libgtk-4-media-gstreamer e gstreamer1.0-plugins-good; Arch: gst-plugins-good).
+
+Conferir a integridade do download antes de instalar (na pasta do arquivo baixado):
+    sha256sum -c SHA256SUMS --ignore-missing
+    gh attestation verify countpdfsimple-*.tar.gz --repo Vini20-foss/CountPDFSimple
+
+Manual completo: https://github.com/Vini20-foss/CountPDFSimple/tree/main/docs/manual
+Licença: GPL-3.0-or-later (arquivo LICENSE).

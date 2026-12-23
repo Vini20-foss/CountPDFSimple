@@ -1,0 +1,82 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- AppStream (https://www.freedesktop.org/software/appstream/docs/): o que lojas como o GNOME
+     Software e o KDE Discover mostram, e o que o Flatpak exige. Conferir com
+     appstreamcli validate (opção no-net) neste arquivo.
+     Ao lançar uma versão, acrescente um <release> no topo: o workflow de release recusa a tag
+     se a versão dela não estiver aqui. -->
+<component type="desktop-application">
+  <id>org.countpdfsimple.CPS</id>
+  <metadata_license>CC0-1.0</metadata_license>
+  <project_license>GPL-3.0-or-later</project_license>
+
+  <name>CountPDFSimple</name>
+  <summary>PDF reader with an isolated renderer</summary>
+  <summary xml:lang="pt-BR">Leitor de PDF com renderizador isolado</summary>
+
+  <developer id="io.github.vini20_foss">
+    <name>CountPDFSimple</name>
+  </developer>
+
+  <description>
+    <p>
+      A PDF reader in which the PDF library (poppler) runs in a separate process confined by
+      Landlock and seccomp: no network, no access to your files, and nothing but the document
+      it was given.
+    </p>
+    <p xml:lang="pt-BR">
+      Leitor de PDF em que a biblioteca de PDF (poppler) roda num processo separado, confinado
+      por Landlock e seccomp: sem rede, sem acesso aos seus arquivos e só com o documento que
+      recebeu.
+    </p>
+    <ul>
+      <li>Page count, search, zoom and continuous reading</li>
+      <li xml:lang="pt-BR">Contagem de páginas, busca, zoom e leitura contínua</li>
+      <li>Read aloud with the system voice or a built-in confined voice</li>
+      <li xml:lang="pt-BR">Leitura em voz alta com a voz do sistema ou uma voz interna confinada</li>
+      <li>Interface in nine languages</li>
+      <li xml:lang="pt-BR">Interface em nove idiomas</li>
+    </ul>
+  </description>
+
+  <launchable type="desktop-id">org.countpdfsimple.CPS.desktop</launchable>
+
+  <url type="homepage">https://github.com/Vini20-foss/CountPDFSimple</url>
+  <url type="bugtracker">https://github.com/Vini20-foss/CountPDFSimple/issues</url>
+  <url type="vcs-browser">https://github.com/Vini20-foss/CountPDFSimple</url>
+
+  <categories>
+    <category>Office</category>
+    <category>Viewer</category>
+  </categories>
+
+  <keywords>
+    <keyword>pdf</keyword>
+    <keyword>reader</keyword>
+    <keyword>viewer</keyword>
+    <keyword xml:lang="pt-BR">leitor</keyword>
+  </keywords>
+
+  <provides>
+    <binary>cps</binary>
+    <mediatype>application/pdf</mediatype>
+  </provides>
+
+  <requires>
+    <display_length compare="ge">360</display_length>
+  </requires>
+  <supports>
+    <control>pointing</control>
+    <control>keyboard</control>
+    <control>touch</control>
+  </supports>
+
+  <content_rating type="oars-1.1"/>
+
+  <releases>
+    <release version="0.1.0" date="2026-12-20" type="development">
+      <description>
+        <p>First release: Windows installer and Linux packages (.deb, Arch, Flatpak), password-protected PDFs, built-in voice and Pix donation.</p>
+      </description>
+    </release>
+  </releases>
+</component>

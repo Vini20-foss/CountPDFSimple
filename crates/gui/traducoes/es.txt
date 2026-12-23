@@ -1,0 +1,678 @@
+# CountPDFSimple — Español. Formato: ver crates/gui/src/idioma.rs.
+pt: Abra um PDF para apresentar.
+tr: Abra un PDF para presentarlo.
+
+pt: Abra um PDF para começar. O renderizador roda isolado e recebe apenas o descritor do arquivo.
+tr: Abra un PDF para empezar. Las páginas se dibujan en un proceso aislado que solo recibe el propio archivo.
+
+pt: Abra um PDF para imprimir.
+tr: Abra un PDF para imprimirlo.
+
+pt: Abrir
+tr: Abrir
+
+pt: Abrir PDF
+tr: Abrir PDF
+
+pt: Abrir no GitHub
+tr: Abrir en GitHub
+
+pt: Afasta a página para ver mais conteúdo de uma vez.
+tr: Aleja la página para ver más contenido a la vez.
+
+pt: Ajustar à largura
+tr: Ajustar al ancho
+
+pt: Ajuste de visão (página)
+tr: Ajuste de visión (página)
+
+pt: Ajuste de visão (só a página na tela)
+tr: Ajuste de visión (solo la página en pantalla)
+
+pt: Alterna entre mover a página e selecionar texto.
+tr: Alterna entre mover la página y seleccionar texto.
+
+pt: Alto contraste
+tr: Alto contraste
+
+pt: Aparência
+tr: Apariencia
+
+pt: Aparência: tema, ajuste de visão e idioma
+tr: Apariencia: tema, ajuste de visión e idioma
+
+pt: Apresentar
+tr: Presentar
+
+pt: Apresentar em tela cheia (F5)
+tr: Presentar en pantalla completa (F5)
+
+pt: Apresentação em andamento
+tr: Presentación en curso
+
+pt: Apresentação — {}
+tr: Presentación — {}
+
+pt: Aproxima a página para ler detalhes.
+tr: Acerca la página para leer los detalles.
+
+pt: Arquivos anexados podem esconder programas ou scripts (por exemplo .exe, .cmd, .vbs ou .ps1) com nome de documento.
+tr: Los archivos adjuntos pueden ocultar programas o scripts (por ejemplo .exe, .cmd, .vbs o .ps1) con nombre de documento.
+
+pt: Arraste sobre o texto da página para selecioná-lo e clique aqui.
+tr: Arrastre sobre el texto de la página para seleccionarlo y haga clic aquí.
+
+pt: Atalhos
+tr: Atajos de teclado
+
+pt: Aumentar zoom
+tr: Acercar
+
+pt: Automático (do sistema)
+tr: Automático (del sistema)
+
+pt: Avança uma página no documento.
+tr: Avanza una página en el documento.
+
+pt: Avançar sozinho
+tr: Avanzar automáticamente
+
+pt: Avançar sozinho (P)
+tr: Avanzar automáticamente (P)
+
+pt: Avanço manual
+tr: Avance manual
+
+pt: Buscando ({}/{})… {} pág. ({} ocorr.)
+tr: Buscando ({}/{})… {} pág. ({} coinc.)
+
+pt: Buscando…
+tr: Buscando…
+
+pt: Buscar no PDF…
+tr: Buscar en el PDF…
+
+pt: Buscar no documento
+tr: Buscar en el documento
+
+pt: Cancelar
+tr: Cancelar
+
+pt: Claro
+tr: Claro
+
+pt: Clique e selecione o arquivo na janela que aparecer.
+tr: Haga clic y elija el archivo en la ventana que aparece.
+
+pt: Clique em uma página para ir até ela.
+tr: Haga clic en una página para ir a ella.
+
+pt: Clique para abrir o menu e escolha uma opção.
+tr: Haga clic para abrir el menú y elija una opción.
+
+pt: Clique para abrir ou fechar. Ctrl+F abre o painel já na busca.
+tr: Haga clic para abrir o cerrar. Ctrl+F abre el panel directamente en la búsqueda.
+
+pt: Clique uma vez. Para voltar ao tamanho real, use Ctrl+0.
+tr: Haga clic una vez. Para volver al tamaño real, use Ctrl+0.
+
+pt: Clique, ou segure Ctrl e gire a roda do mouse para baixo.
+tr: Haga clic, o mantenga Ctrl y gire la rueda del ratón hacia abajo.
+
+pt: Clique, ou segure Ctrl e gire a roda do mouse para cima.
+tr: Haga clic, o mantenga Ctrl y gire la rueda del ratón hacia arriba.
+
+pt: Clique, ou use a seta para a direita do teclado.
+tr: Haga clic, o use la flecha derecha del teclado.
+
+pt: Clique, ou use a seta para a esquerda do teclado.
+tr: Haga clic, o use la flecha izquierda del teclado.
+
+pt: Começar da página {}
+tr: Empezar desde la página {}
+
+pt: Começar do início
+tr: Empezar desde el principio
+
+pt: Copia o texto selecionado para colar em outro programa.
+tr: Copia el texto seleccionado para pegarlo en otro programa.
+
+pt: Copiar (Ctrl+C)
+tr: Copiar (Ctrl+C)
+
+pt: Copiar seleção (Ctrl+C)
+tr: Copiar selección (Ctrl+C)
+
+pt: Copiar texto
+tr: Copiar texto
+
+pt: Ctrl+O  abrir PDF\nCtrl+P  imprimir\nF5  apresentar em tela cheia (na apresentação: → avança, ← volta, P pausa, + e − mudam o tempo, Esc sai)\nCtrl+B / F9  painel lateral\nCtrl+F  buscar texto no painel lateral\nCtrl+C / botão direito → Copiar  copiar texto selecionado\nCtrl+Shift+U / botão direito → Ler em voz alta  ler a seleção (de novo ou Esc para)\narrastar com botão esquerdo  selecionar texto na página\nShift+arrastar (ou modo mão / botão do meio)  mover documento\nCtrl++ / Ctrl+- / Ctrl+0 / Ctrl+roda  zoom\n↑ / ↓ / roda  rolar\n← / →  página anterior/próxima\nPgUp / PgDn  rolar uma tela\nHome / End  primeira/última página
+tr: Ctrl+O  abrir PDF\nCtrl+P  imprimir\nF5  presentar en pantalla completa (en la presentación: → avanza, ← retrocede, P pausa, + y − cambian el tiempo, Esc sale)\nCtrl+B / F9  panel lateral\nCtrl+F  buscar texto en el panel lateral\nCtrl+C / clic derecho → Copiar  copiar el texto seleccionado\nCtrl+Shift+U / clic derecho → Leer en voz alta  leer la selección (otra vez o Esc detiene)\narrastrar con el botón izquierdo  seleccionar texto en la página\nMayús+arrastrar (o modo mano / botón central)  mover el documento\nCtrl++ / Ctrl+- / Ctrl+0 / Ctrl+rueda  zoom\n↑ / ↓ / rueda  desplazarse\n← / →  página anterior/siguiente\nRePág / AvPág  desplazar una pantalla\nInicio / Fin  primera/última página
+
+pt: Deuteranopia (verde)
+tr: Deuteranopía (verde)
+
+pt: Dicas ao passar o mouse
+tr: Consejos al pasar el ratón
+
+pt: Digite e pressione Enter
+tr: Escriba y pulse Intro
+
+pt: Digite o número da página e pressione Enter. Home e End vão à primeira e à última.
+tr: Escriba el número de página y pulse Intro. Inicio y Fin van a la primera y a la última.
+
+pt: Digite o termo; os resultados aparecem enquanto você digita. Clique em um para ir até ele.
+tr: Escriba el término; los resultados aparecen mientras escribe. Haga clic en uno para ir a él.
+
+pt: Digite para buscar
+tr: Escriba para buscar
+
+pt: Diminuir zoom
+tr: Alejar
+
+pt: Durante a apresentação: → ou Espaço avança, ← volta, P pausa, + e − mudam o tempo, Esc sai. As páginas aparecem com as cores originais do documento.
+tr: Durante la presentación: → o Espacio avanza, ← retrocede, P pausa, + y − cambian el tiempo, Esc sale. Las páginas se muestran con los colores originales del documento.
+
+pt: Encontra uma palavra em todas as páginas e destaca onde ela aparece.
+tr: Encuentra una palabra en todas las páginas y resalta dónde aparece.
+
+pt: Entendi
+tr: Entendido
+
+pt: Enviado para impressão: {} página(s).
+tr: Enviado a imprimir: {} página(s).
+
+pt: Escolhe um arquivo PDF do computador para ler.
+tr: Elige un archivo PDF del equipo para leerlo.
+
+pt: Escuro
+tr: Oscuro
+
+pt: Esta cópia do CountPDFSimple está numa pasta que outros programas podem alterar. Para sua segurança, instale-o pelo instalador oficial.
+tr: Esta copia de CountPDFSimple está en una carpeta que otros programas pueden modificar. Por su seguridad, instálelo con el instalador oficial.
+
+pt: Este documento contém arquivos anexados e vídeo ou áudio. Por segurança, esse recurso não está disponível no momento.
+tr: Este documento contiene archivos adjuntos y vídeo o audio. Por seguridad, esta función no está disponible por el momento.
+
+pt: Este documento contém arquivos anexados. Por segurança, esse recurso não está disponível no momento.
+tr: Este documento contiene archivos adjuntos. Por seguridad, esta función no está disponible por el momento.
+
+pt: Este documento contém vídeo ou áudio. Por segurança, esse recurso não está disponível no momento.
+tr: Este documento contiene vídeo o audio. Por seguridad, esta función no está disponible por el momento.
+
+pt: Este texto vai para uma issue pública no GitHub. Ele não leva conteúdo, nome nem caminho do documento. Confira abaixo; no GitHub, basta clicar em "Create".
+tr: Este texto se publica como una issue pública en GitHub. No incluye el contenido, el nombre ni la ubicación del documento. Revíselo abajo; en GitHub, basta con hacer clic en "Create".
+
+pt: Faz a página ocupar toda a largura da janela.
+tr: Hace que la página ocupe todo el ancho de la ventana.
+
+pt: Fechar
+tr: Cerrar
+
+pt: Fim da apresentação
+tr: Fin de la presentación
+
+pt: Idioma
+tr: Idioma
+
+pt: Impressão cancelada.
+tr: Impresión cancelada.
+
+pt: Impressão em andamento.
+tr: Impresión en curso.
+
+pt: Impressão enviada com {} página(s) em branco: {}
+tr: Impresión enviada con {} página(s) en blanco: {}
+
+pt: Imprimir
+tr: Imprimir
+
+pt: Imprimir (Ctrl+P)
+tr: Imprimir (Ctrl+P)
+
+pt: Imprimir…
+tr: Imprimir…
+
+pt: Imprimir… (Ctrl+P)
+tr: Imprimir… (Ctrl+P)
+
+pt: Ir para a página
+tr: Ir a la página
+
+pt: Leitor de PDF com o desenho das páginas feito num processo isolado, sem acesso à rede nem aos seus arquivos.
+tr: Lector de PDF que dibuja las páginas en un proceso aislado, sin acceso a la red ni a sus archivos.
+
+pt: Leitura confortável
+tr: Lectura cómoda
+
+pt: Ligado, arraste para mover a página. Desligado, arraste sobre o texto para selecionar.
+tr: Activado: arrastre para mover la página. Desactivado: arrastre sobre el texto para seleccionarlo.
+
+pt: Limpar seleção (Esc)
+tr: Borrar selección (Esc)
+
+pt: Mais opções
+tr: Más opciones
+
+pt: Mais tempo por página (+)
+tr: Más tiempo por página (+)
+
+pt: Menos tempo por página (−)
+tr: Menos tiempo por página (−)
+
+pt: Miniaturas
+tr: Miniaturas
+
+pt: Modo mão
+tr: Modo mano
+
+pt: Mostra a página atual e leva você a qualquer outra.
+tr: Muestra la página actual y le lleva a cualquier otra.
+
+pt: Mostra as miniaturas das páginas e a busca no documento.
+tr: Muestra las miniaturas de las páginas y la búsqueda en el documento.
+
+pt: Mostra cada página em tamanho pequeno; as que têm resultados da busca ficam marcadas.
+tr: Muestra cada página en tamaño pequeño; las que tienen resultados de búsqueda quedan marcadas.
+
+pt: Mostra o documento aberto.
+tr: Muestra el documento abierto.
+
+pt: Nenhum documento aberto
+tr: Ningún documento abierto
+
+pt: Nenhuma página contém o termo
+tr: Ninguna página contiene el término
+
+pt: Neon
+tr: Neón
+
+pt: Não foi possível abrir: {}
+tr: No se pudo abrir: {}
+
+pt: Não foi possível apresentar: {}
+tr: No se pudo presentar: {}
+
+pt: Não foi possível guardar a preferência: {}
+tr: No se pudo guardar la preferencia: {}
+
+pt: Não foi possível imprimir: {}
+tr: No se pudo imprimir: {}
+
+pt: Não foi possível mostrar esta página.
+tr: No se pudo mostrar esta página.
+
+pt: Não foi possível preparar a apresentação ({}). Pressione Esc para sair.
+tr: No se pudo preparar la presentación ({}). Pulse Esc para salir.
+
+pt: Não foi possível preparar a impressão: {}
+tr: No se pudo preparar la impresión: {}
+
+pt: O CountPDFSimple está aberto como administrador. Por segurança, ele não abre documentos assim: feche e abra de novo pelo atalho.
+tr: CountPDFSimple se está ejecutando como administrador. Por seguridad, así no abre documentos: ciérrelo y vuelva a abrirlo desde el acceso directo.
+
+pt: O CountPDFSimple fechou inesperadamente da última vez ({}). Se quiser, use Relatar problema.
+tr: CountPDFSimple se cerró inesperadamente la última vez ({}). Si lo desea, use Informar de un problema.
+
+pt: O JavaScript deste documento foi desativado, por segurança.
+tr: El JavaScript de este documento se ha desactivado por seguridad.
+
+pt: O JavaScript do documento nunca é executado por este leitor.
+tr: Este lector nunca ejecuta el JavaScript del documento.
+
+pt: O JavaScript também foi desativado.
+tr: El JavaScript también se ha desactivado.
+
+pt: O Windows não aceitou uma proteção do CountPDFSimple ao carregar componentes. Use Relatar problema para nos avisar.
+tr: Windows no aceptó una de las protecciones de CountPDFSimple al cargar componentes. Use Informar de un problema para avisarnos.
+
+pt: O idioma muda quando o CountPDFSimple for aberto de novo.
+tr: El idioma cambiará la próxima vez que abra CountPDFSimple.
+
+pt: O texto e as imagens das páginas continuam disponíveis normalmente. Se você não tem certeza da origem deste arquivo, recomendamos não abri-lo em outros programas.
+tr: El texto y las imágenes de las páginas siguen disponibles con normalidad. Si no está seguro del origen de este archivo, le recomendamos no abrirlo en otros programas.
+
+pt: Painel lateral
+tr: Panel lateral
+
+pt: Pausado · {} s por página
+tr: En pausa · {} s por página
+
+pt: Pausar (P)
+tr: Pausar (P)
+
+pt: Pedimos desculpas pelo incômodo. Para proteger você e o seu computador, o CountPDFSimple não abre, não salva e não reproduz conteúdo embutido em documentos PDF no momento.
+tr: Disculpe las molestias. Para protegerle a usted y a su equipo, CountPDFSimple no abre, no guarda ni reproduce contenido incrustado en documentos PDF por el momento.
+
+pt: Por segurança, o CountPDFSimple não abre documentos como administrador. Feche esta janela e abra o leitor pelo atalho do menu Iniciar ou da área de trabalho.
+tr: Por seguridad, CountPDFSimple no abre documentos como administrador. Cierre esta ventana y abra el lector desde el acceso directo del menú Inicio o del escritorio.
+
+pt: Preparando a apresentação…
+tr: Preparando la presentación…
+
+pt: Protanopia (vermelho)
+tr: Protanopía (rojo)
+
+pt: Pré-visualização — {}
+tr: Vista previa — {}
+
+pt: Próxima página
+tr: Página siguiente
+
+pt: Próxima página (→)
+tr: Página siguiente (→)
+
+pt: Página
+tr: Página
+
+pt: Página anterior
+tr: Página anterior
+
+pt: Página anterior (←)
+tr: Página anterior (←)
+
+pt: Página {} de {}
+tr: Página {} de {}
+
+pt: Recomeçar ao chegar ao fim
+tr: Volver a empezar al llegar al final
+
+pt: Recursos indisponíveis por segurança
+tr: Funciones no disponibles por seguridad
+
+pt: Relatar problema
+tr: Informar de un problema
+
+pt: Reúne a lista de atalhos, informações do programa e as dicas.
+tr: Reúne la lista de atajos, la información del programa y los consejos.
+
+pt: Role com a roda do mouse, use Ctrl+roda para zoom e arraste sobre o texto para selecionar.
+tr: Desplácese con la rueda del ratón, use Ctrl+rueda para el zoom y arrastre sobre el texto para seleccionarlo.
+
+pt: Saiba mais
+tr: Más información
+
+pt: Sair da apresentação (Esc)
+tr: Salir de la presentación (Esc)
+
+pt: Sem ajuste
+tr: Sin ajuste
+
+pt: Sobre
+tr: Acerca de
+
+pt: Tema
+tr: Tema
+
+pt: Tempo por página (segundos)
+tr: Tiempo por página (segundos)
+
+pt: Termo muito longo
+tr: Término demasiado largo
+
+pt: Tons de cinza
+tr: Escala de grises
+
+pt: Tritanopia (azul/amarelo)
+tr: Tritanopía (azul/amarillo)
+
+pt: Troca de página depois do tempo escolhido
+tr: Cambia de página tras el tiempo elegido
+
+pt: Volta uma página no documento.
+tr: Retrocede una página en el documento.
+
+pt: Vídeo e áudio embutidos são um caminho conhecido para explorar falhas de tocadores de mídia.
+tr: El vídeo y el audio incrustados son una vía conocida para aprovechar fallos de los reproductores multimedia.
+
+pt: arquivo de {} bytes excede o limite
+tr: el archivo de {} bytes supera el límite
+
+pt: copiado para a área de transferência ({} caractere(s))
+tr: copiado al portapapeles ({} carácter(es))
+
+pt: demais páginas não listadas
+tr: resto de páginas no listadas
+
+pt: documento recusado (código {})
+tr: documento rechazado (código {})
+
+pt: extraindo texto selecionado…
+tr: extrayendo el texto seleccionado…
+
+pt: nenhum texto na área selecionada
+tr: no hay texto en el área seleccionada
+
+pt: nenhum texto selecionado (arraste com o mouse sobre o texto)
+tr: no hay texto seleccionado (arrastre el ratón sobre el texto)
+
+pt: não abriu o navegador ({}); use "Copiar texto" no relato
+tr: no se abrió el navegador ({}); use "Copiar texto" en el informe
+
+pt: o caminho não é um arquivo regular
+tr: la ruta no es un archivo normal
+
+pt: preparando o relato (testando o renderizador)…
+tr: preparando el informe (probando el renderizador)…
+
+pt: pág.
+tr: pág.
+
+pt: pág. {}  •  {} achado(s)
+tr: pág. {}  •  {} coincidencia(s)
+
+pt: renderizador encerrou ({}) — reabra o documento
+tr: el renderizador se detuvo ({}) — vuelva a abrir el documento
+
+pt: renderizador recusou (código {})
+tr: el renderizador rechazó (código {})
+
+pt: resposta inesperada ao abrir
+tr: respuesta inesperada al abrir
+
+pt: rolagem contínua limitada a 2 000 páginas; use o campo pág. para saltar
+tr: desplazamiento continuo limitado a 2000 páginas; use el campo pág. para saltar
+
+pt: selecionado ({} car.): "{}" — Ctrl+C ou botão direito → Copiar
+tr: seleccionado ({} car.): "{}" — Ctrl+C o clic derecho → Copiar
+
+pt: sem detalhes disponíveis
+tr: sin detalles disponibles
+
+pt: sem prévia: {}
+tr: sin vista previa: {}
+
+pt: {} página(s) destacada(s) ({} ocorr.)
+tr: {} página(s) resaltada(s) ({} coinc.)
+
+pt: {} página(s), com as cores originais do documento. Impressora, papel e orientação você escolhe no próximo passo; cada página é ajustada à área imprimível.
+tr: {} página(s), con los colores originales del documento. La impresora, el papel y la orientación se eligen en el siguiente paso; cada página se ajusta al área imprimible.
+
+pt: {} s por página
+tr: {} s por página
+
+pt: Área de leitura
+tr: Área de lectura
+
+pt: Abrindo o documento…
+tr: Abriendo el documento…
+
+pt: texto chegou sem descritor
+tr: el texto llegó sin descriptor
+
+pt: Aguarde: outro documento ainda está abrindo
+tr: Espere: otro documento todavía se está abriendo
+
+pt: o renderizador terminou sem responder
+tr: el renderizador terminó sin responder
+
+pt: Ler em voz alta (Ctrl+Shift+U)
+tr: Leer en voz alta (Ctrl+Shift+U)
+
+pt: lendo em voz alta os primeiros {} caracteres — Ctrl+Shift+U ou Esc para parar
+tr: leyendo en voz alta los primeros {} caracteres — Ctrl+Shift+U o Esc para detener
+
+pt: lendo em voz alta — Ctrl+Shift+U ou Esc para parar
+tr: leyendo en voz alta — Ctrl+Shift+U o Esc para detener
+
+pt: leitura interrompida
+tr: lectura detenida
+
+pt: leitura concluída
+tr: lectura terminada
+
+pt: a voz do Windows não está disponível
+tr: la voz de Windows no está disponible
+
+pt: nenhuma voz do sistema encontrada (instale o speech-dispatcher)
+tr: no se encontró ninguna voz del sistema (instale speech-dispatcher)
+
+pt: A impressão anterior ainda está aberta.
+tr: La impresión anterior todavía está abierta.
+
+pt: Preparando a impressão…
+tr: Preparando la impresión…
+
+pt: A prévia mostra as primeiras {} páginas; todas serão impressas.
+tr: La vista previa muestra las primeras {} páginas; se imprimirán todas.
+
+pt: Abrindo o documento… A primeira abertura depois de instalar ou atualizar leva alguns segundos enquanto o Windows verifica os arquivos novos. É normal e não se repete.
+tr: Abriendo el documento… La primera apertura después de instalar o actualizar tarda unos segundos mientras Windows revisa los archivos nuevos. Es normal y no se repite.
+
+pt: Leitura em voz alta
+tr: Lectura en voz alta
+
+pt: Usar sempre a voz interna
+tr: Usar siempre la voz interna
+
+pt: Idioma da voz interna
+tr: Idioma de la voz interna
+
+pt: Automático (pela escrita do texto)
+tr: Automático (según la escritura del texto)
+
+pt: a voz interna não está instalada (veja Ler em voz alta no Linux, no manual)
+tr: la voz interna no está instalada (vea Leer en voz alta en Linux, en el manual)
+
+pt: falta o idioma {} para a voz interna — trecho pulado (veja o manual)
+tr: falta el idioma {} para la voz interna: fragmento omitido (vea el manual)
+
+pt: a voz interna parou
+tr: la voz interna se detuvo
+
+pt: não foi possível tocar o áudio (instale libgtk-4-media-gstreamer e gstreamer1.0-plugins-good)
+tr: no se pudo reproducir el audio (instale libgtk-4-media-gstreamer y gstreamer1.0-plugins-good)
+
+pt: A voz interna não está instalada (veja Ler em voz alta no Linux, no manual).
+tr: La voz interna no está instalada (vea Leer en voz alta en Linux, en el manual).
+
+pt: Faltam (pacote à parte): {}
+tr: Faltan (paquete aparte): {}
+
+pt: Idiomas da voz interna: {}
+tr: Idiomas de la voz interna: {}
+
+pt: Instalar idioma da voz interna
+tr: Instalar idioma de la voz interna
+
+pt: Instalar idioma…
+tr: Instalar idioma…
+
+pt: Pacote de idioma (.cpsvoz)
+tr: Paquete de idioma (.cpsvoz)
+
+pt: Pacotes da versão {} da voz: {}
+tr: Paquetes de la versión {} de la voz: {}
+
+pt: Pacotes recusados:
+tr: Paquetes rechazados:
+
+pt: Pasta dos pacotes: {}
+tr: Carpeta de paquetes: {}
+
+pt: Voz em uso: a do sistema (speech-dispatcher); sem ela, a voz interna.
+tr: Voz en uso: la del sistema (speech-dispatcher); sin ella, la voz interna.
+
+pt: Voz em uso: só a voz interna.
+tr: Voz en uso: solo la voz interna.
+
+pt: Vozes da leitura
+tr: Voces de lectura
+
+pt: Vozes…
+tr: Voces…
+
+pt: arquivo grande demais para um pacote de idioma
+tr: archivo demasiado grande para un paquete de idioma
+
+pt: idioma {} instalado na voz interna
+tr: idioma {} instalado en la voz interna
+
+pt: não foi possível ler o arquivo
+tr: no se pudo leer el archivo
+
+pt: não há pasta de dados do usuário (HOME)
+tr: no hay carpeta de datos del usuario (HOME)
+
+pt: não é um pacote de idioma da versão {} (arquivo corrompido, adulterado ou de outro programa)
+tr: no es un paquete de idioma de la versión {} (archivo dañado, alterado o de otro programa)
+
+pt: o pacote {} é da versão {} da voz; este leitor usa a {} — baixe o pacote novo
+tr: el paquete {} es de la versión {} de la voz; este lector usa la {} — descargue el paquete nuevo
+
+pt: Chave Pix (aleatória)
+tr: Clave Pix (aleatoria)
+
+pt: Copiar Pix copia e cola
+tr: Copiar código Pix copia y pega
+
+pt: Copiar chave
+tr: Copiar clave
+
+pt: Doe qualquer valor para nos ajudar
+tr: Done cualquier valor para ayudarnos
+
+pt: Licença e créditos
+tr: Licencia y créditos
+
+pt: Pix: aponte a câmera do app do seu banco para o código ou use a chave aleatória abaixo.
+tr: Pix (Brasil): apunte la cámara de la app de su banco al código o use la clave aleatoria de abajo.
+
+pt: QR Code do Pix para doação
+tr: Código QR de Pix para donaciones
+
+pt: Versão {}
+tr: Versión {}
+
+pt: chave copiada
+tr: clave copiada
+
+pt: código Pix copiado
+tr: código Pix copiado
+
+pt: Documento protegido
+tr: Documento protegido
+
+pt: Senha
+tr: Contraseña
+
+pt: Senha do documento
+tr: Contraseña del documento
+
+pt: Senha incorreta para “{}”. Tente de novo.
+tr: Contraseña incorrecta para «{}». Inténtelo de nuevo.
+
+pt: documento protegido por senha
+tr: documento protegido con contraseña
+
+pt: senha incorreta
+tr: contraseña incorrecta
+
+pt: “{}” é protegido por senha.
+tr: «{}» está protegido con contraseña.
+
+pt: A senha tem caracteres que o leitor ainda não consegue usar (fora do alfabeto latino). Tente de novo.
+tr: La contraseña tiene caracteres que el lector aún no puede usar (fuera del alfabeto latino). Inténtalo de nuevo.
+
+pt: senha com caracteres não suportados
+tr: contraseña con caracteres no admitidos

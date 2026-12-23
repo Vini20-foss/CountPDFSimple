@@ -1,0 +1,678 @@
+# CountPDFSimple — 日本語。形式は crates/gui/src/idioma.rs を参照。
+pt: Abra um PDF para apresentar.
+tr: プレゼンテーションするには、まず PDF を開いてください。
+
+pt: Abra um PDF para começar. O renderizador roda isolado e recebe apenas o descritor do arquivo.
+tr: PDF を開いて始めましょう。ページは、ファイルそのものだけを受け取る隔離されたプロセスで描画されます。
+
+pt: Abra um PDF para imprimir.
+tr: 印刷するには、まず PDF を開いてください。
+
+pt: Abrir
+tr: 開く
+
+pt: Abrir PDF
+tr: PDF を開く
+
+pt: Abrir no GitHub
+tr: GitHub で開く
+
+pt: Afasta a página para ver mais conteúdo de uma vez.
+tr: ページを縮小して、一度に多くの内容を表示します。
+
+pt: Ajustar à largura
+tr: 幅に合わせる
+
+pt: Ajuste de visão (página)
+tr: 見え方の調整（ページ）
+
+pt: Ajuste de visão (só a página na tela)
+tr: 見え方の調整（画面上のページのみ）
+
+pt: Alterna entre mover a página e selecionar texto.
+tr: ページの移動と文字の選択を切り替えます。
+
+pt: Alto contraste
+tr: ハイコントラスト
+
+pt: Aparência
+tr: 外観
+
+pt: Aparência: tema, ajuste de visão e idioma
+tr: 外観：テーマ、見え方の調整、言語
+
+pt: Apresentar
+tr: プレゼンテーション
+
+pt: Apresentar em tela cheia (F5)
+tr: 全画面でプレゼンテーション（F5）
+
+pt: Apresentação em andamento
+tr: プレゼンテーション中
+
+pt: Apresentação — {}
+tr: プレゼンテーション — {}
+
+pt: Aproxima a página para ler detalhes.
+tr: ページを拡大して細部を読みます。
+
+pt: Arquivos anexados podem esconder programas ou scripts (por exemplo .exe, .cmd, .vbs ou .ps1) com nome de documento.
+tr: 添付ファイルは、文書のような名前でプログラムやスクリプト（例：.exe、.cmd、.vbs、.ps1）を隠していることがあります。
+
+pt: Arraste sobre o texto da página para selecioná-lo e clique aqui.
+tr: ページの文字をドラッグして選択し、ここをクリックしてください。
+
+pt: Atalhos
+tr: キーボードショートカット
+
+pt: Aumentar zoom
+tr: 拡大
+
+pt: Automático (do sistema)
+tr: 自動（システムに合わせる）
+
+pt: Avança uma página no documento.
+tr: 文書を 1 ページ進めます。
+
+pt: Avançar sozinho
+tr: 自動でページ送り
+
+pt: Avançar sozinho (P)
+tr: 自動でページ送り（P）
+
+pt: Avanço manual
+tr: 手動でページ送り
+
+pt: Buscando ({}/{})… {} pág. ({} ocorr.)
+tr: 検索中（{}/{}）… {} ページ（{} 件）
+
+pt: Buscando…
+tr: 検索中…
+
+pt: Buscar no PDF…
+tr: PDF 内を検索…
+
+pt: Buscar no documento
+tr: 文書内を検索
+
+pt: Cancelar
+tr: キャンセル
+
+pt: Claro
+tr: ライト
+
+pt: Clique e selecione o arquivo na janela que aparecer.
+tr: クリックして、表示されたウィンドウでファイルを選んでください。
+
+pt: Clique em uma página para ir até ela.
+tr: ページをクリックすると、そのページに移動します。
+
+pt: Clique para abrir o menu e escolha uma opção.
+tr: クリックしてメニューを開き、項目を選んでください。
+
+pt: Clique para abrir ou fechar. Ctrl+F abre o painel já na busca.
+tr: クリックで開閉します。Ctrl+F で検索を開いた状態で表示します。
+
+pt: Clique uma vez. Para voltar ao tamanho real, use Ctrl+0.
+tr: 1 回クリックします。実際のサイズに戻すには Ctrl+0 を押します。
+
+pt: Clique, ou segure Ctrl e gire a roda do mouse para baixo.
+tr: クリックするか、Ctrl を押しながらマウスホイールを下に回します。
+
+pt: Clique, ou segure Ctrl e gire a roda do mouse para cima.
+tr: クリックするか、Ctrl を押しながらマウスホイールを上に回します。
+
+pt: Clique, ou use a seta para a direita do teclado.
+tr: クリックするか、キーボードの右矢印キーを押します。
+
+pt: Clique, ou use a seta para a esquerda do teclado.
+tr: クリックするか、キーボードの左矢印キーを押します。
+
+pt: Começar da página {}
+tr: {} ページから開始
+
+pt: Começar do início
+tr: 最初から開始
+
+pt: Copia o texto selecionado para colar em outro programa.
+tr: 選択した文字をコピーして、ほかのプログラムに貼り付けられるようにします。
+
+pt: Copiar (Ctrl+C)
+tr: コピー（Ctrl+C）
+
+pt: Copiar seleção (Ctrl+C)
+tr: 選択範囲をコピー（Ctrl+C）
+
+pt: Copiar texto
+tr: テキストをコピー
+
+pt: Ctrl+O  abrir PDF\nCtrl+P  imprimir\nF5  apresentar em tela cheia (na apresentação: → avança, ← volta, P pausa, + e − mudam o tempo, Esc sai)\nCtrl+B / F9  painel lateral\nCtrl+F  buscar texto no painel lateral\nCtrl+C / botão direito → Copiar  copiar texto selecionado\nCtrl+Shift+U / botão direito → Ler em voz alta  ler a seleção (de novo ou Esc para)\narrastar com botão esquerdo  selecionar texto na página\nShift+arrastar (ou modo mão / botão do meio)  mover documento\nCtrl++ / Ctrl+- / Ctrl+0 / Ctrl+roda  zoom\n↑ / ↓ / roda  rolar\n← / →  página anterior/próxima\nPgUp / PgDn  rolar uma tela\nHome / End  primeira/última página
+tr: Ctrl+O  PDF を開く\nCtrl+P  印刷\nF5  全画面でプレゼンテーション（実行中：→ 次へ、← 前へ、P 一時停止、+ と − で時間を変更、Esc で終了）\nCtrl+B / F9  サイドパネル\nCtrl+F  サイドパネルで文字を検索\nCtrl+C / 右クリック → コピー  選択した文字をコピー\nCtrl+Shift+U / 右クリック → 読み上げ  選択範囲を読み上げ（もう一度押すか Esc で停止）\n左ボタンでドラッグ  ページの文字を選択\nShift+ドラッグ（または手のひらモード / 中ボタン）  文書を移動\nCtrl++ / Ctrl+- / Ctrl+0 / Ctrl+ホイール  ズーム\n↑ / ↓ / ホイール  スクロール\n← / →  前/次のページ\nPgUp / PgDn  1 画面スクロール\nHome / End  最初/最後のページ
+
+pt: Deuteranopia (verde)
+tr: 2 型色覚（緑）
+
+pt: Dicas ao passar o mouse
+tr: マウスを重ねるとヒントを表示
+
+pt: Digite e pressione Enter
+tr: 入力して Enter を押してください
+
+pt: Digite o número da página e pressione Enter. Home e End vão à primeira e à última.
+tr: ページ番号を入力して Enter を押します。Home と End で最初と最後のページに移動します。
+
+pt: Digite o termo; os resultados aparecem enquanto você digita. Clique em um para ir até ele.
+tr: 語句を入力すると、入力中に結果が表示されます。結果をクリックするとその場所へ移動します。
+
+pt: Digite para buscar
+tr: 入力して検索
+
+pt: Diminuir zoom
+tr: 縮小
+
+pt: Durante a apresentação: → ou Espaço avança, ← volta, P pausa, + e − mudam o tempo, Esc sai. As páginas aparecem com as cores originais do documento.
+tr: プレゼンテーション中：→ またはスペースで次へ、← で前へ、P で一時停止、+ と − で時間を変更、Esc で終了します。ページは文書本来の色で表示されます。
+
+pt: Encontra uma palavra em todas as páginas e destaca onde ela aparece.
+tr: すべてのページで語句を探し、出てくる場所を強調表示します。
+
+pt: Entendi
+tr: わかりました
+
+pt: Enviado para impressão: {} página(s).
+tr: 印刷に送りました：{} ページ。
+
+pt: Escolhe um arquivo PDF do computador para ler.
+tr: パソコンから読む PDF ファイルを選びます。
+
+pt: Escuro
+tr: ダーク
+
+pt: Esta cópia do CountPDFSimple está numa pasta que outros programas podem alterar. Para sua segurança, instale-o pelo instalador oficial.
+tr: この CountPDFSimple は、ほかのプログラムが変更できるフォルダーにあります。安全のため、公式のインストーラーでインストールしてください。
+
+pt: Este documento contém arquivos anexados e vídeo ou áudio. Por segurança, esse recurso não está disponível no momento.
+tr: この文書には添付ファイルと動画または音声が含まれています。安全のため、この機能は現在利用できません。
+
+pt: Este documento contém arquivos anexados. Por segurança, esse recurso não está disponível no momento.
+tr: この文書には添付ファイルが含まれています。安全のため、この機能は現在利用できません。
+
+pt: Este documento contém vídeo ou áudio. Por segurança, esse recurso não está disponível no momento.
+tr: この文書には動画または音声が含まれています。安全のため、この機能は現在利用できません。
+
+pt: Este texto vai para uma issue pública no GitHub. Ele não leva conteúdo, nome nem caminho do documento. Confira abaixo; no GitHub, basta clicar em "Create".
+tr: このテキストは GitHub の公開 issue として投稿されます。文書の内容、名前、場所は含まれません。下で内容を確認し、GitHub で「Create」をクリックするだけです。
+
+pt: Faz a página ocupar toda a largura da janela.
+tr: ページをウィンドウの幅いっぱいに表示します。
+
+pt: Fechar
+tr: 閉じる
+
+pt: Fim da apresentação
+tr: プレゼンテーション終了
+
+pt: Idioma
+tr: 言語
+
+pt: Impressão cancelada.
+tr: 印刷をキャンセルしました。
+
+pt: Impressão em andamento.
+tr: 印刷中です。
+
+pt: Impressão enviada com {} página(s) em branco: {}
+tr: 印刷に送りましたが、{} ページが空白です：{}
+
+pt: Imprimir
+tr: 印刷
+
+pt: Imprimir (Ctrl+P)
+tr: 印刷（Ctrl+P）
+
+pt: Imprimir…
+tr: 印刷…
+
+pt: Imprimir… (Ctrl+P)
+tr: 印刷…（Ctrl+P）
+
+pt: Ir para a página
+tr: ページへ移動
+
+pt: Leitor de PDF com o desenho das páginas feito num processo isolado, sem acesso à rede nem aos seus arquivos.
+tr: ネットワークにもあなたのファイルにもアクセスできない隔離されたプロセスでページを描画する PDF ビューアーです。
+
+pt: Leitura confortável
+tr: 読みやすさ重視
+
+pt: Ligado, arraste para mover a página. Desligado, arraste sobre o texto para selecionar.
+tr: オンのときはドラッグでページを移動し、オフのときは文字をドラッグして選択します。
+
+pt: Limpar seleção (Esc)
+tr: 選択を解除（Esc）
+
+pt: Mais opções
+tr: その他のオプション
+
+pt: Mais tempo por página (+)
+tr: 1 ページの時間を長く（+）
+
+pt: Menos tempo por página (−)
+tr: 1 ページの時間を短く（−）
+
+pt: Miniaturas
+tr: サムネイル
+
+pt: Modo mão
+tr: 手のひらモード
+
+pt: Mostra a página atual e leva você a qualquer outra.
+tr: 現在のページを表示し、ほかの任意のページへ移動できます。
+
+pt: Mostra as miniaturas das páginas e a busca no documento.
+tr: ページのサムネイルと文書内検索を表示します。
+
+pt: Mostra cada página em tamanho pequeno; as que têm resultados da busca ficam marcadas.
+tr: 各ページを小さく表示します。検索結果があるページには印が付きます。
+
+pt: Mostra o documento aberto.
+tr: 開いている文書を表示します。
+
+pt: Nenhum documento aberto
+tr: 文書が開かれていません
+
+pt: Nenhuma página contém o termo
+tr: 語句を含むページはありません
+
+pt: Neon
+tr: ネオン
+
+pt: Não foi possível abrir: {}
+tr: 開けませんでした：{}
+
+pt: Não foi possível apresentar: {}
+tr: プレゼンテーションできませんでした：{}
+
+pt: Não foi possível guardar a preferência: {}
+tr: 設定を保存できませんでした：{}
+
+pt: Não foi possível imprimir: {}
+tr: 印刷できませんでした：{}
+
+pt: Não foi possível mostrar esta página.
+tr: このページを表示できませんでした。
+
+pt: Não foi possível preparar a apresentação ({}). Pressione Esc para sair.
+tr: プレゼンテーションを準備できませんでした（{}）。Esc を押して終了してください。
+
+pt: Não foi possível preparar a impressão: {}
+tr: 印刷を準備できませんでした：{}
+
+pt: O CountPDFSimple está aberto como administrador. Por segurança, ele não abre documentos assim: feche e abra de novo pelo atalho.
+tr: CountPDFSimple が管理者として実行されています。安全のため、この状態では文書を開きません。閉じてからショートカットで開き直してください。
+
+pt: O CountPDFSimple fechou inesperadamente da última vez ({}). Se quiser, use Relatar problema.
+tr: 前回、CountPDFSimple が予期せず終了しました（{}）。必要なら「問題を報告」を使ってください。
+
+pt: O JavaScript deste documento foi desativado, por segurança.
+tr: 安全のため、この文書の JavaScript を無効にしました。
+
+pt: O JavaScript do documento nunca é executado por este leitor.
+tr: このビューアーは文書の JavaScript を決して実行しません。
+
+pt: O JavaScript também foi desativado.
+tr: JavaScript も無効にしました。
+
+pt: O Windows não aceitou uma proteção do CountPDFSimple ao carregar componentes. Use Relatar problema para nos avisar.
+tr: コンポーネントの読み込み時に、Windows が CountPDFSimple の保護機能の 1 つを受け付けませんでした。「問題を報告」でお知らせください。
+
+pt: O idioma muda quando o CountPDFSimple for aberto de novo.
+tr: 言語は CountPDFSimple を次に開いたときに切り替わります。
+
+pt: O texto e as imagens das páginas continuam disponíveis normalmente. Se você não tem certeza da origem deste arquivo, recomendamos não abri-lo em outros programas.
+tr: ページの文字と画像はこれまでどおり表示できます。このファイルの出どころがわからない場合は、ほかのプログラムで開かないことをおすすめします。
+
+pt: Painel lateral
+tr: サイドパネル
+
+pt: Pausado · {} s por página
+tr: 一時停止中 · 1 ページ {} 秒
+
+pt: Pausar (P)
+tr: 一時停止（P）
+
+pt: Pedimos desculpas pelo incômodo. Para proteger você e o seu computador, o CountPDFSimple não abre, não salva e não reproduz conteúdo embutido em documentos PDF no momento.
+tr: ご不便をおかけして申し訳ありません。あなたとパソコンを守るため、CountPDFSimple は現在、PDF 文書に埋め込まれたコンテンツを開いたり、保存したり、再生したりしません。
+
+pt: Por segurança, o CountPDFSimple não abre documentos como administrador. Feche esta janela e abra o leitor pelo atalho do menu Iniciar ou da área de trabalho.
+tr: 安全のため、CountPDFSimple は管理者として文書を開きません。このウィンドウを閉じて、スタートメニューまたはデスクトップのショートカットからビューアーを開いてください。
+
+pt: Preparando a apresentação…
+tr: プレゼンテーションを準備中…
+
+pt: Protanopia (vermelho)
+tr: 1 型色覚（赤）
+
+pt: Pré-visualização — {}
+tr: 印刷プレビュー — {}
+
+pt: Próxima página
+tr: 次のページ
+
+pt: Próxima página (→)
+tr: 次のページ（→）
+
+pt: Página
+tr: ページ
+
+pt: Página anterior
+tr: 前のページ
+
+pt: Página anterior (←)
+tr: 前のページ（←）
+
+pt: Página {} de {}
+tr: {} / {} ページ
+
+pt: Recomeçar ao chegar ao fim
+tr: 最後まで来たら最初に戻る
+
+pt: Recursos indisponíveis por segurança
+tr: 安全のため利用できない機能
+
+pt: Relatar problema
+tr: 問題を報告
+
+pt: Reúne a lista de atalhos, informações do programa e as dicas.
+tr: ショートカットの一覧、プログラムの情報、ヒントをまとめています。
+
+pt: Role com a roda do mouse, use Ctrl+roda para zoom e arraste sobre o texto para selecionar.
+tr: マウスホイールでスクロール、Ctrl+ホイールでズーム、文字をドラッグして選択します。
+
+pt: Saiba mais
+tr: 詳しく見る
+
+pt: Sair da apresentação (Esc)
+tr: プレゼンテーションを終了（Esc）
+
+pt: Sem ajuste
+tr: 調整なし
+
+pt: Sobre
+tr: このアプリについて
+
+pt: Tema
+tr: テーマ
+
+pt: Tempo por página (segundos)
+tr: 1 ページの時間（秒）
+
+pt: Termo muito longo
+tr: 語句が長すぎます
+
+pt: Tons de cinza
+tr: グレースケール
+
+pt: Tritanopia (azul/amarelo)
+tr: 3 型色覚（青/黄）
+
+pt: Troca de página depois do tempo escolhido
+tr: 設定した時間が経つとページを送ります
+
+pt: Volta uma página no documento.
+tr: 文書を 1 ページ戻します。
+
+pt: Vídeo e áudio embutidos são um caminho conhecido para explorar falhas de tocadores de mídia.
+tr: 埋め込まれた動画や音声は、メディアプレーヤーの脆弱性を突く手口としてよく知られています。
+
+pt: arquivo de {} bytes excede o limite
+tr: {} バイトのファイルは上限を超えています
+
+pt: copiado para a área de transferência ({} caractere(s))
+tr: クリップボードにコピーしました（{} 文字）
+
+pt: demais páginas não listadas
+tr: 残りのページは表示していません
+
+pt: documento recusado (código {})
+tr: 文書が拒否されました（コード {}）
+
+pt: extraindo texto selecionado…
+tr: 選択した文字を取り出しています…
+
+pt: nenhum texto na área selecionada
+tr: 選択した範囲に文字がありません
+
+pt: nenhum texto selecionado (arraste com o mouse sobre o texto)
+tr: 文字が選択されていません（マウスで文字をドラッグしてください）
+
+pt: não abriu o navegador ({}); use "Copiar texto" no relato
+tr: ブラウザーを開けませんでした（{}）。報告画面の「テキストをコピー」を使ってください
+
+pt: o caminho não é um arquivo regular
+tr: パスが通常のファイルではありません
+
+pt: preparando o relato (testando o renderizador)…
+tr: 報告を準備中（レンダラーを確認中）…
+
+pt: pág.
+tr: ページ
+
+pt: pág. {}  •  {} achado(s)
+tr: {} ページ  •  {} 件
+
+pt: renderizador encerrou ({}) — reabra o documento
+tr: レンダラーが停止しました（{}）— 文書を開き直してください
+
+pt: renderizador recusou (código {})
+tr: レンダラーが拒否しました（コード {}）
+
+pt: resposta inesperada ao abrir
+tr: 開く際に予期しない応答がありました
+
+pt: rolagem contínua limitada a 2 000 páginas; use o campo pág. para saltar
+tr: 連続スクロールは 2,000 ページまでです。ページ欄で移動してください
+
+pt: selecionado ({} car.): "{}" — Ctrl+C ou botão direito → Copiar
+tr: 選択中（{} 文字）：「{}」— Ctrl+C または右クリック → コピー
+
+pt: sem detalhes disponíveis
+tr: 詳細はありません
+
+pt: sem prévia: {}
+tr: プレビューなし：{}
+
+pt: {} página(s) destacada(s) ({} ocorr.)
+tr: {} ページを強調表示（{} 件）
+
+pt: {} página(s), com as cores originais do documento. Impressora, papel e orientação você escolhe no próximo passo; cada página é ajustada à área imprimível.
+tr: {} ページを文書本来の色で印刷します。プリンター、用紙、向きは次の手順で選び、各ページは印刷可能な範囲に合わせられます。
+
+pt: {} s por página
+tr: 1 ページ {} 秒
+
+pt: Área de leitura
+tr: 閲覧エリア
+
+pt: Abrindo o documento…
+tr: ドキュメントを開いています…
+
+pt: texto chegou sem descritor
+tr: テキストが記述子なしで届きました
+
+pt: Aguarde: outro documento ainda está abrindo
+tr: お待ちください：別の文書を開いています
+
+pt: o renderizador terminou sem responder
+tr: レンダラーが応答せずに終了しました
+
+pt: Ler em voz alta (Ctrl+Shift+U)
+tr: 読み上げ (Ctrl+Shift+U)
+
+pt: lendo em voz alta os primeiros {} caracteres — Ctrl+Shift+U ou Esc para parar
+tr: 最初の {} 文字を読み上げています — Ctrl+Shift+U または Esc で停止
+
+pt: lendo em voz alta — Ctrl+Shift+U ou Esc para parar
+tr: 読み上げ中 — Ctrl+Shift+U または Esc で停止
+
+pt: leitura interrompida
+tr: 読み上げを停止しました
+
+pt: leitura concluída
+tr: 読み上げが終わりました
+
+pt: a voz do Windows não está disponível
+tr: Windows の音声を利用できません
+
+pt: nenhuma voz do sistema encontrada (instale o speech-dispatcher)
+tr: システムの音声が見つかりません（speech-dispatcher をインストールしてください）
+
+pt: A impressão anterior ainda está aberta.
+tr: 前の印刷がまだ開いています。
+
+pt: Preparando a impressão…
+tr: 印刷を準備しています…
+
+pt: A prévia mostra as primeiras {} páginas; todas serão impressas.
+tr: プレビューには最初の {} ページが表示されます。すべてのページが印刷されます。
+
+pt: Abrindo o documento… A primeira abertura depois de instalar ou atualizar leva alguns segundos enquanto o Windows verifica os arquivos novos. É normal e não se repete.
+tr: 文書を開いています… インストールまたは更新後の最初の起動では、Windows が新しいファイルを確認するため数秒かかります。これは正常で、次回以降は起こりません。
+
+pt: Leitura em voz alta
+tr: 読み上げ
+
+pt: Usar sempre a voz interna
+tr: 常に内蔵音声を使う
+
+pt: Idioma da voz interna
+tr: 内蔵音声の言語
+
+pt: Automático (pela escrita do texto)
+tr: 自動（テキストの文字体系で判定）
+
+pt: a voz interna não está instalada (veja Ler em voz alta no Linux, no manual)
+tr: 内蔵音声がインストールされていません（マニュアルの「Linux での読み上げ」を参照）
+
+pt: falta o idioma {} para a voz interna — trecho pulado (veja o manual)
+tr: 内蔵音声に {} の言語がありません — この部分を飛ばしました（マニュアルを参照）
+
+pt: a voz interna parou
+tr: 内蔵音声が停止しました
+
+pt: não foi possível tocar o áudio (instale libgtk-4-media-gstreamer e gstreamer1.0-plugins-good)
+tr: 音声を再生できません（libgtk-4-media-gstreamer と gstreamer1.0-plugins-good をインストールしてください）
+
+pt: A voz interna não está instalada (veja Ler em voz alta no Linux, no manual).
+tr: 内蔵音声がインストールされていません（マニュアルの「Linux での読み上げ」を参照）。
+
+pt: Faltam (pacote à parte): {}
+tr: 不足（別の言語パック）：{}
+
+pt: Idiomas da voz interna: {}
+tr: 内蔵音声の言語：{}
+
+pt: Instalar idioma da voz interna
+tr: 内蔵音声の言語をインストール
+
+pt: Instalar idioma…
+tr: 言語をインストール…
+
+pt: Pacote de idioma (.cpsvoz)
+tr: 言語パック（.cpsvoz）
+
+pt: Pacotes da versão {} da voz: {}
+tr: 音声バージョン {} の言語パック：{}
+
+pt: Pacotes recusados:
+tr: 拒否された言語パック：
+
+pt: Pasta dos pacotes: {}
+tr: 言語パックのフォルダー：{}
+
+pt: Voz em uso: a do sistema (speech-dispatcher); sem ela, a voz interna.
+tr: 使用中の音声：システム音声（speech-dispatcher）。ない場合は内蔵音声。
+
+pt: Voz em uso: só a voz interna.
+tr: 使用中の音声：内蔵音声のみ。
+
+pt: Vozes da leitura
+tr: 読み上げ音声
+
+pt: Vozes…
+tr: 音声…
+
+pt: arquivo grande demais para um pacote de idioma
+tr: 言語パックとしてはファイルが大きすぎます
+
+pt: idioma {} instalado na voz interna
+tr: 内蔵音声に {} をインストールしました
+
+pt: não foi possível ler o arquivo
+tr: ファイルを読み取れません
+
+pt: não há pasta de dados do usuário (HOME)
+tr: ユーザーのデータフォルダー（HOME）がありません
+
+pt: não é um pacote de idioma da versão {} (arquivo corrompido, adulterado ou de outro programa)
+tr: バージョン {} の言語パックではありません（破損・改ざんされたファイル、または別のプログラムのファイル）
+
+pt: o pacote {} é da versão {} da voz; este leitor usa a {} — baixe o pacote novo
+tr: 言語パック {} は音声バージョン {} 用です。このリーダーは {} を使用します — 新しいパックをダウンロードしてください
+
+pt: Chave Pix (aleatória)
+tr: Pix キー（ランダム）
+
+pt: Copiar Pix copia e cola
+tr: Pix コピー＆ペーストコードをコピー
+
+pt: Copiar chave
+tr: キーをコピー
+
+pt: Doe qualquer valor para nos ajudar
+tr: 金額は問いません。寄付でご支援ください
+
+pt: Licença e créditos
+tr: ライセンスとクレジット
+
+pt: Pix: aponte a câmera do app do seu banco para o código ou use a chave aleatória abaixo.
+tr: Pix（ブラジル）：銀行アプリのカメラでコードを読み取るか、下のランダムキーを使ってください。
+
+pt: QR Code do Pix para doação
+tr: 寄付用の Pix QR コード
+
+pt: Versão {}
+tr: バージョン {}
+
+pt: chave copiada
+tr: キーをコピーしました
+
+pt: código Pix copiado
+tr: Pix コードをコピーしました
+
+pt: Documento protegido
+tr: 保護された文書
+
+pt: Senha
+tr: パスワード
+
+pt: Senha do documento
+tr: 文書のパスワード
+
+pt: Senha incorreta para “{}”. Tente de novo.
+tr: 「{}」のパスワードが違います。もう一度入力してください。
+
+pt: documento protegido por senha
+tr: パスワードで保護された文書
+
+pt: senha incorreta
+tr: パスワードが違います
+
+pt: “{}” é protegido por senha.
+tr: 「{}」はパスワードで保護されています。
+
+pt: A senha tem caracteres que o leitor ainda não consegue usar (fora do alfabeto latino). Tente de novo.
+tr: パスワードに、まだ使用できない文字（ラテン文字以外）が含まれています。もう一度お試しください。
+
+pt: senha com caracteres não suportados
+tr: サポートされていない文字を含むパスワード

@@ -1,0 +1,47 @@
+[package]
+name = "protocolo-fuzz"
+version = "0.0.0"
+publish = false
+edition = "2024"
+
+[package.metadata]
+cargo-fuzz = true
+
+[dependencies]
+libfuzzer-sys = "0.4"
+miniz_oxide = "0.8"
+
+[dependencies.protocolo]
+path = "../crates/protocolo"
+
+[dependencies.render]
+path = "../crates/render"
+optional = true
+
+[features]
+# O alvo `renderizador` precisa do poppler, que não existe para o MSVC, o único toolchain do
+# cargo-fuzz no Windows. No Linux: `cargo fuzz run --features poppler renderizador`.
+poppler = ["dep:render"]
+
+[[bin]]
+name = "renderizador"
+path = "fuzz_targets/renderizador.rs"
+required-features = ["poppler"]
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "decodificador"
+path = "fuzz_targets/decodificador.rs"
+test = false
+doc = false
+bench = false
+
+[workspace]
+
+[[bin]]
+name = "javascript"
+path = "fuzz_targets/javascript.rs"
+test = false
+doc = false

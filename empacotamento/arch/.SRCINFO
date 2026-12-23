@@ -1,0 +1,32 @@
+pkgbase = countpdfsimple
+	pkgdesc = Leitor de PDF com renderizador isolado (poppler confinado por Landlock e seccomp)
+	pkgver = 0.1.0
+	pkgrel = 2
+	url = https://github.com/Vini20-foss/CountPDFSimple
+	arch = x86_64
+	arch = aarch64
+	license = GPL-3.0-or-later
+	license = Unicode-DFS-2016
+	makedepends = cargo
+	makedepends = git
+	makedepends = cmake
+	makedepends = librsvg
+	depends = gtk4
+	depends = libadwaita
+	depends = poppler-glib
+	depends = cairo
+	depends = glib2
+	depends = glibc
+	depends = libgcc
+	depends = graphene
+	depends = hicolor-icon-theme
+	depends = gst-plugins-good
+	optdepends = speech-dispatcher: leitura em voz alta pela voz do sistema (opcional; instale também espeak-ng)
+	optdepends = espeak-ng: voz para o speech-dispatcher
+	options = !lto
+	source = countpdfsimple::git+https://github.com/Vini20-foss/CountPDFSimple.git#tag=v0.1.0
+	source = espeak-ng::git+https://github.com/espeak-ng/espeak-ng.git#commit=4870adfa25b1a32b4361592f1be8a40337c58d6c
+	sha256sums = SKIP
+	sha256sums = SKIP
+
+pkgname = countpdfsimple

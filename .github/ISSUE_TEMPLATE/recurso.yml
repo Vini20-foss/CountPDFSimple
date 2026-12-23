@@ -1,0 +1,26 @@
+name: Sugerir um recurso
+description: Uma ideia para o leitor ou para o projeto.
+labels: ["melhoria"]
+body:
+  - type: textarea
+    id: problema
+    attributes:
+      label: Que problema isto resolve
+      description: Descreva a necessidade antes da solução.
+    validations:
+      required: true
+  - type: textarea
+    id: proposta
+    attributes:
+      label: Proposta
+    validations:
+      required: true
+  - type: textarea
+    id: seguranca
+    attributes:
+      label: Impacto no isolamento
+      description: O recurso exige que o renderizador acesse algo novo (arquivos, rede, outros processos) ou que a interface receba dados novos dele? Se sim, como validar?
+  - type: textarea
+    id: alternativas
+    attributes:
+      label: Alternativas consideradas

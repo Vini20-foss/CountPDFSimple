@@ -1,0 +1,449 @@
+# CI de execução real (compatibilidade, R-35 em docs/revisao-por-ia.md): prova em kernels, arquiteturas e
+# distribuições reais o que até aqui só foi provado por compilação e simulação.
+#
+# Regras do projeto, aplicadas aqui:
+# - sem segredos; permissões só de leitura; ações fixadas por SHA;
+# - nada de continue-on-error nem `|| true` em teste de segurança. Os passos depois da
+#   compilação usam `!cancelled()` só para que TODOS os portões rodem e sejam relatados
+#   mesmo depois de uma falha; qualquer falha continua deixando o job vermelho;
+# - falha de confinamento é achado: investigar a causa e registrar em docs/revisao-por-ia.md (seção 6).
+name: ci
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  RUSTUP_TOOLCHAIN: "1.99"
+  CARGO_TERM_COLOR: always
+  CARGO_INCREMENTAL: "0"
+
+jobs:
+  linux:
+    name: ${{ matrix.job }}
+    runs-on: ${{ matrix.runner }}
+    container: ${{ matrix.container }}
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          # Kernel com Landlock do Ubuntu 24.04; GTK/libadwaita perto dos mínimos (4.12/1.5).
+          - job: ubuntu-x86
+            runner: ubuntu-24.04
+            distro: ubuntu
+          # aarch64 real: seccomp com números da libc ARM (EP-CPS-20/21).
+          - job: ubuntu-arm
+            runner: ubuntu-24.04-arm
+            distro: ubuntu
+          # Userland Debian 13; o kernel é o do executor. Sem `seccomp=unconfined` de
+          # propósito: primeiro registrar se o filtro padrão do Docker atrapalha.
+          - job: debian13
+            runner: ubuntu-24.04
+            distro: debian
+            container: debian:trixie
+          # Bibliotecas mais novas; base do PKGBUILD.
+          - job: arch
+            runner: ubuntu-24.04
+            distro: arch
+            container: archlinux:latest
+    env:
+      CPS_JOB: ${{ matrix.job }}
+    steps:
+      - name: Preparar container (git para o checkout)
+        if: matrix.container == 'debian:trixie'
+        run: apt-get update -q && apt-get install -y -q --no-install-recommends git ca-certificates
+
+      - name: Preparar container (git para o checkout)
+        if: matrix.container == 'archlinux:latest'
+        run: pacman -Sy --noconfirm --needed git
+
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Dependências
+        run: sh scripts/ci-deps.sh ${{ matrix.distro }}
+
+      - name: Ambiente (kernel, LSMs, ABI do Landlock, versões)
+        run: sh scripts/ci-ambiente.sh
+
+      - name: Compilar (testes inclusos)
+        run: cargo test --workspace --no-run --locked
+
+      - name: fmt
+        if: ${{ !cancelled() }}
+        run: make fmt
+
+      - name: clippy
+        if: ${{ !cancelled() }}
+        run: make clippy
+
+      - name: Testes (todos)
+        if: ${{ !cancelled() }}
+        run: cargo test --workspace --no-fail-fast --locked
+
+      # Só root lê a memória do renderizador; sem isto o teste acima se declara pulado. Nos
+      # containers falta a permissão (CAP_SYS_PTRACE).
+      - name: Senha não fica na memória
+        if: ${{ !cancelled() && !matrix.container }}
+        run: |
+          bin=$(cargo test -p render --test protocolo --no-run --locked --message-format=json \
+            | jq -r 'select(.executable != null and .target.name == "protocolo") | .executable')
+          cd crates/render
+          sudo "$bin" --nocapture senha_nao_fica 2>&1 | tee "$RUNNER_TEMP/senha.txt"
+          if grep -q PULADO "$RUNNER_TEMP/senha.txt"; then exit 1; fi
+          grep -q '1 passed' "$RUNNER_TEMP/senha.txt"
+
+      - name: Sondas de fuga
+        if: ${{ !cancelled() }}
+        run: cargo test -p render --test sonda --locked -- --nocapture
+
+      - name: Confinamento (ABIs simuladas e teste dourado)
+        if: ${{ !cancelled() }}
+        run: cargo test -p confinamento --locked -- --nocapture
+
+      - name: Comparação de bitmap confinado x livre
+        if: ${{ !cancelled() }}
+        run: cargo test -p render --test comparacao --locked -- --nocapture
+
+      # Voz própria (camada 2): motor espeak-ng 1.52 mínimo e o cps-voz confinado.
+      # voz interna do Linux (docs/seguranca.md, seção 2.7)
+      - name: Voz própria — compilar o motor
+        if: ${{ !cancelled() }}
+        run: scripts/voz/construir-espeak.sh
+
+      - name: Voz própria — clippy e testes (sondas incluídas)
+        if: ${{ !cancelled() }}
+        run: |
+          cargo clippy -p voz --features motor,gerador --all-targets --locked -- -D warnings
+          cargo test -p voz --features motor --locked -- --nocapture
+
+      # Pacotes de idioma: refeitos a partir do motor deste CI, têm de bater com o manifesto
+      # compilado (crates/voz/src/manifesto.rs). Os .cpsvoz e o SHA384SUMS ficam como artefato.
+      - name: Voz própria — pacotes de idioma reproduzem o manifesto
+        if: ${{ !cancelled() }}
+        run: scripts/voz/empacotar-idiomas.sh
+
+      - name: Voz própria — guardar pacotes de idioma
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          # Um nome por job: o upload-artifact recusa nome repetido na mesma execução.
+          name: voz-pacotes-${{ matrix.job }}
+          path: |
+            target/voz-pacotes/*.cpsvoz
+            target/voz-pacotes/SHA384SUMS
+
+      - name: cps não linka poppler
+        if: ${{ !cancelled() }}
+        run: make no-poppler
+
+      - name: Instalação de teste (PREFIX=/usr)
+        if: ${{ !cancelled() }}
+        run: |
+          make install VOZ=1 DESTDIR="$PWD/destdir" PREFIX=/usr
+          find destdir -type f -not -path '*/espeak-ng-data/*' | sort
+          test -x destdir/usr/bin/cps
+          test -x destdir/usr/libexec/countpdfsimple/cps-render
+          test -x destdir/usr/libexec/countpdfsimple/cps-voz
+          test -f destdir/usr/share/countpdfsimple/voz/espeak-ng-data/phontab
+          # Tarefa 1: o cps de pacote tem de procurar em /usr/libexec.
+          grep -q /usr/libexec/countpdfsimple destdir/usr/bin/cps
+          desktop-file-validate destdir/usr/share/applications/org.countpdfsimple.CPS.desktop
+
+      - name: Pacotes binários (tar.gz realocável e .deb)
+        if: ${{ !cancelled() }}
+        run: |
+          scripts/empacotar.sh
+          # O tarball tem de ser realocável e não levar cache de ícones.
+          tar tzf dist/*.tar.gz | grep -q '/libexec/countpdfsimple/cps-render$'
+          # `! cmd` não dispara o `sh -e`; por isso o if explícito.
+          if tar tzf dist/*.tar.gz | grep -q icon-theme.cache; then echo "cache de ícones no tarball"; exit 1; fi
+          if ls dist/*.deb >/dev/null 2>&1; then
+            dpkg-deb -f dist/*.deb Depends
+            if dpkg-deb -c dist/*.deb | grep -q icon-theme.cache; then echo "cache de ícones no .deb"; exit 1; fi
+          fi
+
+      # O .deb instalado de verdade (com as Recommends), conferido e removido: arquivos, .desktop,
+      # metainfo e a voz instalada falando pt e en com o confinamento real.
+      - name: .deb instalado e conferido
+        if: ${{ !cancelled() && matrix.distro != 'arch' }}
+        run: |
+          sudo_se() { if [ "$(id -u)" -eq 0 ]; then "$@"; else sudo "$@"; fi; }
+          sudo_se apt-get install -y -q ./dist/*.deb
+          scripts/pacote/conferir-instalado.sh /usr /usr/libexec/countpdfsimple
+          sudo_se apt-get remove -y -q countpdfsimple
+          test ! -e /usr/libexec/countpdfsimple
+
+      # PKGBUILD do commit atual: makepkg como usuário comum, namcap, .SRCINFO em dia, pacote
+      # instalado e conferido (com o teste funcional no sway), pacotes de idioma iguais ao
+      # manifesto e remoção sem restos.
+      - name: PKGBUILD (makepkg, namcap, conferir)
+        if: ${{ !cancelled() && matrix.distro == 'arch' }}
+        run: scripts/pacote/testar-arch.sh "$GITHUB_WORKSPACE"
+
+      - name: Guardar pacotes de teste
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: pacotes-${{ matrix.job }}
+          path: dist/*
+          if-no-files-found: ignore
+          retention-days: 14
+
+      - name: Guardar bitmaps divergentes
+        if: failure()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: comparacao-${{ matrix.job }}
+          path: target/tmp/comparacao/
+          if-no-files-found: ignore
+          retention-days: 14
+
+  # Exploratório: Landlock + seccomp do renderizador dentro do
+  # sandbox do Flatpak. Roda no executor (VM), não em container, para não precisar de
+  # --privileged. Falha aqui é achado a registrar, não motivo para variante menos segura.
+  # Wayland real (sway headless, sem Xwayland): nitidez em HiDPI/escala fracionária medida
+  # contra a referência do cps-render, troca de escala com o app aberto, rolagem fracionária,
+  # app_id e teclado. Ubuntu = GTK 4.14 (renderizador gl, buffer de escala inteira); Arch = GTK
+  # mais recente (buffer fracionário). Detalhes: scripts/wayland/ e manual, cap. "CI".
+  wayland:
+    name: wayland-${{ matrix.job }}
+    runs-on: ubuntu-24.04
+    container: ${{ matrix.container }}
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - job: ubuntu
+            distro: ubuntu
+          - job: arch
+            distro: arch
+            container: archlinux:latest
+    env:
+      # Mesa por software: o ngl precisa de GL, e o executor não tem GPU.
+      LIBGL_ALWAYS_SOFTWARE: "1"
+      GSK_RENDERERS: padrao cairo ngl
+    steps:
+      - name: Preparar container (git para o checkout)
+        if: matrix.container == 'archlinux:latest'
+        run: pacman -Sy --noconfirm --needed git
+
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Dependências de compilação
+        run: sh scripts/ci-deps.sh ${{ matrix.distro }}
+
+      - name: Compositor e ferramentas Wayland
+        run: sh scripts/ci-deps-wayland.sh ${{ matrix.distro }}
+
+      - name: Compilar
+        run: cargo build --workspace --locked
+
+      - name: Versões (GTK, sway, Mesa)
+        run: |
+          pkg-config --modversion gtk4 libadwaita-1
+          sway --version
+          echo "### Wayland (${{ matrix.job }}): GTK $(pkg-config --modversion gtk4), $(sway --version)" >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Funcional (xdg_shell, app_id, teclado)
+        run: scripts/wayland/funcional.sh
+
+      - name: Nitidez em 1; 1,25; 1,5; 1,75; 2 (início, troca dinâmica, rolagem)
+        if: ${{ !cancelled() }}
+        run: scripts/wayland/medir.sh
+
+      - name: Guardar capturas
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: wayland-${{ matrix.job }}
+          path: |
+            target/wayland/*.png
+            target/wayland/*.log
+            target/wayland/resumo.md
+            target/wayland-funcional/*.log
+          retention-days: 14
+
+  flatpak:
+    name: flatpak (exploratório)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    env:
+      CPS_JOB: flatpak
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Flatpak e Rust no executor
+        run: |
+          sudo apt-get update -q
+          sudo apt-get install -y -q --no-install-recommends flatpak
+          rustup toolchain install "$RUSTUP_TOOLCHAIN" --profile minimal
+      - name: Ambiente do executor (fora do sandbox)
+        run: sh scripts/ci-ambiente.sh
+      - name: Testes de confinamento dentro do sandbox do Flatpak
+        run: sh scripts/ci-flatpak-explorar.sh
+
+  # O Flatpak de verdade (empacotamento/flatpak): compila o manifesto no GNOME 51 e confere o app
+  # instalado no sandbox: permissões (sem rede, sem pastas, sem speech-dispatcher), arquivos, a
+  # voz interna falando com o confinamento aninhado e o teste funcional no sway.
+  flatpak-pacote:
+    name: flatpak (pacote)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: flatpak-builder e GNOME 51
+        run: |
+          sudo apt-get update -q
+          sudo apt-get install -y -q --no-install-recommends flatpak flatpak-builder elfutils librsvg2-common dbus-user-session
+          flatpak remote-add --user --if-not-exists flathub https://dl.flathub.org/repo/flathub.flatpakrepo
+          flatpak install --user -y --noninteractive flathub org.gnome.Sdk//51 \
+            org.gnome.Platform//51 org.freedesktop.Sdk.Extension.rust-stable//26.08
+      - name: Compositor e ferramentas Wayland (teste funcional)
+        run: sh scripts/ci-deps-wayland.sh ubuntu
+      - name: flatpak-builder
+        run: |
+          flatpak-builder --user --install --force-clean flatpak-build \
+            empacotamento/flatpak/org.countpdfsimple.CPS.yml
+      - name: Conferir no sandbox
+        run: FUNCIONAL=1 dbus-run-session -- scripts/pacote/conferir-flatpak.sh
+
+  # Manual (mdBook): compila e confere links internos, âncoras e imagens.
+  # Port para Windows, etapa 1 (docs/seguranca.md, seção 2.8): só os crates portáveis e a
+  # biblioteca do renderizador (poppler + cairo do MSYS2 de verdade). Transporte e confinamento
+  # ainda são só Linux; fora dele ficam vazios e nenhum binário Windows é gerado (falha fechada).
+  # Rust do próprio MSYS2 UCRT64, para não misturar CRTs (msvcrt × ucrt) com GTK/poppler.
+  windows:
+    name: windows (${{ matrix.runner }})
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        # Base do Windows 10 21H2 e do Windows 11 24H2: "funciona em qualquer Windows" se prova
+        # nas duas pontas, não só na mais nova.
+        runner: [windows-2022, windows-2025]
+    defaults:
+      run:
+        shell: msys2 {0}
+    steps:
+      - name: Sem conversão de fim de linha (fixtures byte a byte iguais ao Linux)
+        shell: pwsh
+        run: git config --global core.autocrlf false
+
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: msys2/setup-msys2@3c51bf698df1e37b2261f53cb67797b97761185c # v2.34.0
+        with:
+          msystem: UCRT64
+          update: true
+          install: >-
+            mingw-w64-ucrt-x86_64-rust
+            mingw-w64-ucrt-x86_64-gcc
+            mingw-w64-ucrt-x86_64-pkgconf
+            mingw-w64-ucrt-x86_64-poppler
+            mingw-w64-ucrt-x86_64-cairo
+            mingw-w64-ucrt-x86_64-gtk4
+            mingw-w64-ucrt-x86_64-libadwaita
+            mingw-w64-ucrt-x86_64-python-gobject
+            mingw-w64-ucrt-x86_64-python-cairo
+
+      - name: Versões (registro)
+        run: |
+          rustc --version
+          cargo --version
+          pkgconf --modversion poppler-glib cairo gtk4 libadwaita-1
+
+      - name: Leitura para o AppContainer só onde o programa e suas DLLs moram
+        # Instalado, o programa fica em Program Files, que já concede leitura a "ALL RESTRICTED
+        # APPLICATION PACKAGES" (S-1-15-2-2), o único grupo que o renderizador LPAC enxerga. No CI
+        # as DLLs estão no MSYS2 e o binário em target/: só estas duas recebem leitura+execução.
+        # O perfil e o TEMP do usuário continuam fechados (as sondas provam).
+        env:
+          MSYS2_ARG_CONV_EXCL: '*'
+        run: |
+          mkdir -p target
+          icacls "$(cygpath -w /ucrt64)" /grant '*S-1-15-2-2:(OI)(CI)RX' /T /C /Q > /dev/null
+          icacls "$(cygpath -w "$PWD/target")" /grant '*S-1-15-2-2:(OI)(CI)RX'
+
+      - name: Diagnóstico da sandbox (informativo, não decide o resultado)
+        # Mostra com qual combinação de mitigações o renderizador confinado sobe nesta versão do
+        # Windows. Quem decide o job são os testes abaixo, sempre com a sandbox completa.
+        run: |
+          cargo build --locked -p render --bin cps-render --example diagnostico_sandbox
+          ./target/debug/examples/diagnostico_sandbox.exe "$(cygpath -w "$PWD/target/debug/cps-render.exe")"
+
+      - name: Testes portáveis, transporte e confinamento Windows
+        run: cargo test --locked -p protocolo -p telemetria -p transporte -p confinamento
+
+      - name: Renderizador confinado, sondas de fuga e GUI (processos reais)
+        if: ${{ !cancelled() }}
+        run: cargo test --locked --no-fail-fast -p render -p gui
+
+      - name: Interface no Windows real (capturas para revisão)
+        if: ${{ !cancelled() }}
+        run: |
+          cargo build --locked -p gui -p render
+          bash scripts/windows/capturas-ci.sh
+
+      - name: Publicar capturas
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: capturas-${{ matrix.runner }}
+          path: capturas/
+          if-no-files-found: error
+
+  manual:
+    name: manual
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Instalar mdBook
+        run: |
+          rustup toolchain install "$RUSTUP_TOOLCHAIN" --profile minimal
+          cargo install --locked mdbook --version 0.5.4
+      - name: Compilar o manual
+        run: mdbook build docs/manual
+      - name: Conferir links
+        run: python3 scripts/verificar_links_manual.py
+
+  # Portões de cadeia de suprimentos (precisam de rede): uma vez só, no x86.
+  auditoria:
+    name: audit + deny
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Instalar cargo-audit e cargo-deny
+        run: |
+          rustup toolchain install "$RUSTUP_TOOLCHAIN" --profile minimal
+          cargo install --locked cargo-audit cargo-deny
+      - name: cargo audit
+        run: make audit
+      - name: cargo deny
+        if: ${{ !cancelled() }}
+        run: make deny
