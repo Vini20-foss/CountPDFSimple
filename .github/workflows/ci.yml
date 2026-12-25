@@ -407,6 +407,69 @@ jobs:
           path: capturas/
           if-no-files-found: error
 
+  # O instalador de verdade: gera, instala, abre como usuário comum num Windows sem a vulkan-1.dll do
+  # driver de vídeo e desinstala.
+  windows-instalador:
+    name: windows (instalador)
+    runs-on: windows-2025
+    timeout-minutes: 45
+    steps:
+      - name: Sem conversão de fim de linha
+        shell: pwsh
+        run: git config --global core.autocrlf false
+
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: msys2/setup-msys2@3c51bf698df1e37b2261f53cb67797b97761185c # v2.34.0
+        id: msys2
+        with:
+          msystem: UCRT64
+          update: true
+          install: >-
+            mingw-w64-ucrt-x86_64-rust
+            mingw-w64-ucrt-x86_64-gcc
+            mingw-w64-ucrt-x86_64-pkgconf
+            mingw-w64-ucrt-x86_64-poppler
+            mingw-w64-ucrt-x86_64-cairo
+            mingw-w64-ucrt-x86_64-gtk4
+            mingw-w64-ucrt-x86_64-libadwaita
+            mingw-w64-ucrt-x86_64-python-gobject
+            mingw-w64-ucrt-x86_64-python-cairo
+
+      - name: Montar a pasta e gerar o PDF de exemplo
+        shell: msys2 {0}
+        run: |
+          scripts/windows/montar-pacote.sh
+          mkdir -p capturas-instalador
+          cd capturas-instalador && python ../scripts/capturas_pdf.py
+
+      - name: Gerar o instalador
+        shell: powershell
+        run: |
+          choco install innosetup --version=6.7.3 --yes --no-progress --allow-downgrade
+          if ($LASTEXITCODE -ne 0) { throw "choco: $LASTEXITCODE" }
+          scripts\windows\gerar-instalador.ps1 -SemMontar -Msys2 '${{ steps.msys2.outputs.msys2-location }}'
+
+      - name: Instalar, abrir e desinstalar
+        shell: powershell
+        run: |
+          $i = (Get-Item target\pacote\CountPDFSimple-*-instalador-x64.exe).FullName
+          scripts\windows\testar-instalador.ps1 -MaquinaDescartavel -Instalador $i `
+            -Pacote "$PWD\target\pacote\CountPDFSimple" -Manifesto "$PWD\target\pacote\arquivos.sha384" `
+            -Pdf "$PWD\capturas-instalador\exemplo.pdf" `
+            -PdfComSenha "$PWD\crates\render\tests\dados\senha-aes128.pdf" -Senha abc123 `
+            -Saida "$PWD\capturas-instalador"
+
+      - name: Publicar capturas
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: capturas-instalador
+          path: capturas-instalador/*.png
+          if-no-files-found: error
+
   manual:
     name: manual
     runs-on: ubuntu-24.04
