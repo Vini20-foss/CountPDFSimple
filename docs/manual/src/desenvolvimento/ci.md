@@ -53,7 +53,7 @@ artefato por 14 dias, para testar antes de uma tag.
 
 O workflow `testar-release.yml` é rodado à mão (**Actions → testar-release → Run workflow**) depois
 de publicar um release ou de anexar pacotes a ele. Baixa os próprios arquivos publicados, confere o
-`SHA256SUMS` e segue o que o manual manda fazer:
+hash e segue o que o manual manda fazer:
 
 | Pacote | Onde |
 |---|---|
@@ -63,8 +63,8 @@ de publicar um release ou de anexar pacotes a ele. Baixa os próprios arquivos p
 | Flatpak | instalado do arquivo, com o GNOME 51 vindo do Flathub (x86_64 e aarch64) |
 | `PKGBUILD` e manifesto do Flatpak | compilados como estão, a partir do que foi publicado |
 
-Em todos, uma janela real abre um PDF. Um pacote que ainda não está no release vira um aviso, não uma
-falha. Só lê o release.
+Em todos, uma janela real abre um PDF. Se falta um pacote no release, o job falha; só os de ARM, que
+podem ser anexados depois, viram um aviso. Só lê o release.
 
 ## Estado atual
 

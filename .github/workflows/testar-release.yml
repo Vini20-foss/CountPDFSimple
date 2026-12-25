@@ -28,11 +28,14 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          gh release download --repo $env:GITHUB_REPOSITORY --dir publicado --pattern '*instalador-x64.exe' --pattern SHA256SUMS
-          if ($LASTEXITCODE -ne 0) { throw 'o release mais novo não tem o instalador ou o SHA256SUMS' }
-          $i = Get-Item publicado/*instalador-x64.exe
-          $h = (Get-FileHash $i).Hash.ToLowerInvariant()
-          if (-not (Select-String -Path publicado/SHA256SUMS -SimpleMatch -Quiet "$h  $($i.Name)")) { throw "hash fora do SHA256SUMS: $h" }
+          gh release download --repo $env:GITHUB_REPOSITORY --dir publicado --pattern '*instalador-x64.exe' --pattern SHA384SUMS
+          if ($LASTEXITCODE -ne 0) { throw 'o release mais novo não tem o instalador ou o SHA384SUMS' }
+          $i = @(Get-Item publicado/*instalador-x64.exe)
+          if ($i.Count -ne 1) { throw "instaladores no release: $($i.Count)" }
+          $i = $i[0]
+          # O SHA-384 é o que o manual manda conferir e o que o gerar-instalador.ps1 grava.
+          $h = (Get-FileHash $i -Algorithm SHA384).Hash.ToLowerInvariant()
+          if (-not (Select-String -Path publicado/SHA384SUMS -SimpleMatch -Quiet "$h  $($i.Name)")) { throw "hash fora do SHA384SUMS: $h" }
           "$($i.Name) $h"
 
       - name: Instalar, abrir e desinstalar
@@ -74,12 +77,14 @@ jobs:
         id: baixar
         env:
           GH_TOKEN: ${{ github.token }}
-        run: scripts/pacote/baixar-publicado.sh '${{ matrix.pacote }}'
+        run: scripts/pacote/baixar-publicado.sh ${{ matrix.arq == 'arm64' && '--opcional' || '' }} '${{ matrix.pacote }}'
       - name: Instalar, abrir e remover
         if: steps.baixar.outputs.arquivo
+        env:
+          ARQUIVO: ${{ steps.baixar.outputs.arquivo }}
         run: |
           docker run --rm -v "$PWD:/src:ro" '${{ matrix.imagem }}' \
-            /src/scripts/pacote/testar-publicado.sh "/src/${{ steps.baixar.outputs.arquivo }}"
+            /src/scripts/pacote/testar-publicado.sh "/src/$ARQUIVO"
 
   flatpak:
     name: flatpak (${{ matrix.arq }})
@@ -97,15 +102,17 @@ jobs:
         id: baixar
         env:
           GH_TOKEN: ${{ github.token }}
-        run: scripts/pacote/baixar-publicado.sh 'countpdfsimple-*-${{ matrix.arq }}.flatpak'
+        run: scripts/pacote/baixar-publicado.sh ${{ matrix.arq == 'aarch64' && '--opcional' || '' }} 'countpdfsimple-*-${{ matrix.arq }}.flatpak'
       # Os mesmos comandos do manual: o GNOME 51 vem do Flathub junto com o app.
       - name: Instalar
         if: steps.baixar.outputs.arquivo
+        env:
+          ARQUIVO: ${{ steps.baixar.outputs.arquivo }}
         run: |
           sudo apt-get update -q
           sudo apt-get install -y -q --no-install-recommends flatpak dbus-user-session
           flatpak remote-add --user --if-not-exists flathub https://dl.flathub.org/repo/flathub.flatpakrepo
-          flatpak install --user -y --noninteractive "./${{ steps.baixar.outputs.arquivo }}"
+          flatpak install --user -y --noninteractive "./$ARQUIVO"
           sh scripts/ci-deps-wayland.sh ubuntu
       - name: Conferir no sandbox
         if: steps.baixar.outputs.arquivo
@@ -135,7 +142,8 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: scripts/pacote/baixar-publicado.sh org.countpdfsimple.CPS.yml
       - name: Compilar pelo manifesto
-        if: steps.baixar.outputs.arquivo
+        env:
+          ARQUIVO: ${{ steps.baixar.outputs.arquivo }}
         run: |
           sudo apt-get update -q
           sudo apt-get install -y -q --no-install-recommends flatpak flatpak-builder elfutils librsvg2-common dbus-user-session
@@ -143,7 +151,6 @@ jobs:
           flatpak install --user -y --noninteractive flathub org.gnome.Sdk//51 \
             org.gnome.Platform//51 org.freedesktop.Sdk.Extension.rust-stable//26.08
           sh scripts/ci-deps-wayland.sh ubuntu
-          flatpak-builder --user --install --force-clean flatpak-build "${{ steps.baixar.outputs.arquivo }}"
+          flatpak-builder --user --install --force-clean flatpak-build "$ARQUIVO"
       - name: Conferir no sandbox
-        if: steps.baixar.outputs.arquivo
         run: FUNCIONAL=1 dbus-run-session -- scripts/pacote/conferir-flatpak.sh
