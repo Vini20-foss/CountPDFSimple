@@ -423,6 +423,8 @@ jobs:
         run: mdbook build docs/manual
       - name: Conferir links
         run: python3 scripts/verificar_links_manual.py
+      - name: Publicação de versões (testes sem rede)
+        run: python3 scripts/release/teste_completar.py
 
   # Portões de cadeia de suprimentos (precisam de rede): uma vez só, no x86.
   auditoria:

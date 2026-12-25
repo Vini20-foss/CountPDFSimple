@@ -1,12 +1,14 @@
 # Publicação de binários prontos: ao enviar uma tag vX.Y.Z, compila em Ubuntu 24.04 (x86_64 e
 # aarch64 nativos), roda TODOS os testes — inclusive sondas de fuga e comparação confinado x
-# livre — e só então empacota. O release é criado como RASCUNHO: um humano revisa e publica.
+# livre — e só então empacota. Se o mantenedor já criou o release da tag, o workflow anexa nele só os
+# pacotes que faltam; sem release, cria um RASCUNHO. Publicar é sempre um ato humano.
 #
 # Segurança da cadeia de distribuição:
 # - sem segredos: o único token é o GITHUB_TOKEN efêmero, com escrita só no job `publicar`;
 # - ações fixadas por SHA;
-# - SHA256SUMS + atestação de proveniência Sigstore (sem chave guardada): qualquer pessoa confere
-#   que o arquivo saiu deste workflow, neste commit, com `gh attestation verify`.
+# - SHA256SUMS, SHA384SUMS e SHA3-512SUMS + atestação de proveniência Sigstore (sem chave guardada):
+#   qualquer pessoa confere que o arquivo saiu deste workflow, neste commit, com `gh attestation
+#   verify`. Pacote anexado à mão não tem atestação, só hash.
 #
 # Baseline Ubuntu 24.04 (glibc 2.39, GTK 4.14): roda em Ubuntu 24.04+, Debian 13, Fedora 40+,
 # Arch e derivados. O binário é dinâmico; o .deb declara as dependências reais (dpkg-shlibdeps).
@@ -140,28 +142,22 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     permissions:
-      contents: write      # criar o release (rascunho)
+      contents: write      # completar o release da tag ou criar um rascunho
       id-token: write      # assinatura Sigstore sem chave, para a atestação
       attestations: write
     steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           pattern: dist-*
           path: dist
           merge-multiple: true
 
-      # Um SHA384SUMS só, para todos os arquivos: o leitor confere os .cpsvoz pelo SHA-384, e o
-      # manual manda conferir por este arquivo. Se o instalador do Windows entrar neste release,
-      # junte as linhas dele aqui em vez de enviar outro SHA384SUMS.
-      - name: SHA256SUMS e SHA384SUMS
-        working-directory: dist
-        run: |
-          sha256sum -- *.tar.gz *.deb *.flatpak *.cpsvoz > SHA256SUMS
-          sha384sum -- *.tar.gz *.deb *.flatpak *.cpsvoz > SHA384SUMS
-          cat SHA256SUMS SHA384SUMS
-
       # Atestações do GitHub em repositório privado exigem o plano Enterprise Cloud; num
-      # repositório público são gratuitas. Enquanto o repositório for privado, fica só o SHA256SUMS.
+      # repositório público são gratuitas. Enquanto o repositório for privado, ficam só os SHA*SUMS.
       - name: Atestação de proveniência
         if: ${{ !github.event.repository.private }}
         uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
@@ -172,32 +168,11 @@ jobs:
             dist/*.flatpak
             dist/*.cpsvoz
 
-      - name: Criar release (rascunho)
+      # Se o mantenedor já criou o release desta tag, anexa só o que falta nele e completa os
+      # SHA*SUMS; senão, cria um rascunho. Nunca publica nem troca pacote já anexado.
+      - name: Completar o release da tag (ou criar um rascunho)
         env:
           GH_TOKEN: ${{ github.token }}
-          TAG: ${{ github.ref_name }}
         run: |
-          gh release create "$TAG" dist/* \
-            --repo "$GITHUB_REPOSITORY" \
-            --draft \
-            --title "CountPDFSimple ${TAG#v}" \
-            --notes-file - <<'NOTAS'
-          Binários para Linux (x86_64 e aarch64). Instalação: veja o capítulo "Instalação" do manual.
-
-          | Arquivo | Para |
-          |---|---|
-          | `countpdfsimple-*-linux-x86_64.tar.gz` / `-aarch64.tar.gz` | qualquer distro com glibc 2.39+ (Ubuntu 24.04+, Debian 13, Fedora 40+, Arch): `sudo ./install.sh` ou `./install.sh --usuario` |
-          | `countpdfsimple_*_amd64.deb` / `_arm64.deb` | Ubuntu 24.04+ e Debian 13: `sudo apt install ./countpdfsimple_*.deb` |
-          | `cps-voz-<idioma>-<versão>.cpsvoz` | idiomas extras da voz interna (es, ru, zh, ar, hi, ko, ja), para qualquer arquitetura: Leitura em voz alta → Instalar idioma… |
-
-          | `countpdfsimple-*-x86_64.flatpak` / `-aarch64.flatpak` | qualquer distro com Flatpak: `flatpak install --user ./countpdfsimple-*.flatpak` (baixa o GNOME 51 do Flathub) |
-
-          Arch Linux: `empacotamento/arch/PKGBUILD` com `makepkg -si` (capítulo "Instalação" do manual).
-
-          Conferir antes de instalar:
-          ```
-          sha256sum -c SHA256SUMS --ignore-missing
-          sha384sum -c SHA384SUMS --ignore-missing
-          gh attestation verify <arquivo> --repo Vini20-foss/CountPDFSimple
-          ```
-          NOTAS
+          python3 -I scripts/release/completar.py --repo "$GITHUB_REPOSITORY" \
+            --tag "$GITHUB_REF_NAME" --dist dist --notas scripts/release/notas-rascunho.md
