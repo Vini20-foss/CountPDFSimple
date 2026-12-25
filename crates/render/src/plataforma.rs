@@ -449,8 +449,12 @@ mod windows {
         confinamento::windows::verificar()
             .map_err(|e| io::Error::other(format!("renderizador sem sandbox: {e}")))?;
         // O processo e a thread principal já nasceram fechados aos outros programas da conta; aqui
-        // ficam as threads que o carregador abriu e as que o poppler e a GLib vierem a criar.
-        confinamento::blindagem::fechar_threads();
+        // ficam as threads que o carregador abriu e as que o poppler e a GLib vierem a criar. Uma
+        // thread que termina no meio da lista pode atrapalhar a primeira volta: tenta de novo.
+        if !confinamento::blindagem::fechar_threads() && !confinamento::blindagem::fechar_threads()
+        {
+            return Err(io::Error::other("threads do renderizador sem proteção"));
+        }
         transporte::Canal::de_stdio()
     }
 

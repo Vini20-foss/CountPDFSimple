@@ -676,3 +676,9 @@ tr: 密码包含阅读器暂时无法使用的字符（拉丁字母以外）。�
 
 pt: senha com caracteres não suportados
 tr: 密码包含不支持的字符
+
+pt: Parte da proteção contra outros programas não pôde ser ligada neste Windows. Evite abrir PDFs com senha e use Relatar problema para nos avisar.
+tr: 在此 Windows 上无法启用针对其他程序的部分保护。请避免打开带密码的 PDF，并使用“报告问题”告知我们。
+
+pt: Uma das proteções da senha não pôde ser ligada neste Windows.
+tr: 在此 Windows 上无法启用其中一项密码保护。

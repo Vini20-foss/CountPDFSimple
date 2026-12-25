@@ -676,3 +676,9 @@ tr: パスワードに、まだ使用できない文字（ラテン文字以外�
 
 pt: senha com caracteres não suportados
 tr: サポートされていない文字を含むパスワード
+
+pt: Parte da proteção contra outros programas não pôde ser ligada neste Windows. Evite abrir PDFs com senha e use Relatar problema para nos avisar.
+tr: この Windows では、ほかのプログラムからの保護の一部を有効にできませんでした。パスワード付きの PDF を開くのは避け、「問題を報告」でお知らせください。
+
+pt: Uma das proteções da senha não pôde ser ligada neste Windows.
+tr: この Windows では、パスワードの保護の一つを有効にできませんでした。

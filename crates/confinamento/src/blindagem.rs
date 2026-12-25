@@ -16,33 +16,76 @@ use std::sync::atomic::{AtomicPtr, Ordering};
 
 use windows_sys::Win32::Foundation::{CloseHandle, HANDLE, LocalFree};
 use windows_sys::Win32::Security::Authorization::{
-    ConvertStringSecurityDescriptorToSecurityDescriptorW, SDDL_REVISION_1,
+    ConvertSidToStringSidW, ConvertStringSecurityDescriptorToSecurityDescriptorW, SDDL_REVISION_1,
 };
 use windows_sys::Win32::Security::{
-    DACL_SECURITY_INFORMATION, PROTECTED_DACL_SECURITY_INFORMATION, PSECURITY_DESCRIPTOR,
-    SetKernelObjectSecurity,
+    DACL_SECURITY_INFORMATION, GetTokenInformation, PROTECTED_DACL_SECURITY_INFORMATION,
+    PSECURITY_DESCRIPTOR, SetKernelObjectSecurity, TOKEN_QUERY, TOKEN_USER, TokenUser,
 };
 use windows_sys::Win32::System::ErrorReporting::{WER_FAULT_REPORTING_FLAG_NOHEAP, WerSetFlags};
 use windows_sys::Win32::System::Threading::{
-    GetCurrentProcess, GetCurrentThread, PROCESS_MITIGATION_POLICY,
+    GetCurrentProcess, GetCurrentThread, OpenProcessToken, PROCESS_MITIGATION_POLICY,
     ProcessExtensionPointDisablePolicy, ProcessImageLoadPolicy, SetProcessMitigationPolicy,
 };
 
 /// Permissões do processo:
 /// - SYSTEM e administradores: tudo (um token comum tem o grupo Administradores só para negar);
-/// - usuários da sessão (`IU`): `SYNCHRONIZE | PROCESS_QUERY_LIMITED_INFORMATION |
-///   PROCESS_TERMINATE`. O Explorer e o Gerenciador de Tarefas continuam funcionando;
+/// - a conta do usuário (e nenhuma outra logada no computador, R-66): `SYNCHRONIZE |
+///   PROCESS_QUERY_LIMITED_INFORMATION | PROCESS_TERMINATE`. O Explorer e o Gerenciador de Tarefas
+///   continuam funcionando;
 /// - dono (`OW`): só `READ_CONTROL`. Sem esta entrada, o dono do objeto (todo programa da conta)
 ///   poderia reescrever a lista e devolver a si o acesso.
-const PERMISSOES: &str =
-    "D:P(A;;0x1FFFFF;;;SY)(A;;0x1FFFFF;;;BA)(A;;0x101001;;;IU)(A;;0x20000;;;OW)";
+fn permissoes() -> io::Result<String> {
+    Ok(lista_de_acesso(0x0010_1001, &conta_atual()?))
+}
 
-/// O mesmo para cada thread: usuários da sessão só têm `SYNCHRONIZE |
+/// O mesmo para cada thread: a conta do usuário só tem `SYNCHRONIZE |
 /// THREAD_QUERY_LIMITED_INFORMATION`. A permissão do processo não vale para as threads: sem isto,
 /// outro programa da conta mudaria os registradores de uma delas (`SetThreadContext`) e rodaria
 /// código aqui dentro.
-const PERMISSOES_THREAD: &str =
-    "D:P(A;;0x1FFFFF;;;SY)(A;;0x1FFFFF;;;BA)(A;;0x100800;;;IU)(A;;0x20000;;;OW)";
+fn permissoes_thread() -> io::Result<String> {
+    Ok(lista_de_acesso(0x0010_0800, &conta_atual()?))
+}
+
+fn lista_de_acesso(acesso: u32, conta: &str) -> String {
+    format!("D:P(A;;0x1FFFFF;;;SY)(A;;0x1FFFFF;;;BA)(A;;{acesso:#x};;;{conta})(A;;0x20000;;;OW)")
+}
+
+/// SID da conta que roda este processo, como texto. O AppContainer do renderizador não a muda.
+fn conta_atual() -> io::Result<String> {
+    // `TOKEN_USER` seguido do SID, que tem no máximo 68 bytes; `u64` alinha a estrutura.
+    let mut dados = [0u64; 16];
+    let mut texto: *mut u16 = ptr::null_mut();
+    // SAFETY: token do próprio processo, fechado uma vez; saída com o tamanho informado; o SID
+    // aponta para dentro de `dados`, vivo até o fim; `texto` recebe memória do LocalAlloc.
+    unsafe {
+        let mut token: HANDLE = ptr::null_mut();
+        if OpenProcessToken(GetCurrentProcess(), TOKEN_QUERY, &mut token) == 0 {
+            return Err(io::Error::last_os_error());
+        }
+        let mut usados = 0u32;
+        let leu = GetTokenInformation(
+            token,
+            TokenUser,
+            dados.as_mut_ptr().cast(),
+            size_of_val(&dados) as u32,
+            &mut usados,
+        ) != 0;
+        let erro = io::Error::last_os_error();
+        CloseHandle(token);
+        if !leu {
+            return Err(erro);
+        }
+        let usuario = &*dados.as_ptr().cast::<TOKEN_USER>();
+        if ConvertSidToStringSidW(usuario.User.Sid, &mut texto) == 0 {
+            return Err(io::Error::last_os_error());
+        }
+        let n = (0..).take_while(|i| *texto.add(*i) != 0).count();
+        let sid = String::from_utf16_lossy(std::slice::from_raw_parts(texto, n));
+        LocalFree(texto.cast());
+        Ok(sid)
+    }
+}
 
 /// Descritor de segurança a partir do SDDL; quem chama libera com `LocalFree`.
 fn descritor_de(sddl: &str) -> io::Result<PSECURITY_DESCRIPTOR> {
@@ -93,7 +136,7 @@ fn trocar_permissoes(objeto: HANDLE, sddl: &str) -> io::Result<()> {
 /// # Safety
 /// `thread` tem de ser um handle de thread válido com acesso total.
 pub(crate) unsafe fn fechar_thread(thread: HANDLE) -> io::Result<()> {
-    trocar_permissoes(thread, PERMISSOES_THREAD)
+    trocar_permissoes(thread, &permissoes_thread()?)
 }
 
 /// Descritor usado por [`ao_criar_thread`]; nulo até [`fechar_threads`]. Vive até o fim do processo.
@@ -136,11 +179,12 @@ static RETORNO_TLS: RetornoTls = ao_criar_thread;
 /// Fecha as threads deste processo aos outros programas da conta: as que já existem e as futuras.
 /// A permissão padrão do token faria o mesmo, mas passaria aos processos filhos (o navegador aberto
 /// por um link). Devolve se todas as atuais foram fechadas.
+#[must_use]
 pub fn fechar_threads() -> bool {
     // SAFETY: leitura de um estático nosso; volátil para o ligador não descartar a entrada TLS.
     unsafe { ptr::read_volatile(&raw const RETORNO_TLS) };
     if DESCRITOR_THREAD.load(Ordering::Acquire).is_null() {
-        let Ok(novo) = descritor_de(PERMISSOES_THREAD) else {
+        let Ok(novo) = permissoes_thread().and_then(|p| descritor_de(&p)) else {
             return false;
         };
         DESCRITOR_THREAD.store(novo, Ordering::Release);
@@ -173,7 +217,7 @@ pub fn fechar_threads() -> bool {
 /// Fecha `processo` aos outros programas da conta. Handles já abertos (o de quem o criou)
 /// continuam valendo.
 pub fn fechar_a_outros(processo: BorrowedHandle<'_>) -> io::Result<()> {
-    trocar_permissoes(processo.as_raw_handle() as HANDLE, PERMISSOES)
+    trocar_permissoes(processo.as_raw_handle() as HANDLE, &permissoes()?)
 }
 
 fn politica(qual: PROCESS_MITIGATION_POLICY, bits: u32) -> bool {
@@ -182,11 +226,13 @@ fn politica(qual: PROCESS_MITIGATION_POLICY, bits: u32) -> bool {
 }
 
 /// Blinda o processo atual. Chamar no começo do `main`. Cada barreira é independente; a que falhar
-/// vem no resultado, e o leitor segue funcionando sem ela.
+/// vem no resultado, e o leitor segue funcionando sem ela, com aviso na janela (R-68).
+#[must_use]
 pub fn blindar_processo_atual() -> Vec<&'static str> {
     let mut falhas = Vec::new();
     // SAFETY: pseudo-handle do processo atual, sempre válido.
-    if trocar_permissoes(unsafe { GetCurrentProcess() }, PERMISSOES).is_err() {
+    let trocou = permissoes().and_then(|p| trocar_permissoes(unsafe { GetCurrentProcess() }, &p));
+    if trocou.is_err() {
         falhas.push("permissões do processo");
     }
     if !fechar_threads() {
@@ -268,6 +314,22 @@ mod tests {
         trocou.expect("trocar permissões");
         assert!(abertos.is_empty(), "acessos ainda permitidos: {abertos:x?}");
         assert!(basico, "consultar e encerrar têm de continuar valendo");
+    }
+
+    /// Outra conta logada no mesmo computador não encerra nem consulta o leitor (R-66).
+    #[test]
+    fn so_a_conta_do_usuario_recebe_acesso() {
+        let conta = conta_atual().expect("SID da conta");
+        assert!(conta.starts_with("S-1-"), "{conta}");
+        for lista in [permissoes().unwrap(), permissoes_thread().unwrap()] {
+            assert!(lista.contains(&format!(";;;{conta})")), "{lista}");
+            // Interativos, Todos, Autenticados e Usuários.
+            for grupo in ["IU", "WD", "AU", "BU"] {
+                assert!(!lista.contains(&format!(";;;{grupo})")), "{lista}");
+            }
+            // SAFETY: descritor recém-criado, liberado uma vez.
+            unsafe { LocalFree(descritor_de(&lista).expect("SDDL aceito")) };
+        }
     }
 
     #[test]

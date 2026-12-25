@@ -30,8 +30,17 @@ Flatpak).
   inclusive com a senha à mostra (EP-CPS-68), e fica não depurável antes da primeira tecla.
 - **Windows: leitor fechado a outros programas da mesma conta.** Um programa comum não consegue
   mais ler nem alterar a memória do leitor e do renderizador, desviar suas threads, injetar DLL por
-  gancho global, nem achar a senha no relatório de erros. Não protege de administrador nem de
-  captura de teclado.
+  gancho global, nem achar a senha no relatório de erros. Não protege de administrador.
+- **Windows: senha coberta enquanto é digitada e vista** (R-70). Com o olho ligado, a janela sai das
+  capturas de tela. O leitor recebe as teclas da senha antes dos programas que registram o teclado e
+  não as repassa. O que o GTK libera durante o diálogo é zerado, inclusive a senha desenhada pelo
+  olho (R-67), e a senha que espera a impressão ou a apresentação fica cifrada. Reduz o risco, não o
+  elimina: os limites estão em `docs/seguranca.md`.
+- **Windows: aviso quando uma proteção não liga** (R-68), numa faixa da janela ou no próprio pedido de
+  senha, e no Relatar problema. O renderizador não abre o PDF se não conseguir fechar as próprias
+  threads.
+- **Windows: outra pessoa logada no mesmo computador** não consegue mais encerrar o leitor nem ver o
+  nome e a pasta do PDF aberto (R-66).
 - **Windows: aviso de DLL atrasada.** Ao montar o pacote, `scripts/windows/conferir-dlls.sh` lista as
   bibliotecas do instalador com versão mais nova no MSYS2. O instalador passa a levar o poppler
   26.12.0 e outras sete bibliotecas atualizadas.

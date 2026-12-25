@@ -676,3 +676,9 @@ tr: Пароль содержит символы, которые програм�
 
 pt: senha com caracteres não suportados
 tr: пароль с неподдерживаемыми символами
+
+pt: Parte da proteção contra outros programas não pôde ser ligada neste Windows. Evite abrir PDFs com senha e use Relatar problema para nos avisar.
+tr: В этой системе Windows не удалось включить часть защиты от других программ. Не открывайте PDF с паролем и сообщите нам через «Сообщить о проблеме».
+
+pt: Uma das proteções da senha não pôde ser ligada neste Windows.
+tr: В этой системе Windows не удалось включить одну из защит пароля.

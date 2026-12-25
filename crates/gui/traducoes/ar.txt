@@ -676,3 +676,9 @@ tr: تحتوي كلمة المرور على أحرف لا يستطيع القا�
 
 pt: senha com caracteres não suportados
 tr: كلمة مرور بأحرف غير مدعومة
+
+pt: Parte da proteção contra outros programas não pôde ser ligada neste Windows. Evite abrir PDFs com senha e use Relatar problema para nos avisar.
+tr: تعذّر تفعيل جزء من الحماية من البرامج الأخرى في نظام Windows هذا. تجنّب فتح ملفات PDF المحمية بكلمة مرور، واستخدم «الإبلاغ عن مشكلة» لإعلامنا.
+
+pt: Uma das proteções da senha não pôde ser ligada neste Windows.
+tr: تعذّر تفعيل إحدى وسائل حماية كلمة المرور في نظام Windows هذا.

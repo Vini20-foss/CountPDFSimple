@@ -24,6 +24,7 @@ use adw::prelude::*;
 use crate::idioma::{t, tf};
 use crate::impressao::{self, Bitmap, Sessao};
 use crate::preferencias::{self, Apresentacao};
+use crate::senha_guardada::SenhaGuardada;
 
 /// A barra de controles e o cursor somem depois disto sem mexer o mouse.
 const OCULTAR_APOS: Duration = Duration::from_millis(2500);
@@ -623,6 +624,7 @@ pub fn preparar(
         .build();
 
     // O arquivo só vai para uma das duas saídas; quem começar leva.
+    let senha = senha.map(SenhaGuardada::nova);
     let pacote = Rc::new(RefCell::new(Some((bin, arquivo, senha))));
     // Fechar sem começar solta o arquivo e zera a senha na hora, sem depender de quando o GTK destrói o
     // diálogo.
@@ -642,6 +644,7 @@ pub fn preparar(
             let Some((bin, arquivo, senha)) = pacote.borrow_mut().take() else {
                 return;
             };
+            let senha = senha.and_then(|s| s.abrir());
             let config = Apresentacao {
                 automatico: automatico.is_active(),
                 intervalo_s: limitar_intervalo(intervalo.value().round().clamp(1.0, 3600.0) as u32),

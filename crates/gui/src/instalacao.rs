@@ -178,6 +178,46 @@ pub fn conferir() -> Estado {
     Estado::NaoConferida
 }
 
+/// Proteções que não puderam ser ligadas neste Windows, só pelo nome (R-68). O programa instalado
+/// não tem console: sem isto, a falha não chegava a ninguém.
+static FALHAS: std::sync::Mutex<Vec<&'static str>> = std::sync::Mutex::new(Vec::new());
+
+pub fn anotar_falha(qual: &'static str) {
+    if let Ok(mut f) = FALHAS.lock()
+        && !f.contains(&qual)
+    {
+        f.push(qual);
+    }
+}
+
+fn texto_das_falhas(falhas: &[&str]) -> Option<String> {
+    (!falhas.is_empty()).then(|| format!("sem proteção de {}", falhas.join(", ")))
+}
+
+/// Linha da instalação no relato de problema: o estado e as proteções que faltaram.
+pub fn para_relato() -> String {
+    let estado = estado().para_relato();
+    match FALHAS.lock().ok().and_then(|f| texto_das_falhas(&f)) {
+        Some(f) => format!("{estado}; {f}"),
+        None => estado,
+    }
+}
+
+/// Avisos permanentes da janela: o da instalação e o das proteções que faltaram.
+pub fn avisos() -> Vec<&'static str> {
+    let faltou = FALHAS.lock().is_ok_and(|f| !f.is_empty());
+    estado()
+        .aviso()
+        .into_iter()
+        .chain(faltou.then(|| {
+            crate::idioma::t(
+                "Parte da proteção contra outros programas não pôde ser ligada neste Windows. \
+                 Evite abrir PDFs com senha e use Relatar problema para nos avisar.",
+            )
+        }))
+        .collect()
+}
+
 static ESTADO: std::sync::OnceLock<Estado> = std::sync::OnceLock::new();
 
 /// Guarda o resultado da conferência feita no `main` (uma vez por processo).
@@ -237,6 +277,15 @@ mod tests {
         ] {
             assert!(!deve_remover(v), "{v}");
         }
+    }
+
+    #[test]
+    fn protecao_que_falta_aparece_no_relato() {
+        assert_eq!(texto_das_falhas(&[]), None);
+        assert_eq!(
+            texto_das_falhas(&["carga de DLL", "teclado da senha"]).as_deref(),
+            Some("sem proteção de carga de DLL, teclado da senha")
+        );
     }
 
     #[test]

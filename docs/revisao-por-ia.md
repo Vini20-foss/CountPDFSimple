@@ -106,8 +106,14 @@ no Windows e no motor eSpeak). `crates/render/src/javascript.rs` proíbe `unsafe
     sistemas. Medido por `senha_nao_fica_na_memoria_do_renderizador` (no Linux exige root) e, na GUI,
     à mão no Linux (Wayland e X11).
 18. **Processos fechados à mesma conta (Windows):** `crates/confinamento/src/blindagem.rs` troca a
-    DACL de `cps.exe` e `cps-render.exe` e de cada thread, atual e futura (retorno TLS). Fora do
-    alcance: administrador, handle aberto antes do `main` e captura global de teclado.
+    DACL de `cps.exe` e `cps-render.exe` e de cada thread, atual e futura (retorno TLS). O acesso que
+    resta é da conta do usuário, pelo SID, nunca de um grupo como `IU`. Fora do alcance: administrador e
+    handle aberto antes do `main`. Falha na GUI vira faixa na janela; no renderizador, ele não serve.
+19. **Senha coberta no diálogo (Windows):** `crates/gui/src/guarda_senha.rs`. `Guarda::nova` vem antes do
+    campo e `Guarda::encerrar` depois de ler e apagar. Zera o que o GTK libera (mesmo `liberacao.rs` do
+    renderizador), tira a janela das capturas com o olho ligado e usa um gancho de teclado próprio, só
+    com a janela na frente e o foco no campo, reinstalado depois de cada tecla. O gancho não guarda
+    nem registra tecla: entrega ao campo e zera. `senha_guardada.rs` cifra a senha em espera.
 
 ## 5. Como foi verificado (e como reproduzir)
 
@@ -183,10 +189,11 @@ Ordem aproximada de importância.
     renderizador.
 13. **Traduções** sem revisão de falante nativo.
 14. **Senha em memória fora do nosso controle:** buffers Rust não travados com `mlock` (swap); no
-    Windows, outro programa da mesma conta ainda pode capturar o teclado enquanto a senha é digitada;
+    Windows, a proteção do teclado (invariante 19) é uma disputa de ordem entre ganchos, não uma
+    barreira, e não foi testada com métodos de entrada nem com teclado físico;
     com jemalloc em `LD_PRELOAD` sobram cópias no renderizador, causa não investigada; no Wayland, com
-    a senha à mostra, o GTK a envia ao compositor (`set_surrounding_text`). A janela
-    do Windows recebeu `sobrescrever_campo`, mas os restos nela não foram medidos.
+    a senha à mostra, o GTK a envia ao compositor (`set_surrounding_text`). Na janela do Windows, com o
+    olho ligado, a medição de texto e de glifos achou 0 restos em 6 rodadas.
 
 ## 7. Como trata dados sensíveis
 
@@ -231,6 +238,8 @@ completos saíram do repositório (ficam no histórico do Git); o significado es
 | `EP-CPS-67` | o campo de senha do GTK esvazia sem apagar os bytes (invariante 17) |
 | `EP-CPS-68` | senha à mostra vai ao compositor Wayland e fica nos buffers da conexão (invariante 17) |
 | `R-62`, `R-65` | cancelar a senha fechava outro documento; coordenada inválida na busca |
+| `R-66`, `R-68` | permissão dada a todos os logados no computador; proteção que falhava sem avisar (invariante 18) |
+| `R-67`, `R-70` | senha à mostra ficava na memória como glifos; cobertura da senha no diálogo (invariante 19) |
 | `R-29` | testes em Wayland real e com leitor de tela |
 | `R-35` | compatibilidade em kernels, distribuições e arquiteturas |
 | `R-36` | aviso de JavaScript ausente com poppler antigo (resolvido pelo detector próprio) |
