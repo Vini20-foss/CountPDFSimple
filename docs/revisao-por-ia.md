@@ -14,7 +14,7 @@ nos arquivos indicados.
 
 Leitor de PDF para Linux e Windows, em Rust (edition 2024), com interface GTK 4/libadwaita. O
 interpretador de PDF (poppler, C++) roda num processo separado e confinado. Licença
-GPL-3.0-or-later. Versão 0.1.0, sem lançamento oficial.
+GPL-3.0-or-later. Versão 0.1.1.
 
 **Objetivo do produto:** um leitor objetivo, confiável, acessível (9 idiomas, temas e ajuste
 de visão, leitura em voz alta) e com interface amigável. Segurança é um requisito de desenho,

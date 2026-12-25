@@ -228,7 +228,7 @@ O que **não** está resolvido, dito sem rodeios:
 | Windows: digitação em chinês, japonês e coreano | a proteção do teclado não foi testada com os métodos de entrada desses idiomas |
 | Windows: captura da tela | sair das capturas é um pedido ao Windows, que a Microsoft não apresenta como garantia; não impede uma foto do monitor |
 | Windows: copiar a senha à mostra | Ctrl+C com o olho ligado leva a senha à área de transferência, onde outros programas e o histórico do Windows a veem |
-| Windows: instante inicial | um programa que abra o processo nas primeiras frações de segundo, antes de a proteção entrar, mantém o acesso que conseguiu |
+| Windows: instante inicial | um programa que abra o processo nas primeiras frações de segundo, antes de a proteção entrar, mantém o acesso que conseguiu; o mesmo vale para cada thread nova, no instante entre ela nascer e receber a proteção |
 | Senhas fora do alfabeto latino | com poppler 26.05 ou mais novo (Windows, Flatpak, Arch) senhas com caracteres acima de U+00FF não são aceitas, por uma falha do poppler; com versões anteriores (Debian, Ubuntu) funcionam |
 | Restrições do dono (imprimir, copiar) | como em outros leitores livres, não são impostas; elas não são proteção real, porque o arquivo abre sem senha |
 

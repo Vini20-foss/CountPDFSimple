@@ -104,7 +104,7 @@ No Windows a bancada usa MSYS2 UCRT64; veja
 
 ## Estado do projeto
 
-Versão **0.1.0**, ainda sem lançamento oficial. O instalador do Windows ainda não tem assinatura
+Versão **0.1.1**. O instalador do Windows ainda não tem assinatura
 digital de código, e as revisões de segurança feitas até aqui foram internas. Os riscos abertos
 estão listados em [Segurança](docs/seguranca.md#4-limites-conhecidos).
 

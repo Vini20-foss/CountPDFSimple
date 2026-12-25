@@ -57,6 +57,6 @@ o GTK no Windows não expõe a interface a eles. Decisões e próximos passos es
 | contribuir com código | [Desenvolvimento](desenvolvimento/arquitetura.md) e o `CONTRIBUTING.md` na raiz |
 | consultar opções, arquivos e códigos | [Referência](referencia/linha-de-comando.md) |
 
-> **Estado:** versão 0.1.0, ainda sem lançamento oficial. Não trate PDFs de origem desconhecida
+> **Estado:** versão 0.1.1. Não trate PDFs de origem desconhecida
 > como rotina sem cautela: o isolamento limita o dano, mas a campanha contínua de fuzz com
 > AddressSanitizer ainda não existe (veja [Modelo de segurança](seguranca/modelo.md#limites-conhecidos)).

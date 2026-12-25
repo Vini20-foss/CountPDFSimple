@@ -73,6 +73,11 @@
   <content_rating type="oars-1.1"/>
 
   <releases>
+    <release version="0.1.1" date="2026-12-25" type="development">
+      <description>
+        <p>Windows: stronger protection while typing a PDF password, and a warning when a protection cannot be turned on. No change in behavior on Linux.</p>
+      </description>
+    </release>
     <release version="0.1.0" date="2026-12-20" type="development">
       <description>
         <p>First release: Windows installer and Linux packages (.deb, Arch, Flatpak), password-protected PDFs, built-in voice and Pix donation.</p>

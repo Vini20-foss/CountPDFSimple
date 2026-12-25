@@ -644,7 +644,18 @@ pub fn preparar(
             let Some((bin, arquivo, senha)) = pacote.borrow_mut().take() else {
                 return;
             };
-            let senha = senha.and_then(|s| s.abrir());
+            let senha = match senha.map(|s| s.abrir()) {
+                Some(None) => {
+                    let motivo = "o Windows não devolveu a senha guardada";
+                    status.set_text(&tf("Não foi possível apresentar: {}", &[&motivo]));
+                    if let Some(dialogo) = dialogo.upgrade() {
+                        dialogo.close();
+                    }
+                    return;
+                }
+                Some(aberta) => aberta,
+                None => None,
+            };
             let config = Apresentacao {
                 automatico: automatico.is_active(),
                 intervalo_s: limitar_intervalo(intervalo.value().round().clamp(1.0, 3600.0) as u32),

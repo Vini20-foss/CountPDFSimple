@@ -166,7 +166,7 @@ dependencies = [
 
 [[package]]
 name = "confinamento"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "libc",
  "windows-sys",
@@ -610,7 +610,7 @@ dependencies = [
 
 [[package]]
 name = "gui"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "async-channel",
  "confinamento",
@@ -863,7 +863,7 @@ dependencies = [
 
 [[package]]
 name = "protocolo"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "postcard",
  "proptest",
@@ -925,7 +925,7 @@ checksum = "d902046e6a28a1e4c3cab97258a0ce11e994903f01c2d97a9447a0b3df85f4f6"
 
 [[package]]
 name = "render"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "cairo-rs",
  "confinamento",
@@ -1100,7 +1100,7 @@ checksum = "adb6935a6f5c20170eeceb1a3835a49e12e19d792f6dd344ccc76a985ca5a6ca"
 
 [[package]]
 name = "telemetria"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "serde",
  "serde_json",
@@ -1192,7 +1192,7 @@ checksum = "009dbb7700f11c55ef83aebbe4c0e9cf1f1ac0844bd8d6f00dc38f302026e13a"
 
 [[package]]
 name = "transporte"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "libc",
  "windows-sys",
@@ -1225,7 +1225,7 @@ checksum = "03c2856837ef78f57382f06b2b8563a2f512f7185d732608fd9176cb3b8edf0e"
 
 [[package]]
 name = "voz"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "confinamento",
  "libc",

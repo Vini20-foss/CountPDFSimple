@@ -5,6 +5,44 @@ Todas as mudanças notáveis deste projeto são registradas aqui.
 O formato segue o [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/), e o projeto adota o
 [Versionamento Semântico](https://semver.org/lang/pt-BR/).
 
+## [0.1.1] — 2026-12-25
+
+Mais proteção para a senha no Windows. No Linux o comportamento é o mesmo da 0.1.0.
+
+### Adicionado
+
+- **Windows: senha coberta enquanto é digitada e vista** (R-70). Com o olho ligado, a janela sai das
+  capturas de tela. O leitor recebe as teclas da senha antes dos programas que registram o teclado e
+  não as repassa. O que o GTK libera durante o diálogo é zerado, inclusive a senha desenhada pelo
+  olho (R-67), e a senha que espera a impressão ou a apresentação fica cifrada. Reduz o risco, não o
+  elimina.
+- **Windows: aviso quando uma proteção não liga** (R-68), numa faixa da janela ou no próprio pedido de
+  senha, e no Relatar problema.
+
+### Corrigido
+
+- **Windows: outra pessoa logada no mesmo computador** não consegue mais encerrar o leitor nem ver o
+  nome e a pasta do PDF aberto (R-66).
+- **Windows:** o renderizador não abre o PDF se não conseguir proteger as próprias threads; antes
+  seguia sem avisar (R-68).
+
+### Alterado
+
+- `scripts/pesado.sh` foi refeito para funcionar em qualquer Linux com systemd: os limites saem do
+  computador de quem roda. `CPS_CPU`, `CPS_PROC_MEM_KB`, `CPS_NET` e os ajustes `CPS_IO_*` deixaram de
+  existir.
+
+### Segurança: o que continua em aberto
+
+- No Windows, a proteção do teclado disputa a vez com outros programas: um espião ativo durante a
+  digitação ainda pode pegar alguma tecla. Administrador, driver e teclado adulterado estão fora do
+  alcance.
+- No Windows, há um instante sem proteção quando o programa abre e quando cada thread nasce.
+- No Linux, com a senha à mostra no Wayland, o GTK envia o texto ao compositor.
+- O instalador do Windows não tem assinatura digital de código.
+
+A lista completa está em [Limites conhecidos](docs/seguranca.md#4-limites-conhecidos).
+
 ## [0.1.0] — 2026-12-20
 
 Primeira versão publicada: instalador do Windows e pacotes do Linux (`.deb`, `.tar.gz`, Arch,
@@ -30,17 +68,8 @@ Flatpak).
   inclusive com a senha à mostra (EP-CPS-68), e fica não depurável antes da primeira tecla.
 - **Windows: leitor fechado a outros programas da mesma conta.** Um programa comum não consegue
   mais ler nem alterar a memória do leitor e do renderizador, desviar suas threads, injetar DLL por
-  gancho global, nem achar a senha no relatório de erros. Não protege de administrador.
-- **Windows: senha coberta enquanto é digitada e vista** (R-70). Com o olho ligado, a janela sai das
-  capturas de tela. O leitor recebe as teclas da senha antes dos programas que registram o teclado e
-  não as repassa. O que o GTK libera durante o diálogo é zerado, inclusive a senha desenhada pelo
-  olho (R-67), e a senha que espera a impressão ou a apresentação fica cifrada. Reduz o risco, não o
-  elimina: os limites estão em `docs/seguranca.md`.
-- **Windows: aviso quando uma proteção não liga** (R-68), numa faixa da janela ou no próprio pedido de
-  senha, e no Relatar problema. O renderizador não abre o PDF se não conseguir fechar as próprias
-  threads.
-- **Windows: outra pessoa logada no mesmo computador** não consegue mais encerrar o leitor nem ver o
-  nome e a pasta do PDF aberto (R-66).
+  gancho global, nem achar a senha no relatório de erros. Não protege de administrador nem de
+  captura de teclado.
 - **Windows: aviso de DLL atrasada.** Ao montar o pacote, `scripts/windows/conferir-dlls.sh` lista as
   bibliotecas do instalador com versão mais nova no MSYS2. O instalador passa a levar o poppler
   26.12.0 e outras sete bibliotecas atualizadas.
@@ -283,4 +312,5 @@ Estado importado em 11/12/2026.
 - Instalação de usuário com `.desktop` e ícones PNG e SVG.
 
 [Não lançado]: https://github.com/Vini20-foss/CountPDFSimple/commits/main
-[0.1.0]: https://github.com/Vini20-foss/CountPDFSimple/commit/9797212
+[0.1.1]: https://github.com/Vini20-foss/CountPDFSimple/compare/v0.1.0...v0.1.1
+[0.1.0]: https://github.com/Vini20-foss/CountPDFSimple/releases/tag/v0.1.0
