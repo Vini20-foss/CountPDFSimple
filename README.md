@@ -74,7 +74,7 @@ leitores de tela; o **Ler em voz alta** cobre o texto do documento.
 |---|---|
 | Windows 11, 64 bits (o Windows 10 1809+ é aceito, mas não é mais testado) | instalador `CountPDFSimple-<versão>-instalador-x64.exe` |
 | Ubuntu 24.04+, Debian 13 | pacote `.deb` |
-| Arch Linux | `PKGBUILD` em `empacotamento/arch` |
+| Arch Linux | pacote `.pkg.tar.zst`, ou `PKGBUILD` em `empacotamento/arch` |
 | Qualquer distribuição | Flatpak ou binário `.tar.gz` |
 
 Os arquivos ficam na página **Releases**, sempre com o hash para conferir o download. O passo a
