@@ -5,7 +5,7 @@ Os requisitos completos e os sistemas testados estão em
 
 | Caminho | Para quem | Precisa de |
 |---|---|---|
-| [Instalador do Windows](#windows) | Windows 10 (1809 ou mais novo) e Windows 11, 64 bits | uma conta de administrador, uma vez |
+| [Instalador do Windows](#windows) | Windows 11, 64 bits (o Windows 10 1809 ou mais novo é aceito, mas não é mais testado) | uma conta de administrador, uma vez |
 | [Pacote `.deb`](#pacote-deb) | Ubuntu 24.04+, Debian 13 | `apt` |
 | [Arch Linux (PKGBUILD)](#arch-linux-pkgbuild) | Arch e derivados | `makepkg` (compila na sua máquina) |
 | [Flatpak](#flatpak) | qualquer distro com Flatpak | `flatpak` (arquivo `.flatpak` do Release; ainda não está no Flathub) |
@@ -32,7 +32,7 @@ corrompido ou arquivo trocado por alguém), o hash muda por completo. No PowerSh
 download:
 
 ```powershell
-(Get-FileHash .\CountPDFSimple-0.1.0-instalador-x64.exe -Algorithm SHA384).Hash.ToLower()
+(Get-FileHash .\CountPDFSimple-0.1.1-instalador-x64.exe -Algorithm SHA384).Hash.ToLower()
 Get-Content .\SHA384SUMS
 ```
 
@@ -47,7 +47,7 @@ PowerShell 7.4 ou mais novo (`pwsh`) e de um Windows com SHA-3 (Windows 11 24H2 
 ```powershell
 [Security.Cryptography.SHA3_512]::IsSupported    # tem de responder True
 [Convert]::ToHexString([Security.Cryptography.SHA3_512]::HashData(
-    [IO.File]::ReadAllBytes("$PWD\CountPDFSimple-0.1.0-instalador-x64.exe"))).ToLower()
+    [IO.File]::ReadAllBytes("$PWD\CountPDFSimple-0.1.1-instalador-x64.exe"))).ToLower()
 Get-Content .\SHA3-512SUMS
 ```
 
@@ -144,13 +144,13 @@ também traz uma atestação de proveniência (Sigstore), que prova que o arquiv
 workflow de release do projeto a partir de um commit específico:
 
 ```bash
-gh attestation verify countpdfsimple-0.1.0-linux-x86_64.tar.gz --repo Vini20-foss/CountPDFSimple
+gh attestation verify countpdfsimple-0.1.1-linux-x86_64.tar.gz --repo Vini20-foss/CountPDFSimple
 ```
 
 ## Pacote `.deb`
 
 ```bash
-sudo apt install ./countpdfsimple_0.1.0_amd64.deb      # arm64: countpdfsimple_0.1.0_arm64.deb
+sudo apt install ./countpdfsimple_0.1.1_amd64.deb      # arm64: countpdfsimple_0.1.1_arm64.deb
 ```
 
 O `apt` instala sozinho as dependências (GTK 4, libadwaita, poppler-glib) e, como recomendados, o
@@ -201,7 +201,7 @@ flatpak remote-add --user --if-not-exists flathub https://dl.flathub.org/repo/fl
 ```
 
 ```bash
-flatpak install --user ./countpdfsimple-0.1.0-x86_64.flatpak
+flatpak install --user ./countpdfsimple-0.1.1-x86_64.flatpak
 ```
 
 ```bash
@@ -220,8 +220,8 @@ atualizado sozinho: para a versão nova, baixe e instale o arquivo novo.
 ## Binário pronto (`.tar.gz`)
 
 ```bash
-tar xzf countpdfsimple-0.1.0-linux-x86_64.tar.gz
-cd countpdfsimple-0.1.0-linux-x86_64
+tar xzf countpdfsimple-0.1.1-linux-x86_64.tar.gz
+cd countpdfsimple-0.1.1-linux-x86_64
 ./install.sh --verificar          # confere se as bibliotecas do sistema estão presentes
 ```
 

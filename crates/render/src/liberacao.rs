@@ -3,12 +3,13 @@
 //! O poppler, a libstdc++ e a GLib liberam memória pelo `free` da UCRT, que cada DLL chama por um
 //! ponteiro na própria tabela de importação. Aqui esse ponteiro é trocado pelo nosso, que apaga o
 //! bloco e chama o verdadeiro. Não altera o poppler nem código executável (que a mitigação ACG
-//! proíbe): só ponteiros de dados, e só no renderizador confinado. Fora de um [`Zerando`], custa a
-//! leitura de uma variável por chamada.
+//! proíbe): só ponteiros de dados. Fora de um [`Zerando`], custa a leitura de uma variável por
+//! chamada. A janela inclui este arquivo por `#[path]`, para o que o GTK libera durante o diálogo da
+//! senha (R-67).
 
 use std::ffi::c_void;
 use std::sync::OnceLock;
-use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
+use std::sync::atomic::{AtomicUsize, Ordering};
 
 use windows_sys::Win32::Foundation::{FreeLibrary, HMODULE};
 use windows_sys::Win32::System::Diagnostics::Debug::{
@@ -33,13 +34,18 @@ unsafe extern "C" {
 
 /// Os verdadeiros, da UCRT. Preenchidos antes de qualquer tabela ser trocada.
 static REAIS: OnceLock<(Free, Realloc)> = OnceLock::new();
-static ZERANDO: AtomicBool = AtomicBool::new(false);
+/// Quantos [`Zerando`] existem.
+static ZERANDO: AtomicUsize = AtomicUsize::new(0);
+
+fn zerando() -> bool {
+    ZERANDO.load(Ordering::Relaxed) != 0
+}
 
 unsafe extern "C" fn liberar(bloco: *mut c_void) {
     let Some((free, _)) = REAIS.get() else {
         return;
     };
-    if !bloco.is_null() && ZERANDO.load(Ordering::Relaxed) {
+    if !bloco.is_null() && zerando() {
         // SAFETY: bloco vivo da UCRT, entregue para ser liberado; `_msize` é o tamanho útil dele.
         unsafe { bloco.cast::<u8>().write_bytes(0, _msize(bloco)) };
         // Sem isto o compilador poderia descartar a escrita num bloco que vai ser liberado.
@@ -55,7 +61,7 @@ unsafe extern "C" fn realocar(bloco: *mut c_void, tamanho: usize) -> *mut c_void
     let Some((_, realloc)) = REAIS.get() else {
         return std::ptr::null_mut();
     };
-    if bloco.is_null() || !ZERANDO.load(Ordering::Relaxed) {
+    if bloco.is_null() || !zerando() {
         // SAFETY: repassa os argumentos de quem chamou.
         return unsafe { realloc(bloco, tamanho) };
     }
@@ -216,20 +222,26 @@ impl Zerando {
         if !instalar() {
             return None;
         }
-        ZERANDO.store(true, Ordering::Relaxed);
+        ZERANDO.fetch_add(1, Ordering::Relaxed);
         Some(Zerando(()))
     }
 }
 
 impl Drop for Zerando {
     fn drop(&mut self) {
-        ZERANDO.store(false, Ordering::Relaxed);
+        ZERANDO.fetch_sub(1, Ordering::Relaxed);
     }
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    unsafe extern "C" {
+        fn g_malloc(tamanho: usize) -> *mut c_void;
+        fn g_realloc(bloco: *mut c_void, tamanho: usize) -> *mut c_void;
+        fn g_free(bloco: *mut c_void);
+    }
 
     /// O efeito (nenhuma cópia da senha) é medido de fora, em `tests/protocolo_windows.rs`. Aqui,
     /// que a troca pega as DLLs e que alocar, crescer, encolher e liberar continua certo.
@@ -238,19 +250,19 @@ mod tests {
         let zerando = Zerando::novo().expect("instalar nas DLLs");
         // SAFETY: memória da GLib usada dentro do tamanho pedido e liberada uma vez.
         unsafe {
-            let mut p = glib::ffi::g_malloc(32).cast::<u8>();
+            let mut p = g_malloc(32).cast::<u8>();
             for i in 0..32 {
                 *p.add(i) = i as u8;
             }
-            p = glib::ffi::g_realloc(p.cast(), 100_000).cast();
+            p = g_realloc(p.cast(), 100_000).cast();
             assert!((0..32).all(|i| *p.add(i) == i as u8), "ao crescer");
-            p = glib::ffi::g_realloc(p.cast(), 8).cast();
+            p = g_realloc(p.cast(), 8).cast();
             assert!((0..8).all(|i| *p.add(i) == i as u8), "ao encolher");
-            glib::ffi::g_free(p.cast());
-            glib::ffi::g_free(std::ptr::null_mut());
+            g_free(p.cast());
+            g_free(std::ptr::null_mut());
         }
         drop(zerando);
-        assert!(!ZERANDO.load(Ordering::Relaxed));
+        assert!(!super::zerando());
         assert!(Zerando::novo().is_some(), "a segunda vez reaproveita");
     }
 }

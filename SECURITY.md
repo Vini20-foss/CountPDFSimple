@@ -2,12 +2,12 @@
 
 ## Versões com suporte
 
-O projeto ainda não tem versão lançada. Correções de segurança vão para o branch `main`.
+Só a versão mais nova recebe correções de segurança.
 
 | Versão | Suporte |
 |---|---|
-| `main` | sim |
-| 0.1.0 (não lançada) | via `main` |
+| 0.1.1 | sim |
+| 0.1.0 | não; atualize para a 0.1.1 |
 
 ## Como relatar uma vulnerabilidade
 

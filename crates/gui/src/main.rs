@@ -15,15 +15,21 @@ mod cursor;
 mod dicas;
 mod doacao;
 mod falha;
+#[cfg(windows)]
+mod guarda_senha;
 mod idioma;
 mod impressao;
 mod instalacao;
 #[cfg(target_os = "linux")]
 #[path = "../../render/src/liberacao_linux.rs"]
 mod liberacao;
+#[cfg(windows)]
+#[path = "../../render/src/liberacao.rs"]
+mod liberacao;
 mod plataforma;
 mod preferencias;
 mod relato;
+mod senha_guardada;
 #[cfg(target_os = "linux")]
 mod ssip;
 mod tema;
@@ -1218,7 +1224,12 @@ impl Tela {
             plataforma::proteger_memoria();
             Cell::new(liberacao::Zerando::novo())
         };
+        #[cfg(windows)]
+        let guarda = guarda_senha::Guarda::nova();
         let entrada = campo_de_senha();
+        #[cfg(windows)]
+        dialogo.set_extra_child(Some(&guarda.ligar(&entrada)));
+        #[cfg(not(windows))]
         dialogo.set_extra_child(Some(&entrada));
         dialogo.add_response("cancelar", idioma::t("Cancelar"));
         let rotulo = match acao {
@@ -1235,10 +1246,14 @@ impl Tela {
         let pedido = self.abertura.get();
         *self.dialogo_senha.borrow_mut() = Some(dialogo.clone());
         dialogo.connect_response(None, move |_, resposta| {
+            #[cfg(windows)]
+            guarda.completar();
             let senha = senha_do_campo(&campo);
             sobrescrever_campo(&campo);
             #[cfg(target_os = "linux")]
             soltar_depois(zerando.take());
+            #[cfg(windows)]
+            guarda.encerrar();
             if tela.abertura.get() != pedido {
                 return;
             }
@@ -2404,7 +2419,12 @@ impl Tela {
             plataforma::proteger_memoria();
             Cell::new(liberacao::Zerando::novo())
         };
+        #[cfg(windows)]
+        let guarda = guarda_senha::Guarda::nova();
         let entrada = campo_de_senha();
+        #[cfg(windows)]
+        dialogo.set_extra_child(Some(&guarda.ligar(&entrada)));
+        #[cfg(not(windows))]
         dialogo.set_extra_child(Some(&entrada));
         dialogo.add_response("cancelar", idioma::t("Cancelar"));
         dialogo.add_response("abrir", idioma::t("Abrir"));
@@ -2417,10 +2437,14 @@ impl Tela {
         let pedido = self.abertura.get();
         *self.dialogo_senha.borrow_mut() = Some(dialogo.clone());
         dialogo.connect_response(None, move |_, resposta| {
+            #[cfg(windows)]
+            guarda.completar();
             let senha = senha_do_campo(&campo);
             sobrescrever_campo(&campo);
             #[cfg(target_os = "linux")]
             soltar_depois(zerando.take());
+            #[cfg(windows)]
+            guarda.encerrar();
             if tela.abertura.get() != pedido {
                 return;
             }
@@ -2863,8 +2887,9 @@ fn montar(app: &adw::Application, sombra: telemetria::Telemetria) -> Rc<Tela> {
 
     let corpo = adw::ToolbarView::new();
     corpo.add_top_bar(&cabecalho);
-    // Instalação alterável por outros programas: aviso permanente, sem botão para dispensar.
-    if let Some(texto) = instalacao::estado().aviso() {
+    // Instalação alterável por outros programas ou proteção que não ligou: aviso permanente, sem
+    // botão para dispensar.
+    for texto in instalacao::avisos() {
         let aviso_instalacao = adw::Banner::new(texto);
         aviso_instalacao.add_css_class("cps-aviso-instalacao");
         let css = gtk::CssProvider::new();
@@ -3623,7 +3648,7 @@ fn relatar(tela: &Rc<Tela>) {
         tema: format!("{tema_nome}, {modo}"),
         escala: tela.janela.surface().map(|s| s.scale()),
         confinamento: String::new(),
-        instalacao: instalacao::estado().para_relato(),
+        instalacao: instalacao::para_relato(),
         ultimo_erro: tela.ultimo_erro.borrow().clone(),
         eventos: telemetria::eventos_recentes(relato::MAX_EVENTOS),
         usuario: std::env::var("USERNAME")
@@ -3905,6 +3930,7 @@ fn main() {
     #[cfg(windows)]
     for falha in confinamento::blindagem::blindar_processo_atual() {
         eprintln!("cps: proteção indisponível neste Windows: {falha}");
+        instalacao::anotar_falha(falha);
     }
     #[cfg(windows)]
     instalacao::limpar_ambiente();

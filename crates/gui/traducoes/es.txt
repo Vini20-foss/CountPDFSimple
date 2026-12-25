@@ -676,3 +676,9 @@ tr: La contraseña tiene caracteres que el lector aún no puede usar (fuera del 
 
 pt: senha com caracteres não suportados
 tr: contraseña con caracteres no admitidos
+
+pt: Parte da proteção contra outros programas não pôde ser ligada neste Windows. Evite abrir PDFs com senha e use Relatar problema para nos avisar.
+tr: No se pudo activar parte de la protección contra otros programas en este Windows. Evite abrir archivos PDF con contraseña y use Informar de un problema para avisarnos.
+
+pt: Uma das proteções da senha não pôde ser ligada neste Windows.
+tr: No se pudo activar una de las protecciones de la contraseña en este Windows.

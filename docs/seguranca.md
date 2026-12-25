@@ -155,13 +155,23 @@ par de sockets sem nome; no Windows, um pipe anônimo herdado só pelo renderiza
   bloco de memória que ele libera é zerado na hora, e a pilha é limpa no fim. O poppler não é
   alterado;
 - o campo de senha do GTK esvazia o texto sem apagar os bytes. O leitor o sobrescreve inteiro antes de
-  fechar o diálogo; no Linux, também zera o que o GTK libera enquanto o diálogo existe;
+  fechar o diálogo, e também zera o que o GTK libera enquanto o diálogo existe, inclusive com a senha
+  à mostra pelo olho;
 - senha errada derruba o renderizador e a próxima tentativa sobe um novo, limpo; depois de cinco
   erros o leitor desiste;
 - no Linux, antes de o diálogo aparecer, a interface se marca como não depurável: outros programas do
   usuário deixam de poder ler a memória dela (e o sistema não grava `core dump` dela);
 - no Windows, a janela e o renderizador ficam fechados aos outros programas da mesma conta desde o
-  início: eles não leem nem alteram a memória, não injetam código e não controlam as threads;
+  início: eles não leem nem alteram a memória, não injetam código e não controlam as threads. Outra
+  pessoa logada no mesmo computador não consegue nem encerrar o leitor;
+- no Windows, enquanto o olho mostra a senha, a janela não aparece em captura, gravação nem
+  compartilhamento de tela;
+- no Windows, com o cursor no campo da senha, o leitor recebe a tecla antes dos programas que registram
+  o teclado e não a repassa. Fora do campo, tudo segue normal, e a proteção não é ligada com as Teclas
+  de Aderência ou de Filtro, que precisam ver cada tecla;
+- no Windows, a senha que espera a impressão ou a apresentação fica cifrada na memória, com uma chave
+  do próprio Windows, e só é aberta no instante do uso;
+- se uma dessas proteções não puder ser ligada, o leitor avisa na janela;
 - a conversão da senha para o formato dos PDFs antigos (Latin-1) é preparada **antes** do
   confinamento (Linux) ou logo antes de abrir (Windows), sem abrir exceções nas trancas;
 - a partir do poppler 26.05, uma senha que não pode ser convertida derruba o poppler; o leitor
@@ -212,10 +222,13 @@ O que **não** está resolvido, dito sem rodeios:
 | Ainda não abre links nem sumário | recursos futuros; links serão classificados antes de qualquer ação |
 | Senha à mostra (ícone de olho) no Linux | no Wayland, o GTK envia o texto visível ao compositor, para o teclado virtual ou método de entrada; a memória desses programas está fora do alcance do leitor |
 | Linux com outro alocador de memória (`LD_PRELOAD`) | o leitor funciona, mas a limpeza pode não ser completa: com o jemalloc, sobraram cópias de uma senha longa no renderizador |
-| Senha durante a impressão | fica na memória da janela enquanto a pré-visualização ou a impressão estiver aberta, para religar o renderizador se ele cair; some ao fechar |
+| Senha durante a impressão | fica na memória da janela (cifrada no Windows) enquanto a pré-visualização ou a impressão estiver aberta, para religar o renderizador se ele cair; some ao fechar |
 | Senha e memória de troca (swap) | as cópias do leitor são apagadas depois do uso, mas não são travadas na RAM; o sistema pode ter levado alguma ao swap antes disso |
-| Windows: captura do teclado | outro programa da mesma conta não lê a memória do leitor, mas ainda pode registrar as teclas digitadas em qualquer janela, inclusive a senha; um administrador pode tudo |
-| Windows: instante inicial | um programa que abra o processo nas primeiras frações de segundo, antes de a proteção entrar, mantém o acesso que conseguiu |
+| Windows: captura do teclado | a proteção vale só no campo da senha e não segura administrador, driver nem teclado adulterado; um programa que dispute a vez com o leitor durante a digitação ainda pode pegar alguma tecla |
+| Windows: digitação em chinês, japonês e coreano | a proteção do teclado não foi testada com os métodos de entrada desses idiomas |
+| Windows: captura da tela | sair das capturas é um pedido ao Windows, que a Microsoft não apresenta como garantia; não impede uma foto do monitor |
+| Windows: copiar a senha à mostra | Ctrl+C com o olho ligado leva a senha à área de transferência, onde outros programas e o histórico do Windows a veem |
+| Windows: instante inicial | um programa que abra o processo nas primeiras frações de segundo, antes de a proteção entrar, mantém o acesso que conseguiu; o mesmo vale para cada thread nova, no instante entre ela nascer e receber a proteção |
 | Senhas fora do alfabeto latino | com poppler 26.05 ou mais novo (Windows, Flatpak, Arch) senhas com caracteres acima de U+00FF não são aceitas, por uma falha do poppler; com versões anteriores (Debian, Ubuntu) funcionam |
 | Restrições do dono (imprimir, copiar) | como em outros leitores livres, não são impostas; elas não são proteção real, porque o arquivo abre sem senha |
 

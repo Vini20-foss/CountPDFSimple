@@ -676,3 +676,9 @@ tr: पासवर्ड में ऐसे अक्षर हैं जि�
 
 pt: senha com caracteres não suportados
 tr: असमर्थित अक्षरों वाला पासवर्ड
+
+pt: Parte da proteção contra outros programas não pôde ser ligada neste Windows. Evite abrir PDFs com senha e use Relatar problema para nos avisar.
+tr: इस Windows में दूसरे प्रोग्रामों से सुरक्षा का एक हिस्सा चालू नहीं हो सका। पासवर्ड वाली PDF खोलने से बचें और हमें बताने के लिए समस्या बताएँ का उपयोग करें।
+
+pt: Uma das proteções da senha não pôde ser ligada neste Windows.
+tr: इस Windows में पासवर्ड की एक सुरक्षा चालू नहीं हो सकी।

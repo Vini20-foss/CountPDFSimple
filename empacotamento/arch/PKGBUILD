@@ -14,8 +14,8 @@
 #   "$pkgname::git+file:///caminho/do/repo#commit=<sha>"   (scripts/pacote/testar-arch.sh faz isso)
 
 pkgname=countpdfsimple
-pkgver=0.1.0
-pkgrel=2
+pkgver=0.1.1
+pkgrel=1
 pkgdesc='Leitor de PDF com renderizador isolado (poppler confinado por Landlock e seccomp)'
 arch=('x86_64' 'aarch64')
 url='https://github.com/Vini20-foss/CountPDFSimple'
