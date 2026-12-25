@@ -448,8 +448,9 @@ jobs:
       - name: Gerar o instalador
         shell: powershell
         run: |
-          choco install innosetup --version=6.7.3 --yes --no-progress --allow-downgrade
-          if ($LASTEXITCODE -ne 0) { throw "choco: $LASTEXITCODE" }
+          # O winget confere o SHA-256 do instalador do Inno Setup. Mesmo comando do manual.
+          winget install --id JRSoftware.InnoSetup --exact --version 6.7.3 --scope user --source winget --silent --disable-interactivity --accept-package-agreements --accept-source-agreements
+          if ($LASTEXITCODE -ne 0) { throw "winget: $LASTEXITCODE" }
           scripts\windows\gerar-instalador.ps1 -SemMontar -Msys2 '${{ steps.msys2.outputs.msys2-location }}'
 
       - name: Instalar, abrir e desinstalar
