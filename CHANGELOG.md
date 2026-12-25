@@ -46,7 +46,7 @@ Mais proteção para a senha no Windows. No Linux o comportamento é o mesmo da 
 
 A lista completa está em [Limites conhecidos](docs/seguranca.md#4-limites-conhecidos).
 
-## [0.1.0] — 2026-12-20
+## 0.1.0 — 2026-12-20
 
 Primeira versão publicada: instalador do Windows e pacotes do Linux (`.deb`, `.tar.gz`, Arch,
 Flatpak).
@@ -315,5 +315,4 @@ Estado importado em 11/12/2026.
 - Instalação de usuário com `.desktop` e ícones PNG e SVG.
 
 [Não lançado]: https://github.com/Vini20-foss/CountPDFSimple/commits/main
-[0.1.1]: https://github.com/Vini20-foss/CountPDFSimple/compare/v0.1.0...v0.1.1
-[0.1.0]: https://github.com/Vini20-foss/CountPDFSimple/releases/tag/v0.1.0
+[0.1.1]: https://github.com/Vini20-foss/CountPDFSimple/releases/tag/v0.1.1
