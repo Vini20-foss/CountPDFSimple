@@ -380,6 +380,7 @@ mod testes {
     use super::*;
     use std::io::BufRead;
     use std::os::unix::net::UnixListener;
+    use std::sync::atomic::{AtomicU32, Ordering};
 
     #[test]
     fn endereco_so_aceita_socket_unix_absoluto() {
@@ -441,10 +442,13 @@ mod testes {
     fn servidor(
         roteiro: Vec<(&'static str, &'static str)>,
     ) -> (UnixStream, std::thread::JoinHandle<Vec<String>>) {
+        // Um número por chamada: o servidor anterior do mesmo teste ainda pode estar apagando a
+        // pasta dele quando o seguinte cria a sua.
+        static CHAMADA: AtomicU32 = AtomicU32::new(0);
         let pasta = std::env::temp_dir().join(format!(
-            "cps-ssip-{}-{:?}",
+            "cps-ssip-{}-{}",
             std::process::id(),
-            std::thread::current().id()
+            CHAMADA.fetch_add(1, Ordering::Relaxed)
         ));
         let _ = std::fs::remove_dir_all(&pasta);
         std::fs::create_dir_all(&pasta).unwrap();
