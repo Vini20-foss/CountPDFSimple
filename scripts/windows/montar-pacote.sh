@@ -14,7 +14,7 @@
 # variável de ambiente nenhuma: o cps.exe apaga as que mudariam isso (contracts C-07).
 #
 # Ao fim confere, sem executar nada, que toda DLL importada por todo .exe/.dll da pasta está em
-# bin/ ou no System32. Uma DLL faltando faria o Windows abrir uma caixa de erro na tela do
+# bin/ ou no System32 (menos o vulkan-1.dll, que só vale em bin/). Uma DLL faltando faria o Windows abrir uma caixa de erro na tela do
 # usuário (error_patterns EP-CPS-37).
 #
 # Uso (bash do MSYS2 UCRT64): scripts/windows/montar-pacote.sh [--sem-compilar]
@@ -78,7 +78,28 @@ copiar_dependencias() {
     done < <(find "$destino" -type f \( -iname '*.exe' -o -iname '*.dll' \) -print0)
     echo "$novas"
 }
-while [ "$(copiar_dependencias)" -gt 0 ]; do :; done
+importacoes() { objdump -p "$1" | sed -n 's/^\s*DLL Name: //p' | tr -d '\r'; }
+# O `ldd` procura no System32 antes do MSYS2. Se o Windows de quem compila tem uma DLL de mesmo nome
+# (o vulkan-1.dll, que vem com o driver de vídeo), ela não aparece acima e faltaria no pacote. O GTK
+# não abre sem ela, e nem todo Windows a tem. Um pacote do MSYS2 pode pôr `lib` na frente do nome.
+copiar_encobertas() {
+    local novas=0 f dll origem
+    while IFS= read -r -d '' f; do
+        while IFS= read -r dll; do
+            [ -n "$dll" ] && [ ! -e "$destino/bin/$dll" ] || continue
+            origem="$pre/bin/$dll"
+            [ -e "$origem" ] || origem="$pre/bin/lib$dll"
+            [ -e "$origem" ] || continue
+            install -m644 "$origem" "$destino/bin/$dll"
+            # O `pacman -Qqo` das licenças não acharia o dono pelo nome trocado.
+            pacman -Qqo "$origem" >> "$saida/encobertas.txt"
+            novas=$((novas + 1))
+        done < <(importacoes "$f")
+    done < <(find "$destino" -type f \( -iname '*.exe' -o -iname '*.dll' \) -print0)
+    echo "$novas"
+}
+: > "$saida/encobertas.txt"
+while [ "$(copiar_dependencias)" -gt 0 ] || [ "$(copiar_encobertas)" -gt 0 ]; do :; done
 
 # --- dados do GTK, do GLib e do poppler ------------------------------------------------------
 mkdir -p "$destino/share/glib-2.0/schemas"
@@ -115,9 +136,11 @@ done
 # --- licenças: a do projeto e a de cada pacote do MSYS2 que entrou ---------------------------
 mkdir -p "$destino/share/licenses"
 install -m644 LICENSE "$destino/share/licenses/CountPDFSimple.txt"
-pacotes="$( (find "$destino/bin" -iname '*.dll'; find "$destino/lib" -iname '*.dll') |
-    while read -r f; do pacman -Qqo "$pre/${f#"$destino"/}" 2>/dev/null || true; done |
-    sort -u)"
+pacotes="$( (cat "$saida/encobertas.txt"; find "$destino/bin" -iname '*.dll'; find "$destino/lib" -iname '*.dll') |
+    while read -r f; do
+        case "$f" in "$destino"/*) pacman -Qqo "$pre/${f#"$destino"/}" 2>/dev/null || true ;; *) echo "$f" ;; esac
+    done | sort -u)"
+rm -f "$saida/encobertas.txt"
 for p in $pacotes; do
     nome="${p#"${MINGW_PACKAGE_PREFIX:-mingw-w64-ucrt-x86_64}"-}"
     if [ -d "$pre/share/licenses/$nome" ]; then
@@ -136,10 +159,16 @@ while IFS= read -r -d '' f; do
         minusc="${dll,,}"
         case "$minusc" in api-ms-win-* | ext-ms-*) continue ;; esac
         if [ -n "$(find "$destino/bin" -maxdepth 1 -iname "$dll" -print -quit)" ]; then continue; fi
+        # Vem do driver de vídeo, não do Windows: a que existe aqui não prova nada.
+        if [ "$minusc" = vulkan-1.dll ]; then
+            echo "FALTA: ${f#"$destino"/} importa $dll, que o Windows não garante" >&2
+            faltando=1
+            continue
+        fi
         if [ -n "$(find "$sistema" -maxdepth 1 -iname "$dll" -print -quit)" ]; then continue; fi
         echo "FALTA: ${f#"$destino"/} importa $dll" >&2
         faltando=1
-    done < <(objdump -p "$f" | sed -n 's/^\s*DLL Name: //p' | tr -d '\r')
+    done < <(importacoes "$f")
 done < <(find "$destino" -type f \( -iname '*.exe' -o -iname '*.dll' \) -print0)
 [ "$faltando" -eq 0 ] || { echo "pacote incompleto" >&2; exit 1; }
 

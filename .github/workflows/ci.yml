@@ -393,6 +393,15 @@ jobs:
         if: ${{ !cancelled() }}
         run: cargo test --locked --no-fail-fast -p render -p gui
 
+      # O pacote do instalador, com todas as DLLs que os executáveis importam (o script confere).
+      - name: Montar a pasta do instalador
+        if: ${{ !cancelled() }}
+        run: |
+          scripts/windows/montar-pacote.sh
+          test -f target/pacote/CountPDFSimple/bin/vulkan-1.dll
+          grep -x 'mingw-w64-ucrt-x86_64-vulkan-loader' target/pacote/CountPDFSimple/share/licenses/PACOTES-MSYS2.txt
+          test -d target/pacote/CountPDFSimple/share/licenses/vulkan-loader
+
       - name: Interface no Windows real (capturas para revisão)
         if: ${{ !cancelled() }}
         run: |
