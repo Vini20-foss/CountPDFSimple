@@ -33,8 +33,27 @@ O workflow `release.yml` roda quando uma tag `vX.Y.Z` é enviada (a versão tem 
 `Cargo.toml`). Ele compila no Ubuntu 24.04 nativo, em x86_64 e aarch64, roda **todos** os testes,
 inclusive sondas e comparação confinado x livre, e chama `scripts/empacotar.sh`, que gera o
 tarball realocável com `install.sh` e `MANIFESTO` e o `.deb` com dependências tiradas do
-`dpkg-shlibdeps`. Depois junta tudo, gera o `SHA256SUMS` e cria o release como **rascunho**.
-Ninguém publica sem revisar. Só o job `publicar` tem permissão de escrita, e nenhum segredo é usado.
+`dpkg-shlibdeps`. No fim, `scripts/release/completar.py` entrega os pacotes:
+
+- **o release da tag já existe** (publicado ou rascunho, criado à mão): anexa só os arquivos que
+  faltam, como os de ARM, e acrescenta as linhas deles em `SHA256SUMS`, `SHA384SUMS` e
+  `SHA3-512SUMS`. Notas e pacotes já anexados não mudam;
+- **não existe release**: cria um **rascunho** com todos os pacotes do Linux.
+
+O workflow nunca publica. Só o job `publicar` tem permissão de escrita, e nenhum segredo é usado.
+
+Para publicar à mão:
+
+1. confira que o `main` já tem a versão nova no `Cargo.toml` e no metainfo; a tag tem de apontar para
+   esse commit, senão o workflow para no começo;
+2. crie o release pela página do GitHub, com as notas, o instalador do Windows e os `SHA*SUMS`, e
+   publique. Os pacotes ARM entram quando o workflow termina, minutos depois;
+3. se o workflow já criou um rascunho para a tag, edite e publique esse rascunho em vez de criar outro.
+
+Se o job `publicar` falhar no meio, rode-o de novo: ele só faz o que falta. Um hash publicado que não
+bate com o arquivo anexado deixa o job vermelho e não é corrigido sozinho. Para ver o que seria feito
+sem alterar nada, use `completar.py --ensaio`.
+
 A atestação de proveniência (Sigstore) só roda em repositório público.
 
 O CI comum também roda `scripts/empacotar.sh` em cada job Linux e guarda os pacotes como
