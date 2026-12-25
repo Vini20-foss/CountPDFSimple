@@ -14,8 +14,8 @@
 # variável de ambiente nenhuma: o cps.exe apaga as que mudariam isso (contracts C-07).
 #
 # Ao fim confere, sem executar nada, que toda DLL importada por todo .exe/.dll da pasta está em
-# bin/ ou no System32. Uma DLL faltando faria o Windows abrir uma caixa de erro na tela do
-# usuário (error_patterns EP-CPS-37).
+# bin/ ou na lista das que vêm em todo Windows. Uma DLL faltando faria o Windows abrir uma caixa de
+# erro na tela do usuário (error_patterns EP-CPS-37 e EP-CPS-74).
 #
 # Uso (bash do MSYS2 UCRT64): scripts/windows/montar-pacote.sh [--sem-compilar]
 set -euo pipefail
@@ -65,16 +65,39 @@ for m in "${modulos[@]}"; do
 done
 
 # --- DLLs: fecho das importações, só do prefixo do MSYS2 ------------------------------------
+# As que vêm em todo Windows 10 (1809) ou mais novo. Lista fixa, e não o System32 de quem compila:
+# lá também há DLLs de drivers. A vulkan-1.dll, que o GTK exige para abrir, vem com o driver de vídeo
+# e ficou fora do instalador por isso. Só entra aqui o que for do próprio Windows.
+do_windows=" advapi32.dll bcrypt.dll bcryptprimitives.dll cfgmgr32.dll combase.dll comctl32.dll comdlg32.dll
+ crypt32.dll d3d11.dll d3d12.dll dcomp.dll dnsapi.dll dwmapi.dll dwrite.dll dxgi.dll gdi32.dll
+ gdiplus.dll hid.dll imm32.dll iphlpapi.dll kernel32.dll msimg32.dll mswsock.dll ntdll.dll ole32.dll
+ opengl32.dll rpcrt4.dll secur32.dll setupapi.dll shcore.dll shell32.dll shlwapi.dll user32.dll
+ userenv.dll usp10.dll winmm.dll winspool.drv wldap32.dll ws2_32.dll "
+do_windows="${do_windows//$'\n'/ }"
+vem_no_windows() {
+    case "$1" in api-ms-win-* | ext-ms-*) return 0 ;; esac
+    [[ "$do_windows" == *" $1 "* ]]
+}
+importadas() { objdump -p "$1" | sed -n 's/^\s*DLL Name: //p' | tr -d '\r' | tr '[:upper:]' '[:lower:]'; }
+
+# Nome em minúsculas -> arquivo: o Windows não diferencia maiúsculas.
+declare -A do_msys2
+for dll in "$pre"/bin/*.dll; do
+    nome="${dll##*/}"
+    do_msys2["${nome,,}"]="$dll"
+done
 copiar_dependencias() {
-    local novas=0 f dll
+    local novas=0 f dll origem
     while IFS= read -r -d '' f; do
         while IFS= read -r dll; do
-            [ -n "$dll" ] || continue
-            if [ ! -e "$destino/bin/$(basename "$dll")" ]; then
-                install -m644 "$dll" "$destino/bin/"
+            if vem_no_windows "$dll"; then continue; fi
+            origem="${do_msys2[$dll]:-}"
+            [ -n "$origem" ] || continue # a conferência do fim acusa
+            if [ ! -e "$destino/bin/${origem##*/}" ]; then
+                install -m644 "$origem" "$destino/bin/"
                 novas=$((novas + 1))
             fi
-        done < <(ldd "$f" | awk '{print $3}' | grep -i "^$pre/bin/" || true)
+        done < <(importadas "$f")
     done < <(find "$destino" -type f \( -iname '*.exe' -o -iname '*.dll' \) -print0)
     echo "$novas"
 }
@@ -129,17 +152,14 @@ printf '%s\n' $pacotes > "$destino/share/licenses/PACOTES-MSYS2.txt"
 bash "$raiz/scripts/windows/conferir-dlls.sh" "$destino/share/licenses/PACOTES-MSYS2.txt" || true
 
 # --- conferência estática das importações ---------------------------------------------------
-sistema="/c/Windows/System32"
 faltando=0
 while IFS= read -r -d '' f; do
     while IFS= read -r dll; do
-        minusc="${dll,,}"
-        case "$minusc" in api-ms-win-* | ext-ms-*) continue ;; esac
+        if vem_no_windows "$dll"; then continue; fi
         if [ -n "$(find "$destino/bin" -maxdepth 1 -iname "$dll" -print -quit)" ]; then continue; fi
-        if [ -n "$(find "$sistema" -maxdepth 1 -iname "$dll" -print -quit)" ]; then continue; fi
         echo "FALTA: ${f#"$destino"/} importa $dll" >&2
         faltando=1
-    done < <(objdump -p "$f" | sed -n 's/^\s*DLL Name: //p' | tr -d '\r')
+    done < <(importadas "$f")
 done < <(find "$destino" -type f \( -iname '*.exe' -o -iname '*.dll' \) -print0)
 [ "$faltando" -eq 0 ] || { echo "pacote incompleto" >&2; exit 1; }
 

@@ -186,7 +186,8 @@ powershell -ExecutionPolicy Bypass -File scripts\windows\gerar-instalador.ps1
 1. `scripts/windows/montar-pacote.sh` compila em release e monta
    `target\pacote\CountPDFSimple` (prefixo `bin/lib/share/etc`), só com as DLLs que os
    executáveis importam. Antes de qualquer execução, confere com `objdump -p` que toda DLL
-   importada está em `bin\` ou no System32: uma DLL faltando faria o Windows abrir uma caixa de
+   importada está em `bin\` ou na lista fixa das que vêm em todo Windows, e não no System32 desta
+   máquina, que também tem DLLs de drivers: uma DLL faltando faria o Windows abrir uma caixa de
    erro na tela de quem instalou. Grava `target\pacote\arquivos.sha384`. Também avisa, sem parar,
    se alguma DLL do pacote tem versão mais nova no MSYS2 (`scripts/windows/conferir-dlls.sh`): os
    scanners de dependências só veem os crates. Com aviso, rode `pacman -Syu` e gere de novo.

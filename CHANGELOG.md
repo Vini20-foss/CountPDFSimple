@@ -21,6 +21,9 @@ Mais proteção para a senha no Windows. No Linux o comportamento é o mesmo da 
 
 ### Corrigido
 
+- **Windows: o leitor não abria em computadores sem `vulkan-1.dll`.** O GTK precisa dela, e ela vinha só
+  com o driver de vídeo. Agora o instalador a leva, e o empacotador recusa qualquer DLL que não esteja no
+  pacote nem em todo Windows.
 - **Windows: outra pessoa logada no mesmo computador** não consegue mais encerrar o leitor nem ver o
   nome e a pasta do PDF aberto (R-66).
 - **Windows:** o renderizador não abre o PDF se não conseguir proteger as próprias threads; antes
