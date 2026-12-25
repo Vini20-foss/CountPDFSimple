@@ -71,9 +71,19 @@ $copia = Join-Path $env:SystemDrive 'cps-sem-vulkan'
 Copy-Item -LiteralPath $Pacote -Destination $copia -Recurse
 Remove-Item -LiteralPath (Join-Path $copia 'bin\vulkan-1.dll')
 [Cps.Win]::SetErrorMode(0x8003) | Out-Null # sem caixa de erro: o código de saída basta
-$p = Start-Process -FilePath (Join-Path $copia 'bin\cps.exe') -PassThru
-$null = $p.Handle
-if (-not $p.WaitForExit(30000)) { Stop-Leitor; throw 'abriu sem a vulkan-1.dll: o teste não prova nada' }
+# Sem ShellExecute, o processo herda o modo de erro; e o PATH só tem o Windows.
+$inicio = New-Object Diagnostics.ProcessStartInfo (Join-Path $copia 'bin\cps.exe')
+$inicio.UseShellExecute = $false
+$inicio.EnvironmentVariables['PATH'] = "$sistema;$env:SystemRoot"
+$p = [Diagnostics.Process]::Start($inicio)
+if (-not $p.WaitForExit(30000)) {
+    Save-Captura '0-sem-vulkan.png'
+    $p.Refresh()
+    Write-Output "   janela: '$($p.MainWindowTitle)'"
+    $p.Modules | Where-Object { $_.ModuleName -match 'vulkan|gtk' } | ForEach-Object { Write-Output "   $($_.FileName)" }
+    Stop-Leitor
+    throw 'continuou no ar sem a vulkan-1.dll: o teste não prova nada'
+}
 if ($p.ExitCode -ne -1073741515) { throw ('saiu com 0x{0:X8}, e não 0xC0000135' -f $p.ExitCode) }
 Write-Output '   ok: 0xC0000135 (DLL não encontrada)'
 [Cps.Win]::SetErrorMode(0) | Out-Null
