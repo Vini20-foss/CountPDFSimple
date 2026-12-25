@@ -5,7 +5,8 @@
 #
 # Roda DENTRO de um container archlinux:latest, como root, com o repositório montado:
 #   docker run --rm -v "$PWD:/src:ro" archlinux:latest /src/scripts/pacote/testar-arch.sh /src
-# Compila o commit atual (HEAD) do repositório indicado, não a tag publicada.
+# Compila o commit atual (HEAD) do repositório indicado. Com FONTE=tag, usa o PKGBUILD como está,
+# que baixa a tag do GitHub: é o que o `makepkg -si` do manual faz.
 set -euo pipefail
 
 repo="$(realpath "${1:?uso: testar-arch.sh /caminho/do/repo}")"
@@ -21,9 +22,15 @@ printf '%s\n' 'builder ALL=(ALL) NOPASSWD: ALL' \
 obra=/home/builder/obra
 rm -rf "$obra" && mkdir -p "$obra"
 original="$repo/empacotamento/arch/PKGBUILD"
-sed "s|\"\$pkgname::git+\$url.git#tag=v\$pkgver\"|\"\$pkgname::git+file://$repo#commit=$commit\"|" \
-    "$original" >"$obra/PKGBUILD"
-grep -q "git+file://$repo#commit=$commit" "$obra/PKGBUILD" || { echo "fonte não trocada" >&2; exit 1; }
+if [ "${FONTE:-commit}" = tag ]; then
+    cp "$original" "$obra/PKGBUILD"
+    fonte_usada="tag da versão, do GitHub"
+else
+    sed "s|\"\$pkgname::git+\$url.git#tag=v\$pkgver\"|\"\$pkgname::git+file://$repo#commit=$commit\"|" \
+        "$original" >"$obra/PKGBUILD"
+    grep -q "git+file://$repo#commit=$commit" "$obra/PKGBUILD" || { echo "fonte não trocada" >&2; exit 1; }
+    fonte_usada="commit $commit"
+fi
 chown -R builder: "$obra"
 
 echo "== .SRCINFO"
@@ -36,7 +43,7 @@ else
     exit 1
 fi
 
-echo "== makepkg (commit $commit)"
+echo "== makepkg ($fonte_usada)"
 su builder -c "cd '$obra' && makepkg -s --noconfirm"
 # O makepkg do Arch também gera countpdfsimple-debug-*; o pacote é o que começa pela versão.
 pacote="$(ls "$obra"/countpdfsimple-[0-9]*.pkg.tar.zst)"
