@@ -180,6 +180,11 @@ mod tests {
         fn free_aligned_sized(bloco: *mut c_void, alinhamento: usize, tamanho: usize);
     }
 
+    /// O que passa do múltiplo de 1024 nos blocos medidos. Ao juntar um bloco livre com o vizinho, a
+    /// glibc grava o tamanho nos últimos 8 bytes utilizáveis, e um tamanho com `0x41` pareceria resto
+    /// do conteúdo. Com 16, a glibc reserva 8 bytes além do pedido, e o tamanho fica fora da leitura.
+    const SOBRA: usize = 16;
+
     /// Quantos bytes de [`cheio`] sobraram num bloco já liberado. Lê a própria memória pelo kernel
     /// (`process_vm_readv`): ler por ponteiro um bloco liberado seria comportamento indefinido.
     /// Os 16 primeiros bytes ficam de fora: a glibc põe ali, sozinha, os ponteiros da lista de livres.
@@ -222,7 +227,7 @@ mod tests {
 
     #[test]
     fn zera_ao_liberar_e_a_alocacao_continua_certa() {
-        const N: usize = 7 * 1024 + 8;
+        const N: usize = 7 * 1024 + SOBRA;
         let _vez = REVEZAMENTO.lock().unwrap_or_else(|e| e.into_inner());
         // Sem zerar, o conteúdo fica no bloco livre: prova que `restos` enxerga.
         let p = cheio(N);
@@ -289,7 +294,7 @@ mod tests {
     /// `protocolo` não tem `unsafe`, e só por ele se vê um bloco já liberado.
     #[test]
     fn a_senha_se_apaga_ao_sair_de_escopo() {
-        const N: usize = 5 * 1024 + 8;
+        const N: usize = 5 * 1024 + SOBRA;
         let _vez = REVEZAMENTO.lock().unwrap_or_else(|e| e.into_inner());
         assert!(!zerando());
         let texto = "A".repeat(N);
