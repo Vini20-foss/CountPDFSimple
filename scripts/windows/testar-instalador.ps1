@@ -6,9 +6,9 @@
   Só para máquina descartável (o CI): cria um usuário comum, tira a vulkan-1.dll do System32,
   instala e desinstala o programa.
 
-  1. Sem a vulkan-1.dll do pacote nem a do sistema, o cps.exe não abre (0xC0000135). Prova que o
-     teste enxerga o defeito.
-  2. O instalador silencioso grava os mesmos arquivos do pacote (SHA-384).
+  1. O instalador silencioso termina bem e, com -Manifesto, grava os mesmos arquivos do pacote.
+  2. Uma cópia da instalação sem a vulkan-1.dll não abre (0xC0000135). Prova que o teste enxerga o
+     defeito.
   3. Um usuário comum abre um PDF, e depois um PDF com senha digitada pelo teclado.
   4. Toda DLL carregada pelo cps.exe vem da instalação ou do Windows; a vulkan-1.dll, da instalação.
   5. O desinstalador não deixa arquivos.
@@ -18,12 +18,12 @@
 [CmdletBinding()]
 param(
     [Parameter(Mandatory)][string]$Instalador,
-    [Parameter(Mandatory)][string]$Pacote,
-    [Parameter(Mandatory)][string]$Manifesto,
     [Parameter(Mandatory)][string]$Pdf,
     [Parameter(Mandatory)][string]$PdfComSenha,
     [Parameter(Mandatory)][string]$Senha,
     [Parameter(Mandatory)][string]$Saida,
+    # arquivos.sha384 do pacote de onde saiu o instalador.
+    [string]$Manifesto,
     [switch]$MaquinaDescartavel
 )
 $ErrorActionPreference = 'Stop'
@@ -66,9 +66,20 @@ if (Test-Path -LiteralPath $vulkan) {
 } else { Write-Output '   não existe neste Windows' }
 if (Test-Path -LiteralPath $vulkan) { throw 'a vulkan-1.dll continua no System32' }
 
-Write-Output '== 1. sem a DLL em lugar nenhum, não abre'
+Write-Output '== 1. instalação silenciosa'
+$p = Start-Process -FilePath $Instalador -ArgumentList '/VERYSILENT', '/SUPPRESSMSGBOXES', '/NORESTART', '/SP-' -PassThru -Wait
+if ($p.ExitCode -ne 0) { throw "o instalador saiu com $($p.ExitCode)" }
+if ($Manifesto) {
+    $linhas = Get-Content -LiteralPath $Manifesto -Encoding UTF8
+    $dif = @(Compare-Manifesto -Pasta $instalado -Linhas $linhas |
+        Where-Object { -not ($_.Situacao -eq 'sobrando' -and $_.Caminho -match '^unins\d{3}\.(exe|dat)$') })
+    if ($dif.Count) { $dif | Format-Table | Out-String | Write-Output; throw 'instalação diferente do pacote' }
+    Write-Output "   ok: $($linhas.Count) arquivos idênticos"
+} else { Write-Output '   ok: instalado (sem manifesto para comparar)' }
+
+Write-Output '== 2. sem a DLL em lugar nenhum, não abre'
 $copia = Join-Path $env:SystemDrive 'cps-sem-vulkan'
-Copy-Item -LiteralPath $Pacote -Destination $copia -Recurse
+Copy-Item -LiteralPath $instalado -Destination $copia -Recurse
 Remove-Item -LiteralPath (Join-Path $copia 'bin\vulkan-1.dll')
 [Cps.Win]::SetErrorMode(0x8003) | Out-Null # sem caixa de erro: o código de saída basta
 # Sem ShellExecute, o processo herda o modo de erro; e o PATH só tem o Windows.
@@ -88,15 +99,6 @@ if ($p.ExitCode -ne -1073741515) { throw ('saiu com 0x{0:X8}, e não 0xC0000135'
 Write-Output '   ok: 0xC0000135 (DLL não encontrada)'
 [Cps.Win]::SetErrorMode(0) | Out-Null
 Remove-Item -LiteralPath $copia -Recurse -Force
-
-Write-Output '== 2. instalação silenciosa'
-$p = Start-Process -FilePath $Instalador -ArgumentList '/VERYSILENT', '/SUPPRESSMSGBOXES', '/NORESTART', '/SP-' -PassThru -Wait
-if ($p.ExitCode -ne 0) { throw "o instalador saiu com $($p.ExitCode)" }
-$linhas = Get-Content -LiteralPath $Manifesto -Encoding UTF8
-$dif = @(Compare-Manifesto -Pasta $instalado -Linhas $linhas |
-    Where-Object { -not ($_.Situacao -eq 'sobrando' -and $_.Caminho -match '^unins\d{3}\.(exe|dat)$') })
-if ($dif.Count) { $dif | Format-Table | Out-String | Write-Output; throw 'instalação diferente do pacote' }
-Write-Output "   ok: $($linhas.Count) arquivos idênticos"
 
 Write-Output '== 3. abrir como usuário comum'
 $usuario = 'cpsteste'

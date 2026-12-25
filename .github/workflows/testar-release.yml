@@ -1,0 +1,51 @@
+# Baixa o instalador do Windows do release mais novo e testa o próprio arquivo publicado num Windows
+# Server 2025. Rode à mão depois de publicar: Actions → testar-release → Run workflow. Só lê o release.
+name: testar-release
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - .github/workflows/testar-release.yml
+
+permissions:
+  contents: read
+
+jobs:
+  windows:
+    name: instalador publicado
+    runs-on: windows-2025
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Baixar e conferir o hash
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release download --repo $env:GITHUB_REPOSITORY --dir publicado --pattern '*instalador-x64.exe' --pattern SHA256SUMS
+          if ($LASTEXITCODE -ne 0) { throw 'o release mais novo não tem o instalador ou o SHA256SUMS' }
+          $i = Get-Item publicado/*instalador-x64.exe
+          $h = (Get-FileHash $i).Hash.ToLowerInvariant()
+          if (-not (Select-String -Path publicado/SHA256SUMS -SimpleMatch -Quiet "$h  $($i.Name)")) { throw "hash fora do SHA256SUMS: $h" }
+          "$($i.Name) $h"
+
+      - name: Instalar, abrir e desinstalar
+        shell: powershell
+        run: |
+          $dados = "$PWD\crates\render\tests\dados"
+          scripts\windows\testar-instalador.ps1 -MaquinaDescartavel `
+            -Instalador (Get-Item publicado\*instalador-x64.exe).FullName `
+            -Pdf "$dados\dono-aes256.pdf" -PdfComSenha "$dados\senha-aes128.pdf" -Senha abc123 `
+            -Saida "$PWD\capturas"
+
+      - name: Publicar capturas
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: capturas-release
+          path: capturas/*.png
+          if-no-files-found: error
