@@ -676,3 +676,9 @@ tr: 암호에 아직 사용할 수 없는 문자(라틴 문자 이외)가 있습
 
 pt: senha com caracteres não suportados
 tr: 지원되지 않는 문자가 포함된 암호
+
+pt: Parte da proteção contra outros programas não pôde ser ligada neste Windows. Evite abrir PDFs com senha e use Relatar problema para nos avisar.
+tr: 이 Windows에서는 다른 프로그램으로부터의 보호 기능 일부를 켤 수 없었습니다. 암호가 있는 PDF는 열지 말고 문제 신고로 알려 주세요.
+
+pt: Uma das proteções da senha não pôde ser ligada neste Windows.
+tr: 이 Windows에서는 암호 보호 기능 중 하나를 켤 수 없었습니다.

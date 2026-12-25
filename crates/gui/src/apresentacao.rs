@@ -24,6 +24,7 @@ use adw::prelude::*;
 use crate::idioma::{t, tf};
 use crate::impressao::{self, Bitmap, Sessao};
 use crate::preferencias::{self, Apresentacao};
+use crate::senha_guardada::SenhaGuardada;
 
 /// A barra de controles e o cursor somem depois disto sem mexer o mouse.
 const OCULTAR_APOS: Duration = Duration::from_millis(2500);
@@ -623,6 +624,7 @@ pub fn preparar(
         .build();
 
     // O arquivo só vai para uma das duas saídas; quem começar leva.
+    let senha = senha.map(SenhaGuardada::nova);
     let pacote = Rc::new(RefCell::new(Some((bin, arquivo, senha))));
     // Fechar sem começar solta o arquivo e zera a senha na hora, sem depender de quando o GTK destrói o
     // diálogo.
@@ -641,6 +643,18 @@ pub fn preparar(
         move |inicial: u32| {
             let Some((bin, arquivo, senha)) = pacote.borrow_mut().take() else {
                 return;
+            };
+            let senha = match senha.map(|s| s.abrir()) {
+                Some(None) => {
+                    let motivo = "o Windows não devolveu a senha guardada";
+                    status.set_text(&tf("Não foi possível apresentar: {}", &[&motivo]));
+                    if let Some(dialogo) = dialogo.upgrade() {
+                        dialogo.close();
+                    }
+                    return;
+                }
+                Some(aberta) => aberta,
+                None => None,
             };
             let config = Apresentacao {
                 automatico: automatico.is_active(),

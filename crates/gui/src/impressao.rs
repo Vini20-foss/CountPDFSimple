@@ -28,6 +28,7 @@ use protocolo::{MAX_BITMAP_BYTES, MAX_ESCALA, MAX_LADO_PX, Pedido, Resposta};
 
 use crate::idioma::{t, tf};
 use crate::plataforma;
+use crate::senha_guardada::SenhaGuardada;
 
 /// Uma página em resolução de impressão pode levar alguns segundos num documento pesado.
 const PRAZO: Duration = Duration::from_secs(60);
@@ -266,9 +267,9 @@ enum Trabalho {
 struct Trabalhador {
     bin: PathBuf,
     arquivo: File,
-    /// Senha digitada para esta impressão (o documento aberto não guarda cópia); zerada
-    /// quando a sessão de impressão fecha.
-    senha: Option<protocolo::Senha>,
+    /// Senha digitada para esta impressão (o documento aberto não guarda cópia); espera cifrada no
+    /// Windows e é zerada quando a sessão de impressão fecha.
+    senha: Option<SenhaGuardada>,
     sessao: Option<Sessao>,
     reinicios: u32,
 }
@@ -285,11 +286,11 @@ impl Trabalhador {
             (&self.arquivo)
                 .seek(SeekFrom::Start(0))
                 .map_err(|e| format!("voltar ao início do PDF: {e}"))?;
-            self.sessao = Some(Sessao::abrir(
-                &self.bin,
-                &self.arquivo,
-                self.senha.as_ref(),
-            )?);
+            let senha = match &self.senha {
+                Some(s) => Some(s.abrir().ok_or("o Windows não devolveu a senha guardada")?),
+                None => None,
+            };
+            self.sessao = Some(Sessao::abrir(&self.bin, &self.arquivo, senha.as_ref())?);
         }
         Ok(self.sessao.as_ref().expect("sessão aberta"))
     }
@@ -361,6 +362,7 @@ impl Servico {
         arquivo: File,
         senha: Option<protocolo::Senha>,
     ) -> Result<Servico, String> {
+        let senha = senha.map(SenhaGuardada::nova);
         let (pedidos, fila) = mpsc::channel::<Trabalho>();
         let (pronto, aberto) = async_channel::bounded(1);
         std::thread::Builder::new()

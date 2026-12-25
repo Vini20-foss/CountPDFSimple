@@ -220,7 +220,7 @@ CPS_RENDER_BIN='C:\Program Files\CountPDFSimple\bin\cps-render.exe' \
 - **Renderizador morto antes de começar no Windows 11 recente.** Em builds recentes, todo processo
   confinado saía com `0xC0000142`, inclusive com zero mitigações. A causa: com `CREATE_NO_WINDOW`
   o processo ganha um console oculto, cujo `conhost.exe` nasce como filho dele, e a proibição de
-  processos filhos barra esse filho. Os executores do CI (Windows Server 2022/2025) não mostravam
+  processos filhos barra esse filho. Os executores do CI (Windows Server) não mostravam
   isso. Hoje o renderizador nasce sem console (`DETACHED_PROCESS`). A suíte completa está em
   `scripts/windows/suite-local.sh`.
 

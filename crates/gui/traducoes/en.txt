@@ -676,3 +676,9 @@ tr: The password has characters the reader can't use yet (outside the Latin alph
 
 pt: senha com caracteres não suportados
 tr: password with unsupported characters
+
+pt: Parte da proteção contra outros programas não pôde ser ligada neste Windows. Evite abrir PDFs com senha e use Relatar problema para nos avisar.
+tr: Part of the protection against other programs could not be turned on in this Windows. Avoid opening password-protected PDFs and use Report a problem to let us know.
+
+pt: Uma das proteções da senha não pôde ser ligada neste Windows.
+tr: One of the password protections could not be turned on in this Windows.

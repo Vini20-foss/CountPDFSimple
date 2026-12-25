@@ -14,7 +14,7 @@
 ; - Ao atualizar, apaga antes os arquivos da versão anterior: nenhuma DLL velha fica.
 
 #ifndef Versao
-  #define Versao "0.1.0"
+  #define Versao "0.1.1"
 #endif
 #ifndef Pacote
   #define Pacote "..\..\..\target\pacote\CountPDFSimple"
