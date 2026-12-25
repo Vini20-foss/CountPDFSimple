@@ -50,8 +50,14 @@ Para publicar à mão:
    publique. Os pacotes ARM entram quando o workflow termina, minutos depois;
 3. se o workflow já criou um rascunho para a tag, edite e publique esse rascunho em vez de criar outro.
 
-Se o job `publicar` falhar no meio, rode-o de novo: ele só faz o que falta. Um hash publicado que não
-bate com o arquivo anexado deixa o job vermelho e não é corrigido sozinho. Para ver o que seria feito
+Se o job `publicar` falhar no meio, rode-o de novo: ele só faz o que falta. Se um hash publicado não
+bate com o arquivo anexado, se há linha inválida num `SHA*SUMS` ou se um envio está incompleto, o job
+para antes de alterar o release; corrija na página e rode-o de novo.
+
+Pacotes são reconhecidos pelo nome, não pelo commit. Ao mover uma tag cujo release já recebeu pacotes
+do workflow, apague antes esses pacotes e as linhas deles nos `SHA*SUMS`; senão, os antigos ficam.
+
+Para ver o que seria feito
 sem alterar nada, use `completar.py --ensaio`.
 
 A atestação de proveniência (Sigstore) só roda em repositório público.

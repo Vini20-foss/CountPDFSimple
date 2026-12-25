@@ -8,7 +8,8 @@ O mantenedor publica à mão, com notas próprias e o instalador do Windows. Est
 
 Nunca publica, nunca muda as notas e nunca troca um pacote já anexado. Dos arquivos do mantenedor,
 só os *SUMS são reenviados, com as linhas originais intactas e as novas no fim. Rodar de novo não
-muda nada. Se um hash publicado não bate com o arquivo anexado, avisa e sai com 1.
+muda nada. Se um hash publicado não bate com o arquivo anexado, se um *SUMS tem linha inválida ou se
+um envio ainda está em andamento, para com erro antes de alterar qualquer coisa.
 
 Uso: completar.py --repo DONO/REPO --tag vX.Y.Z --dist DIR --notas ARQUIVO [--ensaio]
 Com --ensaio só lê: mostra o que faria e não altera o release.
@@ -18,11 +19,15 @@ import argparse
 import hashlib
 import json
 import pathlib
+import re
 import subprocess
 import sys
 import tempfile
+import urllib.parse
 
 SOMAS = {"SHA256SUMS": "sha256", "SHA384SUMS": "sha384", "SHA3-512SUMS": "sha3_512"}
+# Nome provisório de um *SUMS novo, até o antigo sair do lugar.
+NOVO = ".novo"
 
 
 def gh(*args, saida=None):
@@ -61,23 +66,72 @@ def resumo(arquivo, algoritmo):
 
 
 def completar_somas(texto, algoritmo, arquivos):
-    """Acrescenta a `texto` (bytes) as linhas que faltam. Devolve (novo, incluídos, divergentes)."""
-    conhecidos = {}
+    """Acrescenta a `texto` (bytes) as linhas que faltam. Devolve (novo, incluídos, problemas)."""
+    digitos = hashlib.new(algoritmo).digest_size * 2
+    conhecidos, problemas = {}, []
     for linha in texto.decode("utf-8-sig").splitlines():
-        partes = linha.split(maxsplit=1)
-        if len(partes) == 2:
-            conhecidos[partes[1].strip().removeprefix("*")] = partes[0].lower()
-    novas, divergentes = [], []
+        if not linha.strip():
+            continue
+        m = re.fullmatch(rf"([0-9a-fA-F]{{{digitos}}}) [ *](\S.*)", linha.rstrip())
+        if m:
+            conhecidos.setdefault(m[2], set()).add(m[1].lower())
+        else:
+            problemas.append(f"linha inválida: {linha!r}")
+    novas = []
     for nome in sorted(arquivos):
         valor = resumo(arquivos[nome], algoritmo)
         if nome not in conhecidos:
             novas.append((nome, valor))
-        elif conhecidos[nome] != valor:
-            divergentes.append(nome)
+        elif conhecidos[nome] != {valor}:
+            problemas.append(f"o hash publicado de {nome} não bate com o arquivo anexado")
     if novas and texto and not texto.endswith(b"\n"):
         texto += b"\n"
     texto += "".join(f"{valor}  {nome}\n" for nome, valor in novas).encode()
-    return texto, [nome for nome, _ in novas], divergentes
+    return texto, [nome for nome, _ in novas], problemas
+
+
+def listar_anexos(repo, release):
+    return {x["name"]: x for x in paginas(f"repos/{repo}/releases/{release['id']}/assets")}
+
+
+def enviar(release, arquivo, nome):
+    """Anexa ao release escolhido, pelo id: a tag pode ter também um rascunho. Nome repetido falha."""
+    url = release["upload_url"].partition("{")[0]
+    return json.loads(gh("api", "--method", "POST", f"{url}?name={urllib.parse.quote(nome)}",
+                         "-H", "Content-Type: application/octet-stream", "--input", str(arquivo)))
+
+
+def apagar(repo, anexo):
+    gh("api", "--method", "DELETE", f"repos/{repo}/releases/assets/{anexo['id']}")
+
+
+def renomear(repo, anexo, nome):
+    gh("api", "--method", "PATCH", f"repos/{repo}/releases/assets/{anexo['id']}",
+       "-f", f"name={nome}")
+
+
+def trocar_soma(repo, release, arquivo, lido):
+    """Troca um *SUMS sem perder o antigo se o envio falhar. `lido` é o anexo que serviu de base."""
+    nome = arquivo.name
+    novo = enviar(release, arquivo, nome + NOVO)
+    atual = listar_anexos(repo, release).get(nome)
+    if (atual and atual["id"]) != (lido and lido["id"]):
+        apagar(repo, novo)
+        sys.exit(f"::error::{nome} mudou durante a execução. Rode o job de novo.")
+    if atual:
+        apagar(repo, atual)
+    renomear(repo, novo, nome)
+
+
+def retomar(repo, release):
+    """Termina ou desfaz uma troca de *SUMS interrompida."""
+    anexos = listar_anexos(repo, release)
+    for nome in SOMAS:
+        if provisorio := anexos.get(nome + NOVO):
+            if nome in anexos or provisorio["state"] != "uploaded":
+                apagar(repo, provisorio)
+            else:
+                renomear(repo, provisorio, nome)
 
 
 def main():
@@ -97,7 +151,12 @@ def main():
     anexos = {}
     if release:
         print(f"Release existente: {release['html_url']} (rascunho: {release['draft']})")
-        anexos = {x["name"]: x for x in paginas(f"repos/{a.repo}/releases/{release['id']}/assets")}
+        if not a.ensaio:
+            retomar(a.repo, release)
+        anexos = listar_anexos(a.repo, release)
+        if parciais := [n for n, x in anexos.items() if x["state"] != "uploaded"]:
+            sys.exit(f"::error::Envio incompleto de {', '.join(parciais)}. Espere terminar, ou apague "
+                     "o arquivo na página do release, e rode o job de novo.")
     else:
         print(f"Nenhum release para {a.tag}: será criado um rascunho.")
 
@@ -111,9 +170,6 @@ def main():
         conferir = dict(faltam)
         originais = {}
         for nome, x in anexos.items():
-            if x["state"] != "uploaded":
-                print(f"::warning::{nome} ainda não terminou de ser enviado; ficou sem hash.")
-                continue
             baixado = tmp / f"anexo-{x['id']}"
             gh("api", f"repos/{a.repo}/releases/assets/{x['id']}",
                "-H", "Accept: application/octet-stream", saida=baixado)
@@ -122,37 +178,36 @@ def main():
             else:
                 conferir[nome] = baixado
 
-        divergentes, enviar = [], []
+        problemas, somas = [], []
         (tmp / "novo").mkdir()
         for soma, algoritmo in SOMAS.items():
             antes = originais.get(soma, b"")
             texto, incluidos, ruins = completar_somas(antes, algoritmo, conferir)
-            divergentes += [f"{soma}: {nome}" for nome in ruins]
+            problemas += [f"{soma}: {ruim}" for ruim in ruins]
             if incluidos:
                 (tmp / "novo" / soma).write_bytes(texto)
-                enviar.append(str(tmp / "novo" / soma))
+                somas.append(tmp / "novo" / soma)
                 print(f"--- {soma}: linhas novas para {', '.join(incluidos)}")
                 print(texto.decode("utf-8-sig"), end="")
 
-        novos = [str(faltam[n]) for n in sorted(faltam)]
+        if problemas:
+            for problema in problemas:
+                print(f"::error::{problema}")
+            sys.exit("Nada foi alterado no release.")
+
+        novos = [faltam[n] for n in sorted(faltam)]
         if a.ensaio:
             print("Ensaio: nada foi alterado.")
         elif not release:
-            gh("release", "create", a.tag, *novos, *enviar, "--repo", a.repo, "--draft",
+            gh("release", "create", a.tag, *map(str, novos + somas), "--repo", a.repo, "--draft",
                "--verify-tag", "--title", f"CountPDFSimple {a.tag.removeprefix('v')}",
                "--notes-file", str(a.notas))
         else:
-            # Pacotes sem --clobber: se alguém anexar o mesmo nome neste meio-tempo, falha em vez
-            # de trocar. Os hashes vão por último, para nunca citarem um arquivo ausente.
-            if novos:
-                gh("release", "upload", a.tag, *novos, "--repo", a.repo)
-            if enviar:
-                gh("release", "upload", a.tag, *enviar, "--repo", a.repo, "--clobber")
-
-    if divergentes:
-        for d in divergentes:
-            print(f"::error::Hash publicado não bate com o arquivo anexado — {d}")
-        sys.exit(1)
+            # Os hashes vão por último, para nunca citarem um arquivo ausente.
+            for arquivo in novos:
+                enviar(release, arquivo, arquivo.name)
+            for arquivo in somas:
+                trocar_soma(a.repo, release, arquivo, anexos.get(arquivo.name))
 
 
 if __name__ == "__main__":
