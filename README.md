@@ -72,7 +72,7 @@ leitores de tela; o **Ler em voz alta** cobre o texto do documento.
 
 | Sistema | Como |
 |---|---|
-| Windows 10 (1809+) e 11, 64 bits | instalador `CountPDFSimple-<versão>-instalador-x64.exe` |
+| Windows 11, 64 bits (o Windows 10 1809+ é aceito, mas não é mais testado) | instalador `CountPDFSimple-<versão>-instalador-x64.exe` |
 | Ubuntu 24.04+, Debian 13 | pacote `.deb` |
 | Arch Linux | `PKGBUILD` em `empacotamento/arch` |
 | Qualquer distribuição | Flatpak ou binário `.tar.gz` |

@@ -28,6 +28,9 @@ Mais proteção para a senha no Windows. No Linux o comportamento é o mesmo da 
 
 ### Alterado
 
+- Os testes automáticos do Windows rodam só no Windows Server 2025, que tem a mesma base do Windows 11
+  24H2. O instalador ainda aceita o Windows 10 (1809 ou mais novo), mas ele não é mais testado: a
+  Microsoft encerrou o suporte.
 - `scripts/pesado.sh` foi refeito para funcionar em qualquer Linux com systemd: os limites saem do
   computador de quem roda. `CPS_CPU`, `CPS_PROC_MEM_KB`, `CPS_NET` e os ajustes `CPS_IO_*` deixaram de
   existir.

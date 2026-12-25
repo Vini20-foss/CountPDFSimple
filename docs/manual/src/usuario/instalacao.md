@@ -5,7 +5,7 @@ Os requisitos completos e os sistemas testados estão em
 
 | Caminho | Para quem | Precisa de |
 |---|---|---|
-| [Instalador do Windows](#windows) | Windows 10 (1809 ou mais novo) e Windows 11, 64 bits | uma conta de administrador, uma vez |
+| [Instalador do Windows](#windows) | Windows 11, 64 bits (o Windows 10 1809 ou mais novo é aceito, mas não é mais testado) | uma conta de administrador, uma vez |
 | [Pacote `.deb`](#pacote-deb) | Ubuntu 24.04+, Debian 13 | `apt` |
 | [Arch Linux (PKGBUILD)](#arch-linux-pkgbuild) | Arch e derivados | `makepkg` (compila na sua máquina) |
 | [Flatpak](#flatpak) | qualquer distro com Flatpak | `flatpak` (arquivo `.flatpak` do Release; ainda não está no Flathub) |
