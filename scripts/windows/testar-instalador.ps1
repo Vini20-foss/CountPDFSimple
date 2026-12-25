@@ -136,6 +136,7 @@ Start-Leitor $PdfComSenha
 Wait-Ate { [bool](Get-Process cps -ErrorAction SilentlyContinue | Where-Object { $_.MainWindowHandle -ne [IntPtr]::Zero }) } 60 'a janela aparecer'
 Start-Sleep -Seconds 8
 Save-Captura '2-pedido-de-senha.png'
+if (Test-Aberto $PdfComSenha) { throw 'o PDF com senha consta como aberto antes de a senha ser digitada' }
 [Cps.Win]::SetForegroundWindow((Get-Process cps).MainWindowHandle) | Out-Null
 Start-Sleep -Seconds 1
 foreach ($c in $Senha.ToCharArray()) { [Windows.Forms.SendKeys]::SendWait("$c"); Start-Sleep -Milliseconds 150 }

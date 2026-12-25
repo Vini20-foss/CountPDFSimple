@@ -216,6 +216,11 @@ CPS_RENDER_BIN='C:\Program Files\CountPDFSimple\bin\cps-render.exe' \
     cargo test --locked -p render --test sonda_windows --test protocolo_windows
 ```
 
+O job `windows (instalador)` do CI faz o caminho inteiro no Windows Server 2025, com
+`scripts\windows\testar-instalador.ps1`: tira a `vulkan-1.dll` do sistema, prova que sem ela o
+programa não abre, instala, abre um PDF comum e um com senha como usuário comum, confere de onde vem
+cada DLL e desinstala. O script altera o Windows: só rode numa máquina descartável.
+
 ## O que a bancada já pegou
 
 - **Renderizador morto antes de começar no Windows 11 recente.** Em builds recentes, todo processo

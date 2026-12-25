@@ -463,6 +463,18 @@ jobs:
             -PdfComSenha "$PWD\crates\render\tests\dados\senha-aes128.pdf" -Senha abc123 `
             -Saida "$PWD\capturas-instalador"
 
+      # Também no log, para quem só tem acesso à API (como em capturas-ci.sh).
+      - name: Capturas em base64
+        if: ${{ !cancelled() }}
+        shell: msys2 {0}
+        run: |
+          for png in capturas-instalador/*.png; do
+            echo "=== INICIO $(basename "$png") ==="
+            base64 -w 0 "$png"
+            echo
+            echo "=== FIM ==="
+          done
+
       - name: Publicar capturas
         if: ${{ !cancelled() }}
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
