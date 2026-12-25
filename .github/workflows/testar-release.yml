@@ -1,0 +1,156 @@
+# Baixa os pacotes do release mais novo e testa os próprios arquivos publicados, do jeito que o
+# manual manda instalar: o instalador do Windows, o .deb, o pacote do Arch e o Flatpak, e as duas
+# receitas (PKGBUILD e manifesto do Flatpak). Rode à mão depois de publicar ou de anexar pacotes:
+# Actions → testar-release → Run workflow. Só lê o release.
+name: testar-release
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - .github/workflows/testar-release.yml
+
+permissions:
+  contents: read
+
+jobs:
+  windows:
+    name: instalador publicado
+    runs-on: windows-2025
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Baixar e conferir o hash
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release download --repo $env:GITHUB_REPOSITORY --dir publicado --pattern '*instalador-x64.exe' --pattern SHA384SUMS
+          if ($LASTEXITCODE -ne 0) { throw 'o release mais novo não tem o instalador ou o SHA384SUMS' }
+          $i = @(Get-Item publicado/*instalador-x64.exe)
+          if ($i.Count -ne 1) { throw "instaladores no release: $($i.Count)" }
+          $i = $i[0]
+          # O SHA-384 é o que o manual manda conferir e o que o gerar-instalador.ps1 grava.
+          $h = (Get-FileHash $i -Algorithm SHA384).Hash.ToLowerInvariant()
+          if (-not (Select-String -Path publicado/SHA384SUMS -SimpleMatch -Quiet "$h  $($i.Name)")) { throw "hash fora do SHA384SUMS: $h" }
+          "$($i.Name) $h"
+
+      - name: Instalar, abrir e desinstalar
+        shell: powershell
+        run: |
+          $dados = "$PWD\crates\render\tests\dados"
+          scripts\windows\testar-instalador.ps1 -MaquinaDescartavel `
+            -Instalador (Get-Item publicado\*instalador-x64.exe).FullName `
+            -Pdf "$dados\dono-aes256.pdf" -PdfComSenha "$dados\senha-aes128.pdf" -Senha abc123 `
+            -Saida "$PWD\capturas"
+
+      - name: Publicar capturas
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: capturas-release
+          path: capturas/*.png
+          if-no-files-found: error
+
+  # Distro limpa em container: prova que o pacote declara tudo de que precisa.
+  linux:
+    name: ${{ matrix.imagem }} (${{ matrix.arq }})
+    runs-on: ${{ matrix.arq == 'arm64' && 'ubuntu-24.04-arm' || 'ubuntu-24.04' }}
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { imagem: "debian:13", arq: amd64, pacote: "countpdfsimple_*_amd64.deb" }
+          - { imagem: "ubuntu:24.04", arq: amd64, pacote: "countpdfsimple_*_amd64.deb" }
+          - { imagem: "ubuntu:26.04", arq: amd64, pacote: "countpdfsimple_*_amd64.deb" }
+          - { imagem: "archlinux:latest", arq: amd64, pacote: "countpdfsimple-*-x86_64.pkg.tar.zst" }
+          - { imagem: "debian:13", arq: arm64, pacote: "countpdfsimple_*_arm64.deb" }
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Baixar e conferir o hash
+        id: baixar
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: scripts/pacote/baixar-publicado.sh ${{ matrix.arq == 'arm64' && '--opcional' || '' }} '${{ matrix.pacote }}'
+      - name: Instalar, abrir e remover
+        if: steps.baixar.outputs.arquivo
+        env:
+          ARQUIVO: ${{ steps.baixar.outputs.arquivo }}
+        run: |
+          docker run --rm -v "$PWD:/src:ro" '${{ matrix.imagem }}' \
+            /src/scripts/pacote/testar-publicado.sh "/src/$ARQUIVO"
+
+  flatpak:
+    name: flatpak (${{ matrix.arq }})
+    runs-on: ${{ matrix.arq == 'aarch64' && 'ubuntu-24.04-arm' || 'ubuntu-24.04' }}
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        arq: [x86_64, aarch64]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Baixar e conferir o hash
+        id: baixar
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: scripts/pacote/baixar-publicado.sh ${{ matrix.arq == 'aarch64' && '--opcional' || '' }} 'countpdfsimple-*-${{ matrix.arq }}.flatpak'
+      # Os mesmos comandos do manual: o GNOME 51 vem do Flathub junto com o app.
+      - name: Instalar
+        if: steps.baixar.outputs.arquivo
+        env:
+          ARQUIVO: ${{ steps.baixar.outputs.arquivo }}
+        run: |
+          sudo apt-get update -q
+          sudo apt-get install -y -q --no-install-recommends flatpak dbus-user-session
+          flatpak remote-add --user --if-not-exists flathub https://dl.flathub.org/repo/flathub.flatpakrepo
+          flatpak install --user -y --noninteractive "./$ARQUIVO"
+          sh scripts/ci-deps-wayland.sh ubuntu
+      - name: Conferir no sandbox
+        if: steps.baixar.outputs.arquivo
+        run: FUNCIONAL=1 dbus-run-session -- scripts/pacote/conferir-flatpak.sh
+
+  receita-arch:
+    name: PKGBUILD (tag publicada)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - run: docker run --rm -e FONTE=tag -v "$PWD:/src:ro" archlinux:latest /src/scripts/pacote/testar-arch.sh /src
+
+  receita-flatpak:
+    name: manifesto do Flatpak (publicado)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Baixar e conferir o hash
+        id: baixar
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: scripts/pacote/baixar-publicado.sh org.countpdfsimple.CPS.yml
+      - name: Compilar pelo manifesto
+        env:
+          ARQUIVO: ${{ steps.baixar.outputs.arquivo }}
+        run: |
+          sudo apt-get update -q
+          sudo apt-get install -y -q --no-install-recommends flatpak flatpak-builder elfutils librsvg2-common dbus-user-session
+          flatpak remote-add --user --if-not-exists flathub https://dl.flathub.org/repo/flathub.flatpakrepo
+          flatpak install --user -y --noninteractive flathub org.gnome.Sdk//51 \
+            org.gnome.Platform//51 org.freedesktop.Sdk.Extension.rust-stable//26.08
+          sh scripts/ci-deps-wayland.sh ubuntu
+          flatpak-builder --user --install --force-clean flatpak-build "$ARQUIVO"
+      - name: Conferir no sandbox
+        run: FUNCIONAL=1 dbus-run-session -- scripts/pacote/conferir-flatpak.sh

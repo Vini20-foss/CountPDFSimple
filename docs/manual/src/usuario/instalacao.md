@@ -7,7 +7,7 @@ Os requisitos completos e os sistemas testados estão em
 |---|---|---|
 | [Instalador do Windows](#windows) | Windows 11, 64 bits (o Windows 10 1809 ou mais novo é aceito, mas não é mais testado) | uma conta de administrador, uma vez |
 | [Pacote `.deb`](#pacote-deb) | Ubuntu 24.04+, Debian 13 | `apt` |
-| [Arch Linux (PKGBUILD)](#arch-linux-pkgbuild) | Arch e derivados | `makepkg` (compila na sua máquina) |
+| [Arch Linux](#arch-linux) | Arch e derivados | `pacman` (pacote pronto) ou `makepkg` (compila na sua máquina) |
 | [Flatpak](#flatpak) | qualquer distro com Flatpak | `flatpak` (arquivo `.flatpak` do Release; ainda não está no Flathub) |
 | [Binário pronto (`.tar.gz`)](#binário-pronto-targz) | qualquer distro com glibc 2.39+ (Fedora 40+, Arch, openSUSE Tumbleweed…) | GTK 4, libadwaita e poppler-glib da distro |
 | [Código-fonte](#a-partir-do-código-fonte) | outras arquiteturas, glibc mais antiga, quem quer compilar | Rust 1.99 e cabeçalhos de desenvolvimento |
@@ -139,12 +139,14 @@ Antes de instalar, confira na pasta onde estão os arquivos baixados:
 sha256sum -c SHA256SUMS --ignore-missing
 ```
 
-A linha do seu arquivo tem de terminar em `OK`. Quando o repositório for público, cada release
-também traz uma atestação de proveniência (Sigstore), que prova que o arquivo foi gerado pelo
-workflow de release do projeto a partir de um commit específico:
+A linha do seu arquivo tem de terminar em `OK`.
+
+Os pacotes gerados pelo workflow de release também têm uma atestação de proveniência (Sigstore),
+que prova de qual commit o arquivo saiu. Na 0.1.1 são só os de **ARM** (`arm64` e `aarch64`); nos
+outros o comando abaixo responde que não achou atestação, e a conferência é pelo hash:
 
 ```bash
-gh attestation verify countpdfsimple-0.1.1-linux-x86_64.tar.gz --repo Vini20-foss/CountPDFSimple
+gh attestation verify countpdfsimple_0.1.1_arm64.deb --repo Vini20-foss/CountPDFSimple
 ```
 
 ## Pacote `.deb`
@@ -159,9 +161,16 @@ speech-dispatcher (voz do sistema) e o GStreamer que toca a voz interna
 `/usr/libexec/countpdfsimple/` (`cps-render` e `cps-voz`) e
 `/usr/share/countpdfsimple/voz/`. Para remover: `sudo apt remove countpdfsimple`.
 
-## Arch Linux (PKGBUILD)
+## Arch Linux
 
-O `PKGBUILD` fica em `empacotamento/arch/` no código-fonte. Ele baixa a versão marcada (tag) do
+Com o pacote pronto da página **Releases** (só `x86_64`), o `pacman` instala as dependências:
+
+```bash
+sudo pacman -Syu
+sudo pacman -U ./countpdfsimple-0.1.1-1-x86_64.pkg.tar.zst
+```
+
+Para compilar na sua máquina, o `PKGBUILD` fica em `empacotamento/arch/` no código-fonte. Ele baixa a versão marcada (tag) do
 Git, compila e gera um pacote do pacman:
 
 ```bash
@@ -180,9 +189,7 @@ dependência obrigatória (instalada automaticamente). Opcionais, só para a voz
 sudo pacman -S --needed --asdeps speech-dispatcher espeak-ng
 ```
 
-Se você recebeu o pacote pronto (`countpdfsimple-<versão>-x86_64.pkg.tar.zst`), não precisa
-compilar: `sudo pacman -U ./countpdfsimple-<versão>-x86_64.pkg.tar.zst` instala tudo (o `pacman`
-resolve `gst-plugins-good`). Se antes você instalou pelo `.tar.gz` com `./install.sh --usuario`
+Se antes você instalou pelo `.tar.gz` com `./install.sh --usuario`
 ou com `make install` (padrão `~/.local`), remova essa instalação primeiro
 (`./install.sh --usuario --remover` ou `make uninstall`): o `~/.local/bin/cps` viria antes do
 `/usr/bin/cps` no `PATH`.

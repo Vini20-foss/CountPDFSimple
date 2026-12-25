@@ -186,7 +186,8 @@ powershell -ExecutionPolicy Bypass -File scripts\windows\gerar-instalador.ps1
 1. `scripts/windows/montar-pacote.sh` compila em release e monta
    `target\pacote\CountPDFSimple` (prefixo `bin/lib/share/etc`), só com as DLLs que os
    executáveis importam. Antes de qualquer execução, confere com `objdump -p` que toda DLL
-   importada está em `bin\` ou no System32 (o `vulkan-1.dll`, que vem do driver de vídeo, só vale em `bin\`): uma DLL faltando faria o Windows abrir uma caixa de
+   importada está em `bin\` ou na lista fixa das que vêm em todo Windows, e não no System32 desta
+   máquina, que também tem DLLs de drivers: uma DLL faltando faria o Windows abrir uma caixa de
    erro na tela de quem instalou. Grava `target\pacote\arquivos.sha384`. Também avisa, sem parar,
    se alguma DLL do pacote tem versão mais nova no MSYS2 (`scripts/windows/conferir-dlls.sh`): os
    scanners de dependências só veem os crates. Com aviso, rode `pacman -Syu` e gere de novo.
@@ -214,6 +215,11 @@ contra o renderizador **instalado** apontando `CPS_RENDER_BIN` para ele (no bash
 CPS_RENDER_BIN='C:\Program Files\CountPDFSimple\bin\cps-render.exe' \
     cargo test --locked -p render --test sonda_windows --test protocolo_windows
 ```
+
+O job `windows (instalador)` do CI faz o caminho inteiro no Windows Server 2025, com
+`scripts\windows\testar-instalador.ps1`: tira a `vulkan-1.dll` do sistema, prova que sem ela o
+programa não abre, instala, abre um PDF comum e um com senha como usuário comum, confere de onde vem
+cada DLL e desinstala. O script altera o Windows: só rode numa máquina descartável.
 
 ## O que a bancada já pegou
 

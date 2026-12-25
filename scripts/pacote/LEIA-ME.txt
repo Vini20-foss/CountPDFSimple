@@ -25,6 +25,7 @@ libgtk-4-media-gstreamer e gstreamer1.0-plugins-good; Arch: gst-plugins-good).
 Conferir a integridade do download antes de instalar (na pasta do arquivo baixado):
     sha256sum -c SHA256SUMS --ignore-missing
     gh attestation verify countpdfsimple-*.tar.gz --repo Vini20-foss/CountPDFSimple
+      (só nos pacotes gerados pelo GitHub Actions; as notas do Release dizem quais)
 
 Manual completo: https://github.com/Vini20-foss/CountPDFSimple/tree/main/docs/manual
 Licença: GPL-3.0-or-later (arquivo LICENSE).
