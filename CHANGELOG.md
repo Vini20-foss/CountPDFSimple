@@ -25,6 +25,8 @@ Mais proteção para a senha no Windows. No Linux o comportamento é o mesmo da 
   nome e a pasta do PDF aberto (R-66).
 - **Windows:** o renderizador não abre o PDF se não conseguir proteger as próprias threads; antes
   seguia sem avisar (R-68).
+- **Windows:** o instalador traz o `vulkan-1.dll`. Sem ele, o leitor não abria num Windows em que o
+  driver de vídeo não o tivesse instalado.
 
 ### Alterado
 
