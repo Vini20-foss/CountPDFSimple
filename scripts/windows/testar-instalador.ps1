@@ -133,7 +133,7 @@ Stop-Leitor
 
 Write-Output '== PDF com senha digitada'
 Start-Leitor $PdfComSenha
-Wait-Ate { (Get-Process cps -ErrorAction SilentlyContinue).MainWindowHandle -gt 0 } 60 'a janela aparecer'
+Wait-Ate { [bool](Get-Process cps -ErrorAction SilentlyContinue | Where-Object { $_.MainWindowHandle -ne [IntPtr]::Zero }) } 60 'a janela aparecer'
 Start-Sleep -Seconds 8
 Save-Captura '2-pedido-de-senha.png'
 [Cps.Win]::SetForegroundWindow((Get-Process cps).MainWindowHandle) | Out-Null
